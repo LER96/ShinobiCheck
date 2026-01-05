@@ -2,7 +2,8 @@ using UnityEngine;
 
 public enum TileMatType
 {
-    Regular,
+    Active,
+    Inactive,
     Hover,
     Selected
 }
@@ -16,18 +17,20 @@ public interface IPosition
 
 public struct Position : IPosition
 {
-    public int X { get; set; }
-    public int Y { get; set; }
+    private int _x;
+    private int _y;
+    public int X { get=> _x; set=> _x=value; }
+    public int Y { get => _y; set=>_y=value; }
 
     public Position(int x, int y)
     {
-        X = x;
-        Y = y;
+        _x = x;
+        _y = y;
     }
 
     public override string ToString()
     {
-        return $"({X}, {Y})";
+        return $"({_x}, {_y})";
     }
 
     public override int GetHashCode()

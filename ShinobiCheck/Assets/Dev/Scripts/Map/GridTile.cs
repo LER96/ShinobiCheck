@@ -5,37 +5,42 @@ using UnityEngine.Tilemaps;
 
 public class GridTile : MonoBehaviour
 {
-    [SerializeField] Vector2 _position;
+    //[SerializeField] Vector2 _position;
     [SerializeField] MMF_Player _tileEffect;
+    [SerializeField] private TileMatType _type;
 
     [Header("Material")]
     [SerializeField] MeshRenderer _tileMat;
-    [SerializeField] Material _regularMat,_hoverMat, _selectedMat;
+    [SerializeField] Material _pressableMat, _unpressableMat,_hoverMat, _selectedMat;
+
+    private Position _position;
 
     public MMF_Player Effect=> _tileEffect;
+    public TileMatType TileType => _type;
+    public Position TilePosition => _position;
 
-    private void Start()
-    {
-        SetMat(TileMatType.Regular);
-    }
 
     public void SetPositon(Position pos)
     {
-        _position= new Vector2(pos.X,pos.Y);
+        _position = pos;//new Vector2(pos.X,pos.Y);
     }
 
     public string TileToString()
     {
-        return $"{_position.x}:{_position.y}";
+        return $"{_position.ToString()}";
     }
 
 
     public void SetMat(TileMatType mat)
     {
+        _type = mat;
         switch (mat)
         {
-            case TileMatType.Regular:
-                _tileMat.material= _regularMat;
+            case TileMatType.Active:
+                _tileMat.material = _pressableMat;
+                break;
+            case TileMatType.Inactive:
+                _tileMat.material= _unpressableMat;
                 break;
             case TileMatType.Hover:
                 _tileMat.material = _hoverMat;
