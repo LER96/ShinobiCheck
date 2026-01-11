@@ -90,6 +90,7 @@ public class TileMap : MonoBehaviour
     void DisablePress()
     {
         _canPress = false;
+        SetBoard();
     }
     #endregion
 
@@ -101,8 +102,6 @@ public class TileMap : MonoBehaviour
         _matrrix = new GridTile[(int)_gridSize.y, (int)_gridSize.x];
 
         GameManager.PlayerTurn += EnablePress;
-        GameManager.PlayerTurn += SetBoard;
-        GameManager.NPCTurn += SetBoard;
         GameManager.NPCTurn += DisablePress;
 
         CreateGrid();
@@ -170,7 +169,8 @@ public class TileMap : MonoBehaviour
     {
         ResetBoard();
         SetPlayersPos();
-        GetMoveableTiles();
+        if (_canPress)
+            GetMoveableTiles();
     }
 
     void ResetBoard()
@@ -180,6 +180,7 @@ public class TileMap : MonoBehaviour
             for (int j = 0; j < _gridSize.x; j++)
             {
                 GridTile tile = _matrrix[j, i];
+                tile.CharacterTile = null;
                 tile.SetMat(TileMatType.Inactive);
             }
         }
@@ -193,8 +194,11 @@ public class TileMap : MonoBehaviour
             Vector2Int p = character.CharacterPosition;
             Position pos = new Position(p.x, p.y);
             GridTile tile = GetTile(pos);
-            tile.SetMat(TileMatType.Occupied);
-            character.CharacterTile = tile;
+            if (tile != null)
+            {
+                character.CharacterTile = tile;
+                tile.CharacterTile= character;
+            }
         }
     }
 
@@ -206,14 +210,29 @@ public class TileMap : MonoBehaviour
 
         for (int i = 0; i < steps; i++)
         {
-            Vector2 pos = PlayerManager.Instance.Handler.MoveableSteps[i];
-            Position p = new Position((int)pos.x, (int)pos.y);
+            Vector2Int pos = PlayerManager.Instance.Handler.MoveableSteps[i];
+            Position p = new Position(pos.x, pos.y);
             GridTile tile = GetTile(p+playerPos);
 
             if (tile != null)
             {
-                if (tile.TileType == TileMatType.Occupied || tile.Walkable==false) continue;
 
+                if (tile.TileType == TileMatType.Occupied || tile.Walkable == false)
+                {
+                    if (tile.CharacterTile is BaseEnemy)
+                    {
+                        Position player = PlayerManager.Instance.Handler.CharacterTile.TilePosition;
+                        Position dir = tile.TilePosition - player;
+                        Position next = tile.TilePosition + dir;
+                        GridTile t = GetTile(next);
+                        if (t != null)
+                        {
+                            t.CharacterTile = tile.CharacterTile;
+                            _nextTiles.Add(t);
+                        }
+                    }
+                    continue;
+                }
                 _nextTiles.Add(tile);
             }
         }

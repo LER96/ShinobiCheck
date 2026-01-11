@@ -48,6 +48,7 @@ public class GameManager : MonoBehaviour
     {
         if (!_characters.Contains(character)) return;
         _characters.Remove(character);
+        character.gameObject.SetActive(false);
     }
 
 }

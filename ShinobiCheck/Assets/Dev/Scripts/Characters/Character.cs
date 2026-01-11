@@ -18,11 +18,17 @@ public class Character : MonoBehaviour, IDamageable, IKillable
 
     #region Getters
     public Vector2Int CharacterPosition => _characterPos;
-    public List<Vector2Int> MoveableSteps => _characterData.MoveablePositions;
+    public List<Vector2Int> MoveableSteps => _moveableSteps;
     public List<GridTile> MoveTiles { get => _moveableTile; set => SetMoveable(value); }
     public GridTile CharacterTile { get => _currentTile; set => SetCharacterPos(value); }
     public Position PlayerPos => _currentTile.TilePosition;
     #endregion
+
+    protected virtual void OnEnable() 
+    {
+    }
+
+    protected virtual void OnDisable() { }
 
     protected virtual void Start()
     {
@@ -34,11 +40,18 @@ public class Character : MonoBehaviour, IDamageable, IKillable
     {
         _characterPos = _characterData.StartPosition;
         _currentHp = _characterData.HP;
+
+        _moveableSteps.Clear();
+        for (int i = 0; i < _characterData.MoveablePositions.Count; i++)
+        {
+            _moveableSteps.Add(_characterData.MoveablePositions[i]);
+        }
     }
 
     protected void SetCharacterPos(GridTile tile)
     {
         _currentTile = tile;
+        _currentTile. SetMat(TileMatType.Occupied);
         if(_currentTile != null)
         {
             transform.position= _currentTile.transform.position;

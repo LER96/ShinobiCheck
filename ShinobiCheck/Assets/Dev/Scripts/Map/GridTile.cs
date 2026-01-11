@@ -71,4 +71,15 @@ public class GridTile : MonoBehaviour
                 break;
         }
     }
+
+    public bool ComapreTile(Position a)
+    {
+        return _position.Equals(a);
+    }
+
+    public bool ComapreTile(Vector2Int a)
+    {
+        Position _a= new Position(a.x, a.y);
+        return _position.Equals(_a);
+    }
 }

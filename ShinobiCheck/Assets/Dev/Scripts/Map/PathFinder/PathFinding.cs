@@ -5,42 +5,82 @@ using UnityEngine;
 
 public class PathFinding 
 {
+    List<Position> _movementDirections;
+    List<GridTile> _path;
 
-    public List<GridTile> FindPath(GridTile start, GridTile target)
+    public PathFinding()
     {
-        List<PathNode> openList = new List<PathNode>();
-        List<GridTile> closeList= new List<GridTile>();
+        _movementDirections = new List<Position>();
+        _path = new List<GridTile>();
+    }
 
-        PathNode _startNode = new PathNode(start);
+    public List<GridTile> FindPath(List<Vector2Int> moveable, GridTile start, GridTile target)
+    {
+        List<PathNode> openList = new();
+        HashSet<GridTile> closedList = new();
 
-        openList.Add(_startNode);
+        PathNode startNode = new PathNode(start);
+        openList.Add(startNode);
+
+        _movementDirections.Clear();
+        _path.Clear();
+
+        for (int i = 0; i < moveable.Count; i++)
+        {
+            Position pos = new Position(moveable[i].x, moveable[i].y);
+            _movementDirections.Add(pos);
+        }
 
         while (openList.Count > 0)
         {
             PathNode currentNode = openList.OrderBy(n => n.FinalCost).First();
+
             if (currentNode.Tile == target)
             {
-                return BuildPath(currentNode);
+                _path= BuildPath(currentNode);
+                return _path;
             }
 
             openList.Remove(currentNode);
-            closeList.Add(currentNode.Tile);
+            closedList.Add(currentNode.Tile);
 
-            foreach (GridTile neighbor in GameManager.Instance.Map.GetNeighbors(currentNode.Tile))
+            foreach (Position dir in _movementDirections)
             {
-                if (closeList.Contains(neighbor))
+                Position neighborPos = currentNode.Tile.TilePosition + dir;
+                GridTile neighbor = GameManager.Instance.Map.GetTile(neighborPos);
+
+                if (neighbor == null)
                     continue;
 
-                PathNode newNode = new PathNode(neighbor);
-                newNode.parent = currentNode;
-                newNode.costFromStart = currentNode.costFromStart + 1;
-                Position pos= neighbor.TilePosition- target.TilePosition;
-                newNode.estimatedCostToTarget = pos.X+ pos.Y;
+                if (!neighbor.Walkable)
+                    continue;
 
-                openList.Add(newNode);
+                if (closedList.Contains(neighbor))
+                    continue;
+
+                int newCost = currentNode.costFromStart + 1;
+
+                PathNode existingNode = openList.FirstOrDefault(n => n.Tile == neighbor);
+
+                if (existingNode == null)
+                {
+                    PathNode newNode = new PathNode(neighbor);
+                    newNode.parent = currentNode;
+                    newNode.costFromStart = newCost;
+
+                    Position diff = neighbor.TilePosition - target.TilePosition;
+                    newNode.estimatedCostToTarget =Mathf.Abs(diff.X) + Mathf.Abs(diff.Y);
+
+                    openList.Add(newNode);
+                }
+                else if (newCost < existingNode.costFromStart)
+                {
+                    existingNode.costFromStart = newCost;
+                    existingNode.parent = currentNode;
+                }
             }
         }
-
+        
         return null;
     }
 

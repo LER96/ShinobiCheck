@@ -10,7 +10,7 @@ public class PlayerManager : MonoBehaviour
 
     [SerializeField] Player _handler;
 
-    public Player Handler => _handler;
+    public Player Handler {get=> _handler; set=> _handler = value; }
 
     private void Awake()
     {
