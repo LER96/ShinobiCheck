@@ -5,7 +5,8 @@ public enum TileMatType
     Active,
     Inactive,
     Hover,
-    Selected
+    Selected,
+    Occupied
 }
 
 public interface IPosition 

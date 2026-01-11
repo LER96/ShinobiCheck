@@ -67,13 +67,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ec447451017a64047b77f61bbb04e4a6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _position: {x: 0, y: 0}
   _tileEffect: {fileID: 0}
   _tileMat: {fileID: 7334323203371932641}
   _pressableMat: {fileID: 2100000, guid: fa3be2e6962e03f42ba53fd9369f93e5, type: 2}
   _unpressableMat: {fileID: 2100000, guid: 5b96b15587c4f6147a82575120024b51, type: 2}
   _hoverMat: {fileID: 2100000, guid: 5bfeecd2b42df4c45b43be0abb13201f, type: 2}
   _selectedMat: {fileID: 2100000, guid: 16656db7eb4baba489fb044f459bb401, type: 2}
+  _occupied: {fileID: 2100000, guid: 653821a7022e9204d99c9da6869633fa, type: 2}
 --- !u!1 &7532334432785360537
 GameObject:
   m_ObjectHideFlags: 0

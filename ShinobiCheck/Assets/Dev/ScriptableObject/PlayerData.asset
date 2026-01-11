@@ -12,6 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c2113c3fc70209c41916edfe86b84abd, type: 3}
   m_Name: PlayerData
   m_EditorClassIdentifier: 
+  _hp: 2
+  _startPos: {x: 3, y: 3}
   _moveablePositions:
   - {x: -1, y: -1}
   - {x: -1, y: 0}

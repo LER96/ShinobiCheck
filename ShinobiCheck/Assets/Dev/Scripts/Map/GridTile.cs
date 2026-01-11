@@ -5,24 +5,40 @@ using UnityEngine.Tilemaps;
 
 public class GridTile : MonoBehaviour
 {
-    //[SerializeField] Vector2 _position;
     [SerializeField] MMF_Player _tileEffect;
-    [SerializeField] private TileMatType _type;
 
     [Header("Material")]
     [SerializeField] MeshRenderer _tileMat;
-    [SerializeField] Material _pressableMat, _unpressableMat,_hoverMat, _selectedMat;
+    [SerializeField] Material _pressableMat, _unpressableMat,_hoverMat, _selectedMat, _occupied;
 
+
+    private int hCost, gCost;
+    private bool _walkable;
+    private TileMatType _type;
     private Position _position;
+    private Character _characterOn;
+    private GridTile _parent;
 
+    public int H => hCost;
+    public int G => gCost;
+    public int F => hCost + gCost;
+
+    public bool Walkable{get=> _walkable; set=> _walkable = value; }
     public MMF_Player Effect=> _tileEffect;
     public TileMatType TileType => _type;
     public Position TilePosition => _position;
+    public Character CharacterTile{get=> _characterOn; set=> _characterOn = value; }
+    public GridTile Parent {get=> _parent; set=> _parent = value; }
 
+    public void SetTile(TileMatType type, Position position)
+    {
+        _position = position;
+        SetMat(type);
+    }
 
     public void SetPositon(Position pos)
     {
-        _position = pos;//new Vector2(pos.X,pos.Y);
+        _position = pos;
     }
 
     public string TileToString()
@@ -34,6 +50,7 @@ public class GridTile : MonoBehaviour
     public void SetMat(TileMatType mat)
     {
         _type = mat;
+        _walkable = true;
         switch (mat)
         {
             case TileMatType.Active:
@@ -47,6 +64,10 @@ public class GridTile : MonoBehaviour
                 break;
             case TileMatType.Selected:
                 _tileMat.material = _selectedMat;
+                break;
+            case TileMatType.Occupied:
+                _tileMat.material = _occupied;
+                _walkable = false;
                 break;
         }
     }
