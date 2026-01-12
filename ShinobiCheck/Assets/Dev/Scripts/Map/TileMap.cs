@@ -165,7 +165,7 @@ public class TileMap : MonoBehaviour
         }
     }
 
-    void SetBoard()
+    public void SetBoard()
     {
         ResetBoard();
         SetPlayersPos();

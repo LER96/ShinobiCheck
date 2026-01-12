@@ -9,15 +9,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d3a8b7c8e2c349449b45d1c0f1c6df72, type: 3}
-  m_Name: BaseEnemy
+  m_Script: {fileID: 11500000, guid: ed4c5468594d0dc44aea36fb9b4fc7a9, type: 3}
+  m_Name: EnemyStats
   m_EditorClassIdentifier: 
-  _hp: 0
-  _startPos: {x: 2, y: 2}
-  _moveablePositions:
-  - {x: 1, y: 0}
-  - {x: 0, y: 1}
-  - {x: -1, y: 0}
-  - {x: 0, y: -1}
-  _steps: 0
-  _targetPos: {x: 5, y: 0}
+  _hp: 1
+  _base_Damage: 1
+  _energy: 1

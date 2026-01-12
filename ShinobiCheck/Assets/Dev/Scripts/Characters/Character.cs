@@ -3,14 +3,17 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-public class Character : MonoBehaviour, IDamageable, IKillable
+public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
 {
     [SerializeField] protected CharacterSO _characterData;
     [SerializeField] protected float _turnDelay;
 
     protected Vector2Int _characterPos;
     protected Vector2Int _currentPos;
-    protected float _currentHp;
+
+    protected float _currentHp,_maxHP;
+    protected float _damage;
+    protected float _currentEnergy, _maxEnergy;
 
     protected List<Vector2Int> _moveableSteps= new List<Vector2Int>();
     protected List<GridTile> _moveableTile = new List<GridTile>();
@@ -38,9 +41,20 @@ public class Character : MonoBehaviour, IDamageable, IKillable
 
     protected virtual void SetData()
     {
-        _characterPos = _characterData.StartPosition;
-        _currentHp = _characterData.HP;
+        //Variables
+        _maxHP = _characterData.HP;
+        _currentHp= _maxHP;
 
+        _maxEnergy = _characterData.Energy;
+        _currentEnergy= _maxEnergy;
+
+        _damage = _characterData.Damage;
+        //
+
+        //Start Position
+        _characterPos = _characterData.StartPosition;
+
+        //Create moveable dirrection List
         _moveableSteps.Clear();
         for (int i = 0; i < _characterData.MoveablePositions.Count; i++)
         {
@@ -48,20 +62,37 @@ public class Character : MonoBehaviour, IDamageable, IKillable
         }
     }
 
+    //On player Set On Tile
     protected void SetCharacterPos(GridTile tile)
     {
         _currentTile = tile;
-        _currentTile. SetMat(TileMatType.Occupied);
+        _currentTile.SetMat(TileMatType.Occupied);
         if(_currentTile != null)
         {
             transform.position= _currentTile.transform.position;
         }
     }
 
+
     public virtual void Death()
     {
         GameManager.OnCharacterDie?.Invoke(this);
         this.gameObject.SetActive(false);
+    }
+
+    public virtual bool UseEnergy(float energy)
+    {
+        _currentEnergy += energy;
+
+        if (_currentEnergy < 0)
+        {
+            _currentEnergy = 0;
+            return false;
+        }
+        else if(_currentEnergy > _maxEnergy) 
+            _currentEnergy = _maxEnergy;
+
+        return true;
     }
 
     public virtual void TakeDamage(float takeDamage)

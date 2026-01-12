@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d3a8b7c8e2c349449b45d1c0f1c6df72, type: 3}
   m_Name: BaseEnemy 1
   m_EditorClassIdentifier: 
-  _hp: 0
+  _stats: {fileID: 11400000, guid: 380a024582c51dc459a75434db990cf6, type: 2}
   _startPos: {x: 6, y: 6}
   _moveablePositions:
   - {x: -1, y: -1}
