@@ -301,9 +301,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8757b34e7341a3e4baf83751d9e18e44, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _gridSize: {x: 10, y: 10}
-  _tilePrefab: {fileID: 4656989991903976621, guid: c5e4a7f6094530440b5fd5be22bf9e23, type: 3}
-  _tilesHolder: {fileID: 967339715}
 --- !u!1 &223933561
 GameObject:
   m_ObjectHideFlags: 0
@@ -802,7 +799,7 @@ MonoBehaviour:
       m_Calls:
       - m_Target: {fileID: 84849983}
         m_TargetAssemblyTypeName: TileMap, Assembly-CSharp
-        m_MethodName: StartMap
+        m_MethodName: LoadGrid
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -1466,7 +1463,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _characterData: {fileID: 11400000, guid: c7eeb80e22e903e4691ec37c4d62b92e, type: 2}
-  _turnDelay: 1
+  _turnDelay: 0.5
+  _currentEnergy: 0
+  _maxEnergy: 0
 --- !u!1 &1194264230
 GameObject:
   m_ObjectHideFlags: 0
@@ -1560,7 +1559,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _characterData: {fileID: 11400000, guid: c884a2fa09a7e1b48a12a6ec30668a1a, type: 2}
   _turnDelay: 1
-  _path: []
+  _currentEnergy: 0
+  _maxEnergy: 0
+  _targetPos: {x: 0, y: 0}
 --- !u!1 &1366348731
 GameObject:
   m_ObjectHideFlags: 0
@@ -1751,13 +1752,61 @@ Transform:
   m_GameObject: {fileID: 1447312879}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.32801932, y: 0.14623764, z: 0.32560053}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 84849982}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1665810274
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1665810276}
+  - component: {fileID: 1665810277}
+  m_Layer: 0
+  m_Name: GameObject
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1665810276
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1665810274}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 1, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1665810277
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1665810274}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c5b3d65bd67db7468c57b50ee61d046, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  sheetId: 1OWabOniR6-qyCdPxv7WRrhPXqofyVf1oJ-XIeeb1gGw
+  apiKey: AIzaSyB8IGGLwJ98G1hIcAjOKqh64hq7APCcbos
+  _tilePrefab: {fileID: 4656989991903976621, guid: c5e4a7f6094530440b5fd5be22bf9e23, type: 3}
+  _tilesHolder: {fileID: 967339715}
 --- !u!1 &1842333685
 GameObject:
   m_ObjectHideFlags: 0
@@ -1855,7 +1904,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _characterData: {fileID: 11400000, guid: e89de4436ae0e974ba747385da0425fa, type: 2}
   _turnDelay: 1
-  _path: []
+  _currentEnergy: 0
+  _maxEnergy: 0
+  _targetPos: {x: 0, y: 0}
 --- !u!4 &1899267931
 Transform:
   m_ObjectHideFlags: 0
@@ -2213,3 +2264,4 @@ SceneRoots:
   - {fileID: 1870141431}
   - {fileID: 662526365}
   - {fileID: 1421807336}
+  - {fileID: 1665810276}

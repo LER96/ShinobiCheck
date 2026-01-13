@@ -5,16 +5,17 @@ using UnityEngine.Tilemaps;
 
 public class GridTile : MonoBehaviour
 {
+    [SerializeField] Vector2Int _pos;
     [SerializeField] MMF_Player _tileEffect;
 
     [Header("Material")]
     [SerializeField] MeshRenderer _tileMat;
-    [SerializeField] Material _pressableMat, _unpressableMat,_hoverMat, _selectedMat, _occupied;
+    [SerializeField] Material _pressableMat, _unpressableMat,_hoverMat, _selectedMat, _occupied, _block;
 
 
     private int hCost, gCost;
     private bool _walkable;
-    private TileMatType _type;
+    [SerializeField] private TileType _type;
     private Position _position;
     private Character _characterOn;
     private GridTile _parent;
@@ -25,14 +26,15 @@ public class GridTile : MonoBehaviour
 
     public bool Walkable{get=> _walkable; set=> _walkable = value; }
     public MMF_Player Effect=> _tileEffect;
-    public TileMatType TileType => _type;
+    public TileType TileType => _type;
     public Position TilePosition => _position;
     public Character CharacterTile{get=> _characterOn; set=> _characterOn = value; }
     public GridTile Parent {get=> _parent; set=> _parent = value; }
 
-    public void SetTile(TileMatType type, Position position)
+    public void SetTile(TileType type, Position position)
     {
         _position = position;
+        _pos= new Vector2Int(position.X, position.Y);
         SetMat(type);
     }
 
@@ -47,26 +49,30 @@ public class GridTile : MonoBehaviour
     }
 
 
-    public void SetMat(TileMatType mat)
+    public void SetMat(TileType mat)
     {
         _type = mat;
         _walkable = true;
         switch (mat)
         {
-            case TileMatType.Active:
+            case TileType.Active:
                 _tileMat.material = _pressableMat;
                 break;
-            case TileMatType.Inactive:
+            case TileType.Inactive:
                 _tileMat.material= _unpressableMat;
                 break;
-            case TileMatType.Hover:
+            case TileType.Hover:
                 _tileMat.material = _hoverMat;
                 break;
-            case TileMatType.Selected:
+            case TileType.Selected:
                 _tileMat.material = _selectedMat;
                 break;
-            case TileMatType.Occupied:
+            case TileType.Occupied:
                 _tileMat.material = _occupied;
+                _walkable = false;
+                break;
+            case TileType.Block:
+                _tileMat.material = _block;
                 _walkable = false;
                 break;
         }

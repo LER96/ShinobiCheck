@@ -13,7 +13,6 @@ MonoBehaviour:
   m_Name: BaseEnemy
   m_EditorClassIdentifier: 
   _stats: {fileID: 11400000, guid: 380a024582c51dc459a75434db990cf6, type: 2}
-  _startPos: {x: 2, y: 2}
   _moveablePositions:
   - {x: 1, y: 0}
   - {x: 0, y: 1}
@@ -21,3 +20,4 @@ MonoBehaviour:
   - {x: 0, y: -1}
   _steps: 0
   _targetPos: {x: 5, y: 0}
+  _enemyID: E1

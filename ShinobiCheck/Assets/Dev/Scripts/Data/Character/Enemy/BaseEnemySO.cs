@@ -6,6 +6,8 @@ public class BaseEnemySO : CharacterSO
     [SerializeField] int _steps;
     [SerializeField] Vector2Int _targetPos;
 
+    [SerializeField] string _enemyID;
+
     public int Steps=> _steps;
-    public Vector2Int Target=> _targetPos;
+    public string ID => _enemyID;
 }

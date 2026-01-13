@@ -1,131 +1,89 @@
-using NUnit.Framework;
-using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Networking;
 using UnityEngine.InputSystem;
-using UnityEngine.Tilemaps;
-using UnityEngine.UIElements;
+using System.Collections;
+using System.Collections.Generic;
+using Newtonsoft.Json.Linq;
 
 public class TileMap : MonoBehaviour
 {
-    [SerializeField] Vector2 _gridSize;
-    [SerializeField] GridTile _tilePrefab;
-    [SerializeField] Transform _tilesHolder;
 
+    private Vector2Int _gridSize;
+    private GridTile[,] _matrix;
     private bool _canPress;
     private Camera _cam;
-    private GridTile _selected, _previous;
-    private GridTile _tile;
-    private GridTile[,]_matrrix;
+    private GridTile _selected, _previous, _tile;
+    private Vector3 _tileScaleCache;
 
+    public GridTile[,] Mattrix { get => _matrix; set => SetGrid(value); }
+
+    #region Unity Lifecycle
     private void Start()
     {
-        GameManager.Instance.Map = this;
-    }
-
-    public void StartMap()
-    {
-        SetVariables();
-        SetBoard();
+        InitializeGameplaySubscriptions();
     }
 
     private void Update()
     {
-        if (_canPress)
+        // Only run raycasts if the grid exists and it is the player's turn
+        if (_canPress && _matrix != null)
             MouseOverMap();
     }
+    #endregion
 
-    public GridTile GetTile(Position position)
+    public void LoadGrid()
     {
-        for (int i = 0; i < _matrrix.GetLength(1); i++)
+        _canPress = true;
+        SetBoard();
+    }
+
+    private void SetGrid(GridTile[,] matrix)
+    {
+        _matrix = matrix;
+        _gridSize= new Vector2Int(_matrix.GetLength(0), _matrix.GetLength(1));
+
+    }
+
+    #region Tile Accessors (Optimized O(1))
+    public GridTile GetTile(Position position) => GetTile(new Vector2Int(position.X, position.Y));
+
+    public GridTile GetTile(Vector2Int position)
+    {
+        if (position.y >= 0 && position.y < _matrix.GetLength(0) &&
+            position.x >= 0 && position.x < _matrix.GetLength(1))
         {
-            for (int j = 0; j < _matrrix.GetLength(0); j++)
-            {
-                GridTile tile= _matrrix[i,j];
-                if(tile.TilePosition.Equals(position))
-                    return tile;
-            }
+            return _matrix[position.y, position.x];
         }
         return null;
     }
 
     public List<GridTile> GetNeighbors(GridTile tile)
     {
-        List<GridTile> _neighbors = new List<GridTile>();
+        List<GridTile> neighbors = new List<GridTile>();
         Position pos = tile.TilePosition;
         for (int x = -1; x <= 1; x++)
         {
             for (int y = -1; y <= 1; y++)
             {
-                Position dir= new Position(x,y);
-                Position neighborPos = pos + dir;
-                GridTile _neighborTile= GetTile(neighborPos);
-                if(_neighborTile != null)
-                    _neighbors.Add(_neighborTile);
+                if (x == 0 && y == 0) continue;
+                GridTile n = GetTile(new Vector2Int(pos.X + x, pos.Y + y));
+                if (n != null) neighbors.Add(n);
             }
         }
-        return _neighbors;
-    }
-
-    public GridTile GetTile(Vector2Int position)
-    {
-        for (int i = 0; i < _matrrix.GetLength(1); i++)
-        {
-            for (int j = 0; j < _matrrix.GetLength(0); j++)
-            {
-                GridTile tile = _matrrix[i, j];
-                if(tile.TilePosition.X== position.x && tile.TilePosition.Y == position.y)
-                    return tile;
-            }
-        }
-        return null;
-    }
-
-    #region Enable/ Disable
-    void EnablePress()
-    {
-        _canPress = true;
-        SetBoard();
-    }
-
-    void DisablePress()
-    {
-        _canPress = false;
-        SetBoard();
+        return neighbors;
     }
     #endregion
 
-    #region On Start
-    void SetVariables()
+    #region Gameplay Interaction
+    private void InitializeGameplaySubscriptions()
     {
+        GameManager.Instance.Map = this;
         _cam = Camera.main;
-        _canPress = true;
-        _matrrix = new GridTile[(int)_gridSize.y, (int)_gridSize.x];
-
         GameManager.PlayerTurn += EnablePress;
         GameManager.NPCTurn += DisablePress;
-
-        CreateGrid();
     }
 
-    void CreateGrid()
-    {
-        for (int i = 0; i < _gridSize.y; i++)
-        {
-            for (int j = 0; j < _gridSize.x; j++)
-            {
-                GridTile _tileClone= Instantiate(_tilePrefab, _tilesHolder);
-                Position pos= new Position(j,i);
-                float x = i * _tileClone.transform.localScale.x;
-                float y= j * _tileClone.transform.localScale.z;
-                _tileClone.transform.position = new Vector3(x, 0, y);
-                _tileClone.SetTile(TileMatType.Inactive, pos);
-                _matrrix[i, j] = _tileClone;
-            }
-        }
-    }
-    #endregion
-
-    void MouseOverMap()
+    private void MouseOverMap()
     {
         //Shoot ray from from camera to mouse location on screen
         Ray ray = _cam.ScreenPointToRay(Mouse.current.position.ReadValue());
@@ -134,16 +92,18 @@ public class TileMap : MonoBehaviour
         if (Physics.Raycast(ray, out hit, Mathf.Infinity))
         {
             _tile = hit.collider.GetComponent<GridTile>();
+
             if (_tile == null) return;
-            if (_tile.TileType == TileMatType.Inactive) return;
+
+            if (_tile.TileType == TileType.Inactive || _tile.TileType == TileType.Block) return;
 
             if (_tile != _previous)
             {
                 if (_selected != _tile && _tile.Walkable)
-                    _tile.SetMat(TileMatType.Hover);
-                if (_previous != null && _selected != _previous && _previous.TileType!= TileMatType.Occupied)
+                    _tile.SetMat(TileType.Hover);
+                if (_previous != null && _selected != _previous && _previous.TileType != TileType.Occupied)
                 {
-                    _previous.SetMat(TileMatType.Active);
+                    _previous.SetMat(TileType.Active);
                 }
                 _previous = _tile;
             }
@@ -151,12 +111,11 @@ public class TileMap : MonoBehaviour
             //On Cliked Mouse
             if (Mouse.current.leftButton.wasPressedThisFrame)
             {
-                if (_tile.Walkable == false || _tile.TileType == TileMatType.Occupied) return;
-
-                _tile.SetMat(TileMatType.Selected);
+                if (_tile.Walkable == false || _tile.TileType == TileType.Occupied || _tile.TileType == TileType.Block) return;
+                _tile.SetMat(TileType.Selected);
                 if (_selected != null && _selected != _previous)
                 {
-                    _selected.SetMat(TileMatType.Active); 
+                    _selected.SetMat(TileType.Active);
                 }
                 _selected = _tile;
                 _previous = _tile;
@@ -169,75 +128,74 @@ public class TileMap : MonoBehaviour
     {
         ResetBoard();
         SetPlayersPos();
-        if (_canPress)
-            GetMoveableTiles();
+        if (_canPress) GetMoveableTiles();
     }
 
-    void ResetBoard()
+    private void ResetBoard()
     {
-        for (int i = 0; i < _gridSize.y; i++)
+        for (int i = 0; i < _matrix.GetLength(0); i++)
         {
-            for (int j = 0; j < _gridSize.x; j++)
+            for (int j = 0; j < _matrix.GetLength(1); j++)
             {
-                GridTile tile = _matrrix[j, i];
+                GridTile tile = _matrix[i, j];
+                if (tile == null) continue;
+
+                if (tile.TileType == TileType.Block)
+                {
+                    tile.SetMat(TileType.Block);
+                    continue;
+                }
                 tile.CharacterTile = null;
-                tile.SetMat(TileMatType.Inactive);
+                tile.SetMat(TileType.Inactive);
             }
         }
     }
 
-    void SetPlayersPos()
+    private void SetPlayersPos()
     {
-        for (int i = 0; i < GameManager.Instance.Characters.Count; i++)
+        foreach (var character in GameManager.Instance.Characters)
         {
-            Character character= GameManager.Instance.Characters[i];
-            Vector2Int p = character.CharacterPosition;
-            Position pos = new Position(p.x, p.y);
-            GridTile tile = GetTile(pos);
+            GridTile tile = GetTile(character.CharacterPosition);
             if (tile != null)
             {
                 character.CharacterTile = tile;
-                tile.CharacterTile= character;
+                tile.CharacterTile = character;
             }
         }
     }
 
-    void GetMoveableTiles()
+    private void GetMoveableTiles()
     {
-        List<GridTile> _nextTiles= new List<GridTile>();
-        int steps = PlayerManager.Instance.Handler.MoveableSteps.Count;
-        Position playerPos = PlayerManager.Instance.Handler.PlayerPos;
+        List<GridTile> nextTiles = new List<GridTile>();
+        var handler = PlayerManager.Instance.Handler;
+        Position playerPos = handler.PlayerPos;
 
-        for (int i = 0; i < steps; i++)
+        foreach (Vector2Int offset in handler.MoveableSteps)
         {
-            Vector2Int pos = PlayerManager.Instance.Handler.MoveableSteps[i];
-            Position p = new Position(pos.x, pos.y);
-            GridTile tile = GetTile(p+playerPos);
+            GridTile tile = GetTile(new Vector2Int(playerPos.X + offset.x, playerPos.Y + offset.y));
+            if (tile == null) continue;
 
-            if (tile != null)
+            if (tile.TileType == TileType.Occupied || !tile.Walkable)
             {
-
-                if (tile.TileType == TileMatType.Occupied || tile.Walkable == false)
+                // Logic for jumping over or interacting with enemies
+                if (tile.CharacterTile is BaseEnemy)
                 {
-                    if (tile.CharacterTile is BaseEnemy)
+                    Position dir = tile.TilePosition - playerPos;
+                    GridTile jumpTile = GetTile(tile.TilePosition + dir);
+                    if (jumpTile != null)
                     {
-                        Position player = PlayerManager.Instance.Handler.CharacterTile.TilePosition;
-                        Position dir = tile.TilePosition - player;
-                        Position next = tile.TilePosition + dir;
-                        GridTile t = GetTile(next);
-                        if (t != null)
-                        {
-                            t.CharacterTile = tile.CharacterTile;
-                            _nextTiles.Add(t);
-                        }
+                        jumpTile.CharacterTile = tile.CharacterTile;
+                        nextTiles.Add(jumpTile);
                     }
-                    continue;
                 }
-                _nextTiles.Add(tile);
+                continue;
             }
+            nextTiles.Add(tile);
         }
-
-        PlayerManager.Instance.Handler.MoveTiles= _nextTiles;
+        handler.MoveTiles = nextTiles;
     }
 
+    private void EnablePress() { _canPress = true; SetBoard(); }
+    private void DisablePress() { _canPress = false; SetBoard(); }
+    #endregion
 }

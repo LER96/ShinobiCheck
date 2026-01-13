@@ -1,12 +1,16 @@
 using UnityEngine;
 
-public enum TileMatType
+public enum TileType
 {
     Active,
     Inactive,
     Hover,
     Selected,
-    Occupied
+    Occupied,
+    Walkable,
+    Block,
+    PlayerStart,
+    EnemyStart
 }
 
 public interface IPosition 

@@ -30,7 +30,7 @@ public class Player : Character
         for (int i = 0; i < tiles.Count; i++)
         {
             _moveableTile.Add(tiles[i]);
-            tiles[i].SetMat(TileMatType.Active);
+            tiles[i].SetMat(TileType.Active);
         }
     }
 
@@ -53,7 +53,12 @@ public class Player : Character
             BaseEnemy enemy = (BaseEnemy)_currentTile.CharacterTile;
             enemy.TakeDamage(0);
         }
-        GameManager.Instance.Map.SetBoard();
+
+        if (_currentEnergy == 0)
+            PassTurn();
+        else
+            GameManager.Instance.Map.SetBoard();
+
     }
 
     protected override IEnumerator TurnDelay()
