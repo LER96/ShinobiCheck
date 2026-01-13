@@ -184,6 +184,7 @@ public class TileMap : MonoBehaviour
                     GridTile jumpTile = GetTile(tile.TilePosition + dir);
                     if (jumpTile != null)
                     {
+                        if (jumpTile.TileType == TileType.Block) continue;
                         jumpTile.CharacterTile = tile.CharacterTile;
                         nextTiles.Add(jumpTile);
                     }
