@@ -1,14 +1,5 @@
 using UnityEngine;
 
-public enum TileMatType
-{
-    Active,
-    Inactive,
-    Hover,
-    Selected,
-    Occupied
-}
-
 public interface IPosition 
 {
     public int X { get; set; }

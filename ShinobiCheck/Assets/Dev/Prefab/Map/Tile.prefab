@@ -74,6 +74,8 @@ MonoBehaviour:
   _hoverMat: {fileID: 2100000, guid: 5bfeecd2b42df4c45b43be0abb13201f, type: 2}
   _selectedMat: {fileID: 2100000, guid: 16656db7eb4baba489fb044f459bb401, type: 2}
   _occupied: {fileID: 2100000, guid: 653821a7022e9204d99c9da6869633fa, type: 2}
+  _block: {fileID: 2100000, guid: 89e7076222c3bbf449704b257113bfce, type: 2}
+  _type: 0
 --- !u!1 &7532334432785360537
 GameObject:
   m_ObjectHideFlags: 0

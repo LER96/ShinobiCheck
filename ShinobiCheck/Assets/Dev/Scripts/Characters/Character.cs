@@ -2,13 +2,15 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
+using static EnumHandler;
+//using static UnityEditor.PlayerSettings;
 
 public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
 {
     [SerializeField] protected CharacterSO _characterData;
     [SerializeField] protected float _turnDelay;
 
-    protected Vector2Int _characterPos;
+    protected Vector2Int _characterPos, _startPos;
     protected Vector2Int _currentPos;
 
     protected float _currentHp,_maxHP;
@@ -20,6 +22,10 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
     protected GridTile _currentTile;
 
     #region Getters
+    public float MaxEnergy { get => _maxEnergy; set => _maxEnergy = value; }
+    public float MaxHP { get=> _maxHP; set => _maxHP = value; }
+    public CharacterSO Data => _characterData;
+    public Vector2Int StartPosition { get=> _startPos; set => SetStart(value); }
     public Vector2Int CharacterPosition => _characterPos;
     public List<Vector2Int> MoveableSteps => _moveableSteps;
     public List<GridTile> MoveTiles { get => _moveableTile; set => SetMoveable(value); }
@@ -29,6 +35,7 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
 
     protected virtual void OnEnable() 
     {
+
     }
 
     protected virtual void OnDisable() { }
@@ -37,6 +44,12 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
     {
         GameManager.OnCharacterJoin?.Invoke(this);
         SetData();
+    }
+
+    protected void SetStart(Vector2Int pos)
+    {
+        _startPos = pos;
+        _characterPos = pos;
     }
 
     protected virtual void SetData()
@@ -49,10 +62,6 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
         _currentEnergy= _maxEnergy;
 
         _damage = _characterData.Damage;
-        //
-
-        //Start Position
-        _characterPos = _characterData.StartPosition;
 
         //Create moveable dirrection List
         _moveableSteps.Clear();
@@ -66,13 +75,12 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
     protected void SetCharacterPos(GridTile tile)
     {
         _currentTile = tile;
-        _currentTile.SetMat(TileMatType.Occupied);
+        _currentTile.SetMat(TileType.Occupied);
         if(_currentTile != null)
         {
             transform.position= _currentTile.transform.position;
         }
     }
-
 
     public virtual void Death()
     {
@@ -83,13 +91,12 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
     public virtual bool UseEnergy(float energy)
     {
         _currentEnergy += energy;
-
         if (_currentEnergy < 0)
         {
             _currentEnergy = 0;
             return false;
         }
-        else if(_currentEnergy > _maxEnergy) 
+        else if (_currentEnergy > _maxEnergy)
             _currentEnergy = _maxEnergy;
 
         return true;

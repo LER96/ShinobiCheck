@@ -2,19 +2,25 @@ using MoreMountains.Feedbacks;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.Tilemaps;
+using static EnumHandler;
 
 public class GridTile : MonoBehaviour
 {
+    [SerializeField] Vector2Int _pos;
     [SerializeField] MMF_Player _tileEffect;
 
     [Header("Material")]
     [SerializeField] MeshRenderer _tileMat;
-    [SerializeField] Material _pressableMat, _unpressableMat,_hoverMat, _selectedMat, _occupied;
+    [SerializeField] Material _pressableMat, _unpressableMat, _hoverMat, _selectedMat, _occupied, _block;
 
+    [Header("Radar & Visibility")]
+    [SerializeField] private bool _isRevealed = false;
+    [SerializeField] private GameObject _visualContent; // Child objects like props/decorations
+    [SerializeField] private MMF_Player _revealFeedback; // Optional: MMF for fade-in effect
 
     private int hCost, gCost;
     private bool _walkable;
-    private TileMatType _type;
+    [SerializeField] private TileType _type;
     private Position _position;
     private Character _characterOn;
     private GridTile _parent;
@@ -23,16 +29,54 @@ public class GridTile : MonoBehaviour
     public int G => gCost;
     public int F => hCost + gCost;
 
-    public bool Walkable{get=> _walkable; set=> _walkable = value; }
-    public MMF_Player Effect=> _tileEffect;
-    public TileMatType TileType => _type;
+    public bool Walkable { get => _walkable; set => _walkable = value; }
+    public MMF_Player Effect => _tileEffect;
+    public TileType TileType => _type;
     public Position TilePosition => _position;
-    public Character CharacterTile{get=> _characterOn; set=> _characterOn = value; }
-    public GridTile Parent {get=> _parent; set=> _parent = value; }
+    public Vector2Int TilePositionInt => _pos;
+    public Character CharacterTile { get => _characterOn; set => _characterOn = value; }
+    public GridTile Parent { get => _parent; set => _parent = value; }
 
-    public void SetTile(TileMatType type, Position position)
+    /// <summary>
+    /// Updates the tile visibility based on Radar logic.
+    /// </summary>
+    /// <param name="state">True if inside radar radius.</param>
+    public void SetRevealed(bool state)
+    {
+        // Optimization: Only trigger if state actually changes
+        if (_isRevealed == state) return;
+
+        _isRevealed = state;
+
+        // Toggle the MeshRenderer
+        if (_tileMat != null)
+        {
+            _tileMat.enabled = state;
+        }
+
+        // Toggle child decorations (trees, rocks, etc.)
+        if (_visualContent != null)
+        {
+            _visualContent.SetActive(state);
+        }
+
+        // Hide or Show characters standing on this tile
+        if (_characterOn != null)
+        {
+            _characterOn.gameObject.SetActive(state);
+        }
+
+        // Play More Mountains Feedback if assigned (e.g., a scale up or fade)
+        if (state && _revealFeedback != null)
+        {
+            _revealFeedback.PlayFeedbacks();
+        }
+    }
+
+    public void SetTile(TileType type, Position position)
     {
         _position = position;
+        _pos = new Vector2Int(position.X, position.Y);
         SetMat(type);
     }
 
@@ -46,27 +90,30 @@ public class GridTile : MonoBehaviour
         return $"{_position.ToString()}";
     }
 
-
-    public void SetMat(TileMatType mat)
+    public void SetMat(TileType mat)
     {
         _type = mat;
         _walkable = true;
         switch (mat)
         {
-            case TileMatType.Active:
+            case TileType.Active:
                 _tileMat.material = _pressableMat;
                 break;
-            case TileMatType.Inactive:
-                _tileMat.material= _unpressableMat;
+            case TileType.Inactive:
+                _tileMat.material = _unpressableMat;
                 break;
-            case TileMatType.Hover:
+            case TileType.Hover:
                 _tileMat.material = _hoverMat;
                 break;
-            case TileMatType.Selected:
+            case TileType.Selected:
                 _tileMat.material = _selectedMat;
                 break;
-            case TileMatType.Occupied:
+            case TileType.Occupied:
                 _tileMat.material = _occupied;
+                _walkable = false;
+                break;
+            case TileType.Block:
+                _tileMat.material = _block;
                 _walkable = false;
                 break;
         }
@@ -79,7 +126,7 @@ public class GridTile : MonoBehaviour
 
     public bool ComapreTile(Vector2Int a)
     {
-        Position _a= new Position(a.x, a.y);
+        Position _a = new Position(a.x, a.y);
         return _position.Equals(_a);
     }
 }

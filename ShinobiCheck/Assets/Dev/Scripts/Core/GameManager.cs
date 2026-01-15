@@ -8,6 +8,9 @@ public class GameManager : MonoBehaviour
     public static GameManager Instance;
     public GameState CurrentGameState { get; private set; }
 
+    public static Action OnPlayerLeveledUp;
+    public static Action OnSkillChanged;
+
     public static Action PlayerTurn;
     public static Action NPCTurn;
 

@@ -4,18 +4,70 @@ using System.Collections;
 using System.Collections.Generic;
 using Unity.VisualScripting;
 using UnityEngine;
+using static EnumHandler;
 
 public class Player : Character
 {
+    private PlayerSO _data;
+    [Header("Leveling")]
+    private int _currentLevel;
+    private int _currentXP;
+    private int _xpToNextLevel;
+    private int _skillPoints;
+    private List<PlayerXpPerLevel> _xps= new List<PlayerXpPerLevel>();
+
+    public int CurrentLevel { get => _data.currentLevel/*_currentLevel*/; set=> _data.currentLevel=value; }
+    public int CurrentXP { get => _data.currentXP; set=> _data.currentXP=value; }
+
+    public int SkillPoints {get=> _data.SkillPoints; set=> _data.SkillPoints=value; }
+
     protected override void Start()
     {
-        PlayerManager.Instance.Handler = this;
+        //GameManager.OnPlayerLeveledUp += Rebuild;
+        PlayerManager.Instance.PlayerCharacter = this;
         base.Start();
     }
 
     protected override void SetData()
     {
         base.SetData();
+        _data = (PlayerSO)_characterData;
+        if (_data == null) return;
+        _xps = _data.XpPerLevels;
+        _xpToNextLevel = _xps[CurrentLevel-1].xp;
+
+        foreach (SkillNodeSO skill in SkillManager.Instance.GetUnlockedSkills())
+        {
+            if (skill.effect != null) skill.effect.Apply(this);
+        }
+
+    }
+
+    public void AddXP(int amount)
+    {
+        CurrentXP += amount;
+        if (CurrentXP >= _xpToNextLevel)
+        {
+            LevelUp();
+        }
+    }
+
+    private void LevelUp()
+    {
+        CurrentLevel++;
+        CurrentXP -= _xpToNextLevel;
+        SkillPoints++;
+
+        GameManager.OnPlayerLeveledUp?.Invoke();
+    }
+
+    public void Rebuild()
+    {
+        foreach (SkillNodeSO skill in SkillManager.Instance.GetUnlockedSkills())
+        {
+            if (skill.effect != null) skill.effect.Apply(this);
+        }
+        //SetData();
     }
 
     public void PassTurn()
@@ -30,7 +82,7 @@ public class Player : Character
         for (int i = 0; i < tiles.Count; i++)
         {
             _moveableTile.Add(tiles[i]);
-            tiles[i].SetMat(TileMatType.Active);
+            tiles[i].SetMat(TileType.Active);
         }
     }
 
@@ -53,7 +105,12 @@ public class Player : Character
             BaseEnemy enemy = (BaseEnemy)_currentTile.CharacterTile;
             enemy.TakeDamage(0);
         }
-        GameManager.Instance.Map.SetBoard();
+
+        if (_currentEnergy == 0)
+            PassTurn();
+        else
+            GameManager.Instance.Map.SetBoard();
+
     }
 
     protected override IEnumerator TurnDelay()

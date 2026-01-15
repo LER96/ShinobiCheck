@@ -13,7 +13,6 @@ MonoBehaviour:
   m_Name: PlayerData
   m_EditorClassIdentifier: 
   _stats: {fileID: 11400000, guid: 9562877d31c52a846956ed50ce5fca20, type: 2}
-  _startPos: {x: 3, y: 3}
   _moveablePositions:
   - {x: -1, y: -1}
   - {x: -1, y: 0}
@@ -23,3 +22,28 @@ MonoBehaviour:
   - {x: 1, y: 1}
   - {x: 1, y: -1}
   - {x: -1, y: 1}
+  SkillPoints: 3
+  currentXP: 0
+  currentLevel: 1
+  levelXPRequire:
+  - level: 1
+    xp: 100
+  - level: 2
+    xp: 300
+  - level: 3
+    xp: 600
+  - level: 4
+    xp: 800
+  - level: 5
+    xp: 1300
+  - level: 6
+    xp: 2000
+  - level: 7
+    xp: 3000
+  - level: 8
+    xp: 3800
+  - level: 9
+    xp: 5000
+  - level: 10
+    xp: 6500
+  _skillCollected: []
