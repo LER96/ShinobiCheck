@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _hp: 3
   _base_Damage: 1
-  _energy: 3
+  _energy: 1

@@ -3,7 +3,8 @@ using UnityEngine.Networking;
 using System.Collections;
 using System.Collections.Generic;
 using Newtonsoft.Json.Linq;
-using System.Linq; // Required for sorting the patrol points
+using System.Linq;
+using static EnumHandler; // Required for sorting the patrol points
 
 public class GoogleSheetsGridReader : MonoBehaviour
 {

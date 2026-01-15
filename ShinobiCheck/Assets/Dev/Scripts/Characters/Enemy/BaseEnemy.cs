@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using static EnumHandler;
 
 public class BaseEnemy : Character
 {
@@ -15,6 +16,7 @@ public class BaseEnemy : Character
     [Header("Enemy Data")]
     protected BaseEnemySO _enemyData;
     protected string _id;
+    protected int _gainXP;
 
     protected List<Vector2Int> _patrolPath = new List<Vector2Int>();
     protected int _currentPathIndex = 0;
@@ -22,7 +24,7 @@ public class BaseEnemy : Character
 
     public string EnemyID { get => _id; set => _id = value; }
     public Vector2Int TargetPosition { get => _targetPos; set => _targetPos = value; }
-
+    public List<GridTile> Path=> _path;
 
 
     protected override void Start()
@@ -39,11 +41,12 @@ public class BaseEnemy : Character
 
     public override void TakeDamage(float takeDamage)
     {
-        Death();
+        base.TakeDamage(takeDamage);
     }
 
     public override void Death()
     {
+        PlayerManager.Instance.PlayerCharacter.AddXP(_gainXP);
         GameManager.OnCharacterDie?.Invoke(this);
     }
 
@@ -62,6 +65,7 @@ public class BaseEnemy : Character
     {
         _enemyData = (BaseEnemySO)_characterData;
         _steps = _enemyData.Steps;
+        _gainXP = _enemyData.XP;
 
         if (string.IsNullOrEmpty(_id))
             _id = _enemyData.ID;
@@ -145,12 +149,10 @@ public class BaseEnemy : Character
             {
                 _targetPos = _startPos;
                 _returningToStart = true;
-                Debug.Log($"{_id} finished patrol points, returning to Start Position.");
             }
             else
             {
                 _targetPos = _patrolPath[_currentPathIndex];
-                Debug.Log($"{_id} moving to next waypoint: {_targetPos}");
             }
         }
         else
@@ -159,7 +161,6 @@ public class BaseEnemy : Character
             _returningToStart = false;
             _currentPathIndex = 0;
             _targetPos = _patrolPath[0];
-            Debug.Log($"{_id} back at Start, restarting patrol loop atWaypoint 1.");
         }
     }
 
@@ -168,7 +169,6 @@ public class BaseEnemy : Character
         _currentTile = tile;
         _characterPos = new Vector2Int(tile.TilePosition.X, tile.TilePosition.Y);
 
-        // Move visually using DOTween
         transform.DOMove(_currentTile.transform.position, 1).OnComplete(() => OnComplete(tile));
     }
 

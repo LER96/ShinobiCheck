@@ -1,18 +1,5 @@
 using UnityEngine;
 
-public enum TileType
-{
-    Active,
-    Inactive,
-    Hover,
-    Selected,
-    Occupied,
-    Walkable,
-    Block,
-    PlayerStart,
-    EnemyStart
-}
-
 public interface IPosition 
 {
     public int X { get; set; }

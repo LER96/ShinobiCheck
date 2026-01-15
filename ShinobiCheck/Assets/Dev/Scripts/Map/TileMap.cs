@@ -4,6 +4,7 @@ using UnityEngine.InputSystem;
 using System.Collections;
 using System.Collections.Generic;
 using Newtonsoft.Json.Linq;
+using static EnumHandler;
 
 public class TileMap : MonoBehaviour
 {
@@ -44,7 +45,7 @@ public class TileMap : MonoBehaviour
 
     }
 
-    #region Tile Accessors (Optimized O(1))
+    #region Tile Accessors
     public GridTile GetTile(Position position) => GetTile(new Vector2Int(position.X, position.Y));
 
     public GridTile GetTile(Vector2Int position)
@@ -119,7 +120,7 @@ public class TileMap : MonoBehaviour
                 }
                 _selected = _tile;
                 _previous = _tile;
-                PlayerManager.Instance.Handler.MoveTo(_selected);
+                PlayerManager.Instance.PlayerCharacter.MoveTo(_selected);
             }
         }
     }
@@ -129,6 +130,25 @@ public class TileMap : MonoBehaviour
         ResetBoard();
         SetPlayersPos();
         if (_canPress) GetMoveableTiles();
+    }
+
+    public void UpdateVisibility(Vector2Int playerPos, int radius)
+    {
+        for (int x = 0; x < _matrix.GetLength(0); x++)
+        {
+            for (int y = 0; y < _matrix.GetLength(1); y++)
+            {
+                GridTile tile = _matrix[y, y];
+                float distance = Vector2Int.Distance(playerPos, tile.TilePositionInt);
+
+                // Use the 'radius' passed from the Player (which includes skill boosts!)
+                if (distance <= radius)
+                {
+                    tile.SetRevealed(true);
+                }
+            }
+        }
+
     }
 
     private void ResetBoard()
@@ -167,7 +187,7 @@ public class TileMap : MonoBehaviour
     private void GetMoveableTiles()
     {
         List<GridTile> nextTiles = new List<GridTile>();
-        var handler = PlayerManager.Instance.Handler;
+        var handler = PlayerManager.Instance.PlayerCharacter;
         Position playerPos = handler.PlayerPos;
 
         foreach (Vector2Int offset in handler.MoveableSteps)

@@ -2,6 +2,7 @@ using MoreMountains.Feedbacks;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.Tilemaps;
+using static EnumHandler;
 
 public class GridTile : MonoBehaviour
 {
@@ -10,8 +11,12 @@ public class GridTile : MonoBehaviour
 
     [Header("Material")]
     [SerializeField] MeshRenderer _tileMat;
-    [SerializeField] Material _pressableMat, _unpressableMat,_hoverMat, _selectedMat, _occupied, _block;
+    [SerializeField] Material _pressableMat, _unpressableMat, _hoverMat, _selectedMat, _occupied, _block;
 
+    [Header("Radar & Visibility")]
+    [SerializeField] private bool _isRevealed = false;
+    [SerializeField] private GameObject _visualContent; // Child objects like props/decorations
+    [SerializeField] private MMF_Player _revealFeedback; // Optional: MMF for fade-in effect
 
     private int hCost, gCost;
     private bool _walkable;
@@ -24,17 +29,54 @@ public class GridTile : MonoBehaviour
     public int G => gCost;
     public int F => hCost + gCost;
 
-    public bool Walkable{get=> _walkable; set=> _walkable = value; }
-    public MMF_Player Effect=> _tileEffect;
+    public bool Walkable { get => _walkable; set => _walkable = value; }
+    public MMF_Player Effect => _tileEffect;
     public TileType TileType => _type;
     public Position TilePosition => _position;
-    public Character CharacterTile{get=> _characterOn; set=> _characterOn = value; }
-    public GridTile Parent {get=> _parent; set=> _parent = value; }
+    public Vector2Int TilePositionInt => _pos;
+    public Character CharacterTile { get => _characterOn; set => _characterOn = value; }
+    public GridTile Parent { get => _parent; set => _parent = value; }
+
+    /// <summary>
+    /// Updates the tile visibility based on Radar logic.
+    /// </summary>
+    /// <param name="state">True if inside radar radius.</param>
+    public void SetRevealed(bool state)
+    {
+        // Optimization: Only trigger if state actually changes
+        if (_isRevealed == state) return;
+
+        _isRevealed = state;
+
+        // Toggle the MeshRenderer
+        if (_tileMat != null)
+        {
+            _tileMat.enabled = state;
+        }
+
+        // Toggle child decorations (trees, rocks, etc.)
+        if (_visualContent != null)
+        {
+            _visualContent.SetActive(state);
+        }
+
+        // Hide or Show characters standing on this tile
+        if (_characterOn != null)
+        {
+            _characterOn.gameObject.SetActive(state);
+        }
+
+        // Play More Mountains Feedback if assigned (e.g., a scale up or fade)
+        if (state && _revealFeedback != null)
+        {
+            _revealFeedback.PlayFeedbacks();
+        }
+    }
 
     public void SetTile(TileType type, Position position)
     {
         _position = position;
-        _pos= new Vector2Int(position.X, position.Y);
+        _pos = new Vector2Int(position.X, position.Y);
         SetMat(type);
     }
 
@@ -48,7 +90,6 @@ public class GridTile : MonoBehaviour
         return $"{_position.ToString()}";
     }
 
-
     public void SetMat(TileType mat)
     {
         _type = mat;
@@ -59,7 +100,7 @@ public class GridTile : MonoBehaviour
                 _tileMat.material = _pressableMat;
                 break;
             case TileType.Inactive:
-                _tileMat.material= _unpressableMat;
+                _tileMat.material = _unpressableMat;
                 break;
             case TileType.Hover:
                 _tileMat.material = _hoverMat;
@@ -85,7 +126,7 @@ public class GridTile : MonoBehaviour
 
     public bool ComapreTile(Vector2Int a)
     {
-        Position _a= new Position(a.x, a.y);
+        Position _a = new Position(a.x, a.y);
         return _position.Equals(_a);
     }
 }

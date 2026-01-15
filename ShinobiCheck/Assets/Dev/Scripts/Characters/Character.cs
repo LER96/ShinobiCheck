@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
+using static EnumHandler;
 //using static UnityEditor.PlayerSettings;
 
 public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
@@ -21,7 +22,9 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
     protected GridTile _currentTile;
 
     #region Getters
-
+    public float MaxEnergy { get => _maxEnergy; set => _maxEnergy = value; }
+    public float MaxHP { get=> _maxHP; set => _maxHP = value; }
+    public CharacterSO Data => _characterData;
     public Vector2Int StartPosition { get=> _startPos; set => SetStart(value); }
     public Vector2Int CharacterPosition => _characterPos;
     public List<Vector2Int> MoveableSteps => _moveableSteps;
@@ -78,7 +81,6 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
             transform.position= _currentTile.transform.position;
         }
     }
-
 
     public virtual void Death()
     {
