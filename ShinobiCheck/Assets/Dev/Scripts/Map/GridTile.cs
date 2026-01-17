@@ -23,28 +23,23 @@ public class GridTile : MonoBehaviour
     [SerializeField] private TileType _type;
     private Position _position;
     private Character _characterOn;
-    private GridTile _parent;
 
     public int H => hCost;
     public int G => gCost;
     public int F => hCost + gCost;
 
+    public bool IsRevealed => _isRevealed;
     public bool Walkable { get => _walkable; set => _walkable = value; }
     public MMF_Player Effect => _tileEffect;
     public TileType TileType => _type;
     public Position TilePosition => _position;
     public Vector2Int TilePositionInt => _pos;
     public Character CharacterTile { get => _characterOn; set => _characterOn = value; }
-    public GridTile Parent { get => _parent; set => _parent = value; }
 
-    /// <summary>
-    /// Updates the tile visibility based on Radar logic.
-    /// </summary>
-    /// <param name="state">True if inside radar radius.</param>
     public void SetRevealed(bool state)
     {
         // Optimization: Only trigger if state actually changes
-        if (_isRevealed == state) return;
+        //if(_isRevealed==state) return;
 
         _isRevealed = state;
 
@@ -63,7 +58,8 @@ public class GridTile : MonoBehaviour
         // Hide or Show characters standing on this tile
         if (_characterOn != null)
         {
-            _characterOn.gameObject.SetActive(state);
+            _characterOn.Body.SetActive(state);
+            //_characterOn.gameObject.SetActive(state);
         }
 
         // Play More Mountains Feedback if assigned (e.g., a scale up or fade)
@@ -75,6 +71,8 @@ public class GridTile : MonoBehaviour
 
     public void SetTile(TileType type, Position position)
     {
+        _isRevealed = false;
+        _visualContent.SetActive(false);
         _position = position;
         _pos = new Vector2Int(position.X, position.Y);
         SetMat(type);

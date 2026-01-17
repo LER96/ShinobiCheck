@@ -39,7 +39,7 @@ public class TileMap : MonoBehaviour
     }
 
     private void SetGrid(GridTile[,] matrix)
-    {
+    { 
         _matrix = matrix;
         _gridSize= new Vector2Int(_matrix.GetLength(0), _matrix.GetLength(1));
 
@@ -134,18 +134,26 @@ public class TileMap : MonoBehaviour
 
     public void UpdateVisibility(Vector2Int playerPos, int radius)
     {
-        for (int x = 0; x < _matrix.GetLength(0); x++)
+        int ylenght= _matrix.GetLength(0);
+        int xlenght= _matrix.GetLength(1);
+        for (int x = 0; x < xlenght; x++)
         {
-            for (int y = 0; y < _matrix.GetLength(1); y++)
+            for (int y = 0; y < ylenght; y++)
             {
-                GridTile tile = _matrix[y, y];
+                GridTile tile = _matrix[y, x];
                 float distance = Vector2Int.Distance(playerPos, tile.TilePositionInt);
 
+                if (tile.CharacterTile != null)
+                {
+                    Debug.Log("character ontop");
+                }
                 // Use the 'radius' passed from the Player (which includes skill boosts!)
                 if (distance <= radius)
                 {
                     tile.SetRevealed(true);
+                    continue;
                 }
+                tile.SetRevealed(false);
             }
         }
 
@@ -179,9 +187,11 @@ public class TileMap : MonoBehaviour
             if (tile != null)
             {
                 character.CharacterTile = tile;
-                tile.CharacterTile = character;
             }
         }
+
+        PlayerManager.Instance.PlayerCharacter.UpdateVisible();
+
     }
 
     private void GetMoveableTiles()

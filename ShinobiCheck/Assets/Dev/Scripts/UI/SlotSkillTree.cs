@@ -11,7 +11,7 @@ public class SlotSkillTree : MonoBehaviour
     [SerializeField] Image _icon;
     [SerializeField] List<SkillButton> _btns = new List<SkillButton>();
 
-    public SkillTreeSO TreeData { get => _treeData; set=> _treeData = value; }
+    public SkillTreeSO TreeData { get => _treeData; set=> SetData(value); }
 
     private void Start()
     {

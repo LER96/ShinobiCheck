@@ -7,15 +7,19 @@ using static EnumHandler;
 
 public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
 {
+    [Header("Character Data")]
     [SerializeField] protected CharacterSO _characterData;
     [SerializeField] protected float _turnDelay;
+
+    [Header("Character Visual")]
+    [SerializeField] protected GameObject _characterBody;
 
     protected Vector2Int _characterPos, _startPos;
     protected Vector2Int _currentPos;
 
     protected float _currentHp,_maxHP;
     protected float _damage;
-    protected float _currentEnergy, _maxEnergy;
+    [SerializeField] protected float _currentEnergy, _maxEnergy;
 
     protected List<Vector2Int> _moveableSteps= new List<Vector2Int>();
     protected List<GridTile> _moveableTile = new List<GridTile>();
@@ -24,6 +28,7 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
     #region Getters
     public float MaxEnergy { get => _maxEnergy; set => _maxEnergy = value; }
     public float MaxHP { get=> _maxHP; set => _maxHP = value; }
+    public GameObject Body=> _characterBody;
     public CharacterSO Data => _characterData;
     public Vector2Int StartPosition { get=> _startPos; set => SetStart(value); }
     public Vector2Int CharacterPosition => _characterPos;
@@ -72,8 +77,9 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
     }
 
     //On player Set On Tile
-    protected void SetCharacterPos(GridTile tile)
+    protected virtual void SetCharacterPos(GridTile tile)
     {
+        tile.CharacterTile = this;
         _currentTile = tile;
         _currentTile.SetMat(TileType.Occupied);
         if(_currentTile != null)

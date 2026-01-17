@@ -9,16 +9,19 @@ using static EnumHandler;
 public class Player : Character
 {
     private PlayerSO _data;
-    [Header("Leveling")]
-    private int _currentLevel;
+
+    //Leveling
+
+    /*private int _currentLevel;
     private int _currentXP;
+    private int _skillPoints;*/
+    private int _radarRadius;
     private int _xpToNextLevel;
-    private int _skillPoints;
     private List<PlayerXpPerLevel> _xps= new List<PlayerXpPerLevel>();
 
+    public int RadarRadius { get => _radarRadius; set=> _radarRadius = value; }
     public int CurrentLevel { get => _data.currentLevel/*_currentLevel*/; set=> _data.currentLevel=value; }
     public int CurrentXP { get => _data.currentXP; set=> _data.currentXP=value; }
-
     public int SkillPoints {get=> _data.SkillPoints; set=> _data.SkillPoints=value; }
 
     protected override void Start()
@@ -30,17 +33,16 @@ public class Player : Character
 
     protected override void SetData()
     {
-        base.SetData();
         _data = (PlayerSO)_characterData;
         if (_data == null) return;
         _xps = _data.XpPerLevels;
         _xpToNextLevel = _xps[CurrentLevel-1].xp;
-
-        foreach (SkillNodeSO skill in SkillManager.Instance.GetUnlockedSkills())
+        _radarRadius = _data.RadarRadius;
+        base.SetData();
+        foreach (SkillNodeSO skill in _data.SkillsCollected)
         {
             if (skill.effect != null) skill.effect.Apply(this);
         }
-
     }
 
     public void AddXP(int amount)
@@ -63,11 +65,7 @@ public class Player : Character
 
     public void Rebuild()
     {
-        foreach (SkillNodeSO skill in SkillManager.Instance.GetUnlockedSkills())
-        {
-            if (skill.effect != null) skill.effect.Apply(this);
-        }
-        //SetData();
+        SetData();
     }
 
     public void PassTurn()
@@ -109,8 +107,20 @@ public class Player : Character
         if (_currentEnergy == 0)
             PassTurn();
         else
+        {
             GameManager.Instance.Map.SetBoard();
+        }
+    }
 
+    protected override void SetCharacterPos(GridTile tile)
+    {
+        base.SetCharacterPos(tile);
+        //GameManager.Instance.Map.UpdateVisibility(_currentTile.TilePositionInt, _data.RadarRadius);
+    }
+
+    public void UpdateVisible()
+    {
+        GameManager.Instance.Map.UpdateVisibility(_currentTile.TilePositionInt, _data.RadarRadius);
     }
 
     protected override IEnumerator TurnDelay()

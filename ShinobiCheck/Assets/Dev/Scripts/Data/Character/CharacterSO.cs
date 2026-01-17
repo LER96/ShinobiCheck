@@ -12,7 +12,7 @@ public class CharacterSO : ScriptableObject
 
     public float HP => _stats.HP;
     public float Damage => _stats.BaseDamage;
-    public float Energy=> _stats.Energy;
+    public float Energy{get=> _stats.Energy; set=> _stats.Energy = value; }
 
     public CharacterStatsSO Stats{get=> _stats; set=> _stats=value; }
     public List<Vector2Int> MoveablePositions => _moveablePositions;
