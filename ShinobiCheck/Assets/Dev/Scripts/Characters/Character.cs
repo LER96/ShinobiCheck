@@ -61,6 +61,13 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
     {
         _maxEnergy = value;
         _currentEnergy = _maxEnergy;
+        SetUIRatio();
+    }
+
+    protected virtual void SetUIRatio()
+    {
+        float ratio = _currentEnergy / _maxEnergy;
+        GameManager.Instance.UI.EnergyBar.UpdateSlider(ratio);
     }
 
     protected virtual void SetData()
@@ -106,11 +113,13 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
         if (_currentEnergy < 0)
         {
             _currentEnergy = 0;
+            SetUIRatio();
             return false;
         }
         else if (_currentEnergy > _maxEnergy)
             _currentEnergy = _maxEnergy;
 
+        SetUIRatio();
         return true;
     }
 

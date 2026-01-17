@@ -644,6 +644,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b08a3fd950d4a214c97f8ae26615335c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  _backGroundImg: {fileID: 1987478149}
+  _fillImg: {fileID: 2087584850}
   _energySlider: {fileID: 255304216}
   _fillDuration: 0.5
 --- !u!1 &330585543
@@ -1167,6 +1169,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 628577026}
+  - component: {fileID: 628577027}
   m_Layer: 0
   m_Name: UIHandler
   m_TagString: Untagged
@@ -1189,6 +1192,19 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1870141431}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &628577027
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 628577025}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eaa864b0e5de499469d3997eb452e7e2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _energyBar: {fileID: 255304217}
 --- !u!1 &662526361
 GameObject:
   m_ObjectHideFlags: 0
@@ -1875,6 +1891,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _characters: []
   _map: {fileID: 0}
+  _uiHandler: {fileID: 0}
 --- !u!1001 &1200410964
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2539,7 +2556,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 1846365518, guid: e79949617900f744880abc0af845d4d1, type: 3}
+  m_Sprite: {fileID: 21351960, guid: a98a7432273588c46b1083c609f777ac, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -2870,7 +2887,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 1846365518, guid: e79949617900f744880abc0af845d4d1, type: 3}
+  m_Sprite: {fileID: 21351960, guid: a98a7432273588c46b1083c609f777ac, type: 3}
   m_Type: 3
   m_PreserveAspect: 1
   m_FillCenter: 1

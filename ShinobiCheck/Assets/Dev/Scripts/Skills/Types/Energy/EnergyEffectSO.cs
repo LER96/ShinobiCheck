@@ -4,9 +4,10 @@ using UnityEngine;
 public class EnergyEffectSO : SkillEffectSO
 {
     public Sprite _energySlot;
-    public int boostAmount;
+    public int maxAmount;
     public override void Apply(Player player) 
-    { 
-        player.MaxEnergy += boostAmount; 
+    {
+        GameManager.Instance.UI.EnergyBar.SetBackGround(_energySlot);
+        player.MaxEnergy = maxAmount; 
     }
 }

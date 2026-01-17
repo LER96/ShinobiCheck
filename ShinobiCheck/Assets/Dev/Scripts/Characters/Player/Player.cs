@@ -11,10 +11,6 @@ public class Player : Character
     private PlayerSO _data;
 
     //Leveling
-
-    /*private int _currentLevel;
-    private int _currentXP;
-    private int _skillPoints;*/
     private int _radarRadius;
     private int _xpToNextLevel;
     private List<PlayerXpPerLevel> _xps= new List<PlayerXpPerLevel>();
@@ -70,7 +66,6 @@ public class Player : Character
 
     public void PassTurn()
     {
-        UseEnergy(1);
         StartCoroutine(TurnDelay());
     }
 
@@ -126,6 +121,7 @@ public class Player : Character
     protected override IEnumerator TurnDelay()
     {
         yield return new WaitForSeconds(_turnDelay);
+        UseEnergy(1);
         GameManager.NPCTurn?.Invoke();
     }
 

@@ -23,7 +23,7 @@ MonoBehaviour:
   - {x: 1, y: -1}
   - {x: -1, y: 1}
   RadarRadius: 5
-  SkillPoints: 2
+  SkillPoints: 0
   currentXP: 0
   currentLevel: 1
   levelXPRequire:
@@ -47,6 +47,4 @@ MonoBehaviour:
     xp: 5000
   - level: 10
     xp: 6500
-  _skillCollected:
-  - {fileID: 11400000, guid: 8d492c6d1ba62804c9f175e4d93ac2a2, type: 2}
-  - {fileID: 11400000, guid: ecb2802ec009fa040aba11cd2203c905, type: 2}
+  _skillCollected: []
