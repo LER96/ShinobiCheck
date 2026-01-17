@@ -143,10 +143,6 @@ public class TileMap : MonoBehaviour
                 GridTile tile = _matrix[y, x];
                 float distance = Vector2Int.Distance(playerPos, tile.TilePositionInt);
 
-                if (tile.CharacterTile != null)
-                {
-                    Debug.Log("character ontop");
-                }
                 // Use the 'radius' passed from the Player (which includes skill boosts!)
                 if (distance <= radius)
                 {

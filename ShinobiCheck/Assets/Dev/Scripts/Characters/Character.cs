@@ -26,7 +26,7 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
     protected GridTile _currentTile;
 
     #region Getters
-    public float MaxEnergy { get => _maxEnergy; set => _maxEnergy = value; }
+    public float MaxEnergy { get => _maxEnergy; set => SetEnergy(value); }
     public float MaxHP { get=> _maxHP; set => _maxHP = value; }
     public GameObject Body=> _characterBody;
     public CharacterSO Data => _characterData;
@@ -55,6 +55,12 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
     {
         _startPos = pos;
         _characterPos = pos;
+    }
+
+    protected void SetEnergy(float value)
+    {
+        _maxEnergy = value;
+        _currentEnergy = _maxEnergy;
     }
 
     protected virtual void SetData()
