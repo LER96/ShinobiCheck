@@ -20,4 +20,4 @@ MonoBehaviour:
   parent: {fileID: 0}
   effect: {fileID: 11400000, guid: f17f6e2d45edc0c4a98a45f4534a8103, type: 2}
   icon: {fileID: 0}
-  description: '2 max slots '
+  description: '3 max slots '

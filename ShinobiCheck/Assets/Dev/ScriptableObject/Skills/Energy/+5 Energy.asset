@@ -16,7 +16,8 @@ MonoBehaviour:
   tree: 2
   tier: 1
   pointCost: 1
-  requiredLevel: 3
-  effect: {fileID: 11400000, guid: f17f6e2d45edc0c4a98a45f4534a8103, type: 2}
-  description: '+1 energy to the max '
+  requiredLevel: 0
+  parent: {fileID: 0}
+  effect: {fileID: 11400000, guid: b88ce5c5577c7554f8cc3434c35e41f2, type: 2}
   icon: {fileID: 0}
+  description: 5 max slots

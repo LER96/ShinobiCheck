@@ -11,8 +11,8 @@ public class Player : Character
     private PlayerSO _data;
 
     //Leveling
-    private int _radarRadius;
-    private int _xpToNextLevel;
+    [SerializeField] private int _radarRadius;
+    [SerializeField] private int _xpToNextLevel;
     private List<PlayerXpPerLevel> _xps= new List<PlayerXpPerLevel>();
 
     public int RadarRadius { get => _radarRadius; set=> _radarRadius = value; }
@@ -35,6 +35,7 @@ public class Player : Character
         _xpToNextLevel = _xps[CurrentLevel-1].xp;
         _radarRadius = _data.RadarRadius;
         base.SetData();
+
         foreach (SkillNodeSO skill in _data.SkillsCollected)
         {
             if (skill.effect != null) skill.effect.Apply(this);
@@ -121,7 +122,7 @@ public class Player : Character
     protected override IEnumerator TurnDelay()
     {
         yield return new WaitForSeconds(_turnDelay);
-        UseEnergy(1);
+        UseEnergy(1); 
         GameManager.NPCTurn?.Invoke();
     }
 

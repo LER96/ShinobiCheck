@@ -16,7 +16,8 @@ MonoBehaviour:
   tree: 0
   tier: 0
   pointCost: 1
-  requiredLevel: 1
+  requiredLevel: 0
+  parent: {fileID: 0}
   effect: {fileID: 11400000, guid: 18212271a5d18e445b10c16522d9e0a8, type: 2}
-  description: Adds 2 points to radar radius
   icon: {fileID: 0}
+  description: Adds 2 points to radar radius
