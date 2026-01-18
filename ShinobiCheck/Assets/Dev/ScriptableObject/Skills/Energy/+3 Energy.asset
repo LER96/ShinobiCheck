@@ -14,9 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   skillName: Apprentice Enregy
   tree: 2
-  tier: 1
+  tier: 2
   pointCost: 1
-  requiredLevel: 0
+  requiredLevel: 2
   parent: {fileID: 0}
   effect: {fileID: 11400000, guid: ba33a029c991a30449c2080e21b6f0cb, type: 2}
   icon: {fileID: 0}

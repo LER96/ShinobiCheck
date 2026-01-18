@@ -23,8 +23,8 @@ MonoBehaviour:
   - {x: 1, y: -1}
   - {x: -1, y: 1}
   RadarRadius: 3
-  SkillPoints: 6
-  currentXP: 90
+  SkillPoints: 8
+  currentXP: 0
   currentLevel: 1
   levelXPRequire:
   - level: 1
