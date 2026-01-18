@@ -116,7 +116,7 @@ public class Player : Character
 
     public void UpdateVisible()
     {
-        GameManager.Instance.Map.UpdateVisibility(_currentTile.TilePositionInt, _data.RadarRadius);
+        GameManager.Instance.Map.UpdateVisibility(_currentTile.TilePositionInt, _radarRadius);
     }
 
     protected override IEnumerator TurnDelay()
