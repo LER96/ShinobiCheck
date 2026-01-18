@@ -12,6 +12,7 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
     [SerializeField] protected float _turnDelay;
 
     [Header("Character Visual")]
+    [SerializeField] protected CharacterAnimationHandler _animationHandler;
     [SerializeField] protected GameObject _characterBody;
 
     protected Vector2Int _characterPos, _startPos;
@@ -28,6 +29,7 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
     #region Getters
     public float MaxEnergy { get => _maxEnergy; set => SetEnergy(value); }
     public float MaxHP { get=> _maxHP; set => _maxHP = value; }
+    public CharacterAnimationHandler AnimationHandler { get => _animationHandler; }
     public GameObject Body=> _characterBody;
     public CharacterSO Data => _characterData;
     public Vector2Int StartPosition { get=> _startPos; set => SetStart(value); }
@@ -72,6 +74,8 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
 
     protected virtual void SetData()
     {
+        if (_animationHandler != null) _animationHandler.Character = this;
+
         //Variables
         _maxHP = _characterData.HP;
         _currentHp= _maxHP;
@@ -143,4 +147,7 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
 
     protected virtual void SetMoveable(List<GridTile> tiles){ }
 
+    public virtual void ApplyDamage(float damage)
+    {
+    }
 }

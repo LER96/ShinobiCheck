@@ -175,10 +175,6 @@ public class BaseEnemy : Character
     protected void OnComplete(GridTile tile)
     {
         _path.Remove(tile);
-
-        // Current logic: One move per turn. 
-        // If you want them to move multiple tiles per turn, 
-        // you would call DecideMovement() here if _steps > 0.
         GameManager.PlayerTurn?.Invoke();
     }
 }

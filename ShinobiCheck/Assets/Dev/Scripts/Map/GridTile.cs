@@ -11,7 +11,7 @@ public class GridTile : MonoBehaviour
 
     [Header("Material")]
     [SerializeField] MeshRenderer _tileMat;
-    [SerializeField] Material _pressableMat, _unpressableMat, _hoverMat, _selectedMat, _occupied, _block;
+    [SerializeField] Material _pressableMat, _unpressableMat, _hoverMat, _selectedMat, _occupied, _block, _path;
 
     [Header("Radar & Visibility")]
     [SerializeField] private bool _isRevealed = false;
@@ -113,6 +113,9 @@ public class GridTile : MonoBehaviour
             case TileType.Block:
                 _tileMat.material = _block;
                 _walkable = false;
+                break;
+            case TileType.Path:
+                _tileMat.material= _path;
                 break;
         }
     }

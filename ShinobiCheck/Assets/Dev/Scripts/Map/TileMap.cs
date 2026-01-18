@@ -96,7 +96,7 @@ public class TileMap : MonoBehaviour
 
             if (_tile == null) return;
 
-            if (_tile.TileType == TileType.Inactive || _tile.TileType == TileType.Block) return;
+            if (_tile.TileType == TileType.Inactive || _tile.TileType == TileType.Block || _tile.TileType== TileType.Path) return;
 
             if (_tile != _previous)
             {
@@ -147,9 +147,9 @@ public class TileMap : MonoBehaviour
                 if (distance <= radius)
                 {
                     tile.SetRevealed(true);
-                    continue;
                 }
-                tile.SetRevealed(false);
+                else
+                    tile.SetRevealed(false);
             }
         }
 
@@ -187,6 +187,7 @@ public class TileMap : MonoBehaviour
         }
 
         PlayerManager.Instance.PlayerCharacter.UpdateVisible();
+        UpdateEnemyVisuals();
 
     }
 
@@ -224,5 +225,32 @@ public class TileMap : MonoBehaviour
 
     private void EnablePress() { _canPress = true; SetBoard(); }
     private void DisablePress() { _canPress = false; SetBoard(); }
+
+    public void UpdateEnemyVisuals()
+    {
+        BaseEnemy enemy=null;
+        foreach (var character in GameManager.Instance.Characters)
+        {
+            if (character is BaseEnemy)
+            {
+                enemy = (BaseEnemy)character;
+            }
+            else
+                return;
+
+            if (enemy == null) return;
+
+            if (enemy.CharacterTile.IsRevealed)
+            {
+                foreach (SkillNodeSO skillNode in PlayerManager.Instance.PlayerCharacter.PlayerData.SkillsCollected)
+                {
+                    if (skillNode.effect is VisionEffectSO visionSkill)
+                    {
+                        visionSkill.ApplyVisionLogic(enemy);
+                    }
+                }
+            }
+        }
+    }
     #endregion
 }

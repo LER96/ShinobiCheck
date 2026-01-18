@@ -2,6 +2,7 @@ using DG.Tweening;
 using NUnit.Framework;
 using System.Collections;
 using System.Collections.Generic;
+using Unity.Mathematics;
 using Unity.VisualScripting;
 using UnityEngine;
 using static EnumHandler;
@@ -15,8 +16,9 @@ public class Player : Character
     [SerializeField] private int _xpToNextLevel;
     private List<PlayerXpPerLevel> _xps= new List<PlayerXpPerLevel>();
 
+    public PlayerSO PlayerData => _data;
     public int RadarRadius { get => _radarRadius; set=> _radarRadius = value; }
-    public int CurrentLevel { get => _data.currentLevel/*_currentLevel*/; set=> _data.currentLevel=value; }
+    public int CurrentLevel { get => _data.currentLevel; set=> _data.currentLevel=value; }
     public int CurrentXP { get => _data.currentXP; set=> _data.currentXP=value; }
     public int SkillPoints {get=> _data.SkillPoints; set=> _data.SkillPoints=value; }
 
@@ -25,6 +27,7 @@ public class Player : Character
         //GameManager.OnPlayerLeveledUp += Rebuild;
         PlayerManager.Instance.PlayerCharacter = this;
         base.Start();
+        //SetData();
     }
 
     protected override void SetData()
@@ -38,7 +41,10 @@ public class Player : Character
 
         foreach (SkillNodeSO skill in _data.SkillsCollected)
         {
-            if (skill.effect != null) skill.effect.Apply(this);
+            if (skill.effect != null)
+            {
+                skill.effect.Apply(this);
+            }
         }
     }
 
@@ -86,10 +92,41 @@ public class Player : Character
         {
             _currentTile = tile;
             _characterPos = new Vector2Int(tile.TilePosition.X, tile.TilePosition.Y);
-            transform.DOJump(tile.transform.position, 3, 1, .5f).OnComplete(() => ReachedDestination());
+            RotateTowards();
+            if (_currentTile.CharacterTile is BaseEnemy)
+            {
+                _animationHandler.PlayAnimation("Attack");
+            }
+            else
+                _animationHandler.PlayAnimation("Roll");
+            //transform.DOMove(_currentTile.transform.position, 1f).OnComplete(() => ReachedDestination());
+            //transform.DOJump(tile.transform.position, 3, 1, .5f).OnComplete(() => ReachedDestination());
         }
         else
             PassTurn();
+    }
+
+    void RotateTowards()
+    {
+        Vector3 dir = _currentTile.transform.position - transform.position;
+        float _angle = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
+        Quaternion desireRotation = Quaternion.Euler(0, _angle, 0);
+        _characterBody.transform.DORotateQuaternion(desireRotation, .3f);
+    }
+
+    public void MoveToTile(float duration)
+    {
+        transform.DOMove(_currentTile.transform.position, duration).OnComplete(() => ReachedDestination());
+    }
+
+    public void Attack() 
+    {
+        ApplyDamage(_damage);
+    }
+
+    public override void ApplyDamage(float damage)
+    {
+        base.ApplyDamage(damage);
     }
 
     private void ReachedDestination()
