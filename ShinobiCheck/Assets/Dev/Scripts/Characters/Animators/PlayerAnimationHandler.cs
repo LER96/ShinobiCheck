@@ -18,12 +18,12 @@ public class PlayerAnimationHandler : CharacterAnimationHandler
 
     public void Roll()
     {
-        _duration = 1.5f;
+        _duration = (49/30) / _animator.speed;
     }
 
     public void JumpKill()
     {
-        _duration = 53 / 30;
+        _duration = (53 / 30) / _animator.speed;
         MoveAnimation();
     }
 

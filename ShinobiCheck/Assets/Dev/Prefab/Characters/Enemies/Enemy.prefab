@@ -46,11 +46,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _characterData: {fileID: 11400000, guid: c884a2fa09a7e1b48a12a6ec30668a1a, type: 2}
-  _turnDelay: 0.1
+  _turnDelay: 0.3
   _animationHandler: {fileID: 5566760476318179572}
   _characterBody: {fileID: 7226917417018691838}
   _currentEnergy: 0
   _maxEnergy: 0
+  _moveableTile: []
 --- !u!1 &7226917417018691838
 GameObject:
   m_ObjectHideFlags: 0
@@ -97,6 +98,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _animator: {fileID: 0}
+  _character: {fileID: 0}
 --- !u!1 &8582170452882844915
 GameObject:
   m_ObjectHideFlags: 0
