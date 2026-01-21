@@ -20,7 +20,8 @@ public class GridTile : MonoBehaviour
 
     private int hCost, gCost;
     private bool _walkable;
-    [SerializeField] private TileType _type;
+    private bool _jumpingOver;
+    private TileType _type;
     private Position _position;
     private Character _characterOn;
 
@@ -29,6 +30,7 @@ public class GridTile : MonoBehaviour
     public int F => hCost + gCost;
 
     public bool IsRevealed => _isRevealed;
+    public bool JumpingOver { get => _jumpingOver; set=> _jumpingOver = value; }
     public bool Walkable { get => _walkable; set => _walkable = value; }
     public MMF_Player Effect => _tileEffect;
     public TileType TileType => _type;

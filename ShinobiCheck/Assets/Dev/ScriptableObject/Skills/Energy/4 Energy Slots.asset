@@ -10,14 +10,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 17c743af79463064e9f72149bbb84589, type: 3}
-  m_Name: +5 Energy
+  m_Name: 4 Energy Slots
   m_EditorClassIdentifier: 
-  skillName: Expert Enregy
+  skillName: Apprentice Enregy
   tree: 2
-  tier: 3
+  tier: 2
   pointCost: 1
-  requiredLevel: 3
+  requiredLevel: 2
   parent: {fileID: 0}
-  effect: {fileID: 11400000, guid: b88ce5c5577c7554f8cc3434c35e41f2, type: 2}
+  effect: {fileID: 11400000, guid: ba33a029c991a30449c2080e21b6f0cb, type: 2}
   icon: {fileID: 0}
-  description: 5 max slots
+  description: '4 max slots '

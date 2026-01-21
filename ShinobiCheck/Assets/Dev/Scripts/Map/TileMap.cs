@@ -171,6 +171,7 @@ public class TileMap : MonoBehaviour
                     continue;
                 }
                 tile.CharacterTile = null;
+                tile.JumpingOver = false;
                 tile.SetMat(TileType.Inactive);
             }
         }
@@ -197,37 +198,39 @@ public class TileMap : MonoBehaviour
         UpdateEnemyVisuals();
     }
 
-    private void GetMoveableTiles()
-    {
-        List<GridTile> nextTiles = new List<GridTile>();
-        var handler = PlayerManager.Instance.PlayerCharacter;
-        Position playerPos = handler.PlayerPos;
+    #region Just for safe keeping
+    //private void GetMoveableTiles()
+    //{
+    //    List<GridTile> nextTiles = new List<GridTile>();
+    //    var handler = PlayerManager.Instance.PlayerCharacter;
+    //    Position playerPos = handler.PlayerPos;
 
-        foreach (Vector2Int offset in handler.MoveableSteps)
-        {
-            GridTile tile = GetTile(new Vector2Int(playerPos.X + offset.x, playerPos.Y + offset.y));
-            if (tile == null) continue;
+    //    foreach (Vector2Int offset in handler.MoveableSteps)
+    //    {
+    //        GridTile tile = GetTile(new Vector2Int(playerPos.X + offset.x, playerPos.Y + offset.y));
+    //        if (tile == null) continue;
 
-            if (tile.TileType == TileType.Occupied || !tile.Walkable)
-            {
-                // Logic for jumping over or interacting with enemies
-                if (tile.CharacterTile is BaseEnemy)
-                {
-                    Position dir = tile.TilePosition - playerPos;
-                    GridTile jumpTile = GetTile(tile.TilePosition + dir);
-                    if (jumpTile != null)
-                    {
-                        if (jumpTile.TileType == TileType.Block) continue;
-                        jumpTile.CharacterTile = tile.CharacterTile;
-                        nextTiles.Add(jumpTile);
-                    }
-                }
-                continue;
-            }
-            nextTiles.Add(tile);
-        }
-        handler.MoveTiles = nextTiles;
-    }
+    //        if (tile.TileType == TileType.Occupied || !tile.Walkable)
+    //        {
+    //            // Logic for jumping over or interacting with enemies
+    //            if (tile.CharacterTile is BaseEnemy)
+    //            {
+    //                Position dir = tile.TilePosition - playerPos;
+    //                GridTile jumpTile = GetTile(tile.TilePosition + dir);
+    //                if (jumpTile != null)
+    //                {
+    //                    if (jumpTile.TileType == TileType.Block) continue;
+    //                    jumpTile.CharacterTile = tile.CharacterTile;
+    //                    nextTiles.Add(jumpTile);
+    //                }
+    //            }
+    //            continue;
+    //        }
+    //        nextTiles.Add(tile);
+    //    }
+    //    handler.MoveTiles = nextTiles;
+    //}
+    #endregion
 
     private void EnablePress() { _canPress = true; SetBoard(); }
     private void DisablePress() { _canPress = false; SetBoard(); }

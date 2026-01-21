@@ -106,12 +106,7 @@ public class Player : Character
             _currentTile = tile;
             _characterPos = new Vector2Int(tile.TilePosition.X, tile.TilePosition.Y);
             RotateTowards();
-            if (_currentTile.CharacterTile is BaseEnemy)
-            {
-                _animationHandler.PlayAnimation("Attack");
-            }
-            else
-                _animationHandler.PlayAnimation("Roll");
+            SetAnimation();
             //transform.DOMove(_currentTile.transform.position, 1f).OnComplete(() => ReachedDestination());
             //transform.DOJump(tile.transform.position, 3, 1, .5f).OnComplete(() => ReachedDestination());
         }
@@ -119,12 +114,18 @@ public class Player : Character
             PassTurn();
     }
 
-    void RotateTowards()
+    protected override void SetAnimation()
     {
-        Vector3 dir = _currentTile.transform.position - transform.position;
-        float _angle = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
-        Quaternion desireRotation = Quaternion.Euler(0, _angle, 0);
-        _characterBody.transform.DORotateQuaternion(desireRotation, .3f);
+        if (_currentTile.CharacterTile is BaseEnemy)
+        {
+            _animationHandler.PlayAnimation("Attack");
+        }
+        else if (_currentTile.JumpingOver)
+        {
+            _animationHandler.PlayAnimation("JumpOver");
+        }
+        else
+            _animationHandler.PlayAnimation("Roll");
     }
 
     public void MoveToTile(float duration)

@@ -1,3 +1,4 @@
+using DG.Tweening;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -103,6 +104,19 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
         {
             transform.position= _currentTile.transform.position;
         }
+    }
+
+    protected virtual void SetAnimation()
+    {
+        
+    }
+
+    protected virtual void RotateTowards()
+    {
+        Vector3 dir = _currentTile.transform.position - transform.position;
+        float _angle = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
+        Quaternion desireRotation = Quaternion.Euler(0, _angle, 0);
+        _characterBody.transform.DORotateQuaternion(desireRotation, .3f);
     }
 
     public virtual void Death()

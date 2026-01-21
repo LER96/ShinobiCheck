@@ -25,3 +25,4 @@ MonoBehaviour:
   _xpGain: 60
   _steps: 0
   _enemyID: E2
+  _moveSpeed: 3

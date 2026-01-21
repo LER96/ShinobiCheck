@@ -17,7 +17,7 @@ MonoBehaviour:
   tier: 2
   pointCost: 1
   requiredLevel: 0
-  parent: {fileID: 0}
+  parent: {fileID: 11400000, guid: 287fef14284bb5e45b0b3d545bb82fb2, type: 2}
   effect: {fileID: 11400000, guid: 68ac43c79ac45ff4a885642b5f234029, type: 2}
   icon: {fileID: 0}
   description: Jump over enemies and blocks

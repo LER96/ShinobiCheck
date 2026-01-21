@@ -23,7 +23,13 @@ public class PlayerAnimationHandler : CharacterAnimationHandler
 
     public void JumpKill()
     {
-        _duration = (53 / 30) / _animator.speed;
+        _duration = (40 / 30) / _animator.speed;
+        MoveAnimation();
+    }
+
+    public void JumpOver()
+    {
+        _duration = (59/30)/_animator.speed;
         MoveAnimation();
     }
 
