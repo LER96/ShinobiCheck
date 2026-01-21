@@ -50,8 +50,9 @@ public class TileMap : MonoBehaviour
 
     public GridTile GetTile(Vector2Int position)
     {
-        if (position.y >= 0 && position.y < _matrix.GetLength(0) &&
-            position.x >= 0 && position.x < _matrix.GetLength(1))
+        if (_matrix == null) return null;
+
+        if (position.y >= 0 && position.y < _matrix.GetLength(0) && position.x >= 0 && position.x < _matrix.GetLength(1))
         {
             return _matrix[position.y, position.x];
         }
@@ -129,7 +130,7 @@ public class TileMap : MonoBehaviour
     {
         ResetBoard();
         SetPlayersPos();
-        if (_canPress) GetMoveableTiles();
+        if (_canPress) PlayerManager.Instance.PlayerCharacter.ActivateMoveableSkils(); //GetMoveableTiles();
     }
 
     public void UpdateVisibility(Vector2Int playerPos, int radius)
@@ -186,9 +187,14 @@ public class TileMap : MonoBehaviour
             }
         }
 
+        UpdateCharactersVisual();
+
+    }
+
+    private void UpdateCharactersVisual()
+    {
         PlayerManager.Instance.PlayerCharacter.UpdateVisible();
         UpdateEnemyVisuals();
-
     }
 
     private void GetMoveableTiles()

@@ -84,7 +84,7 @@ public class BaseEnemy : Character
         DecideMovement();
     }
 
-    protected void DecideMovement()
+    protected virtual void DecideMovement()
     {
         // 1. If we don't have a path, we need to calculate one to the current targetPos
         if (_path == null || _path.Count == 0)

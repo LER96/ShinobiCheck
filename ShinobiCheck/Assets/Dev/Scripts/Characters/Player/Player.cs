@@ -76,6 +76,19 @@ public class Player : Character
         StartCoroutine(TurnDelay());
     }
 
+    public void ActivateMoveableSkils()
+    {
+        foreach(SkillNodeSO skill in _data.SkillsCollected)
+        {
+            if(skill.effect is MobilityEffectSO)
+            {
+                MobilityEffectSO mobility= (MobilityEffectSO)skill.effect;
+                if (mobility != null)
+                    mobility.Apply(this);
+            }
+        }
+    }
+
     protected override void SetMoveable(List<GridTile> tiles)
     {
         _moveableTile.Clear();

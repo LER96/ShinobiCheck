@@ -1,36 +1,39 @@
+using MoreMountains.Feedbacks;
 using System.Collections.Generic;
 using UnityEngine;
 using static EnumHandler;
 
-[CreateAssetMenu(menuName = "Shinobi/Mobility/JumpStaff")]
+[CreateAssetMenu(fileName ="Staff Jump" ,menuName = "ScriptableObject/Effects/Mobility/JumpStaff")]
 public class JumpStaffEffect : MobilityEffectSO
 {
-    public override void Apply(Player player) { /* Static stat changes if needed */ }
 
-    public override void ModifyPossibleMoves(Player player, List<GridTile> possibleTiles)
+    private List<Vector2Int> directions= new List<Vector2Int>();
+    public override void Apply(Player player)
     {
-        //TileMap map = GameManager.Instance.Map;
+        moveableTiles.Clear();
+        TileMap map = GameManager.Instance.Map;
 
-        //Vector2Int[] directions = { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };
+        directions = player.MoveableSteps;
 
-        //foreach (var dir in directions)
-        //{
-        //    GridTile obstacleTile = player.GetTileAtOffset(dir);
+        foreach (var dir in directions)
+        {
+            GridTile obstacleTile = map.GetTile(dir);
 
-        //    // If the adjacent tile is an enemy or a block...
-        //    if (obstacleTile != null && (!obstacleTile.Walkable || obstacleTile.TileType == TileType.Occupied))
-        //    {
-        //        // Look one tile further
-        //        GridTile landingTile = player.GetTileAtOffset(dir * 2);
+            // If the adjacent tile is an enemy or a block...
+            if (obstacleTile != null && (!obstacleTile.Walkable || obstacleTile.TileType == TileType.Occupied))
+            {
+                // Look one tile further
+                GridTile landingTile = map.GetTile(dir * 2);
 
-        //        if (landingTile != null && landingTile.Walkable && landingTile.TileType != TileType.Block)
-        //        {
-        //            if (!possibleTiles.Contains(landingTile))
-        //            {
-        //                possibleTiles.Add(landingTile);
-        //            }
-        //        }
-        //    }
-        //}
+                if (landingTile != null && landingTile.Walkable && landingTile.TileType != TileType.Block)
+                {
+                    if (!moveableTiles.Contains(landingTile))
+                    {
+                        moveableTiles.Add(landingTile);
+                    }
+                }
+            }
+        }
+        player.MoveTiles = moveableTiles;
     }
 }

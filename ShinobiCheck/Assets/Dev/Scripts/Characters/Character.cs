@@ -23,7 +23,7 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
     [SerializeField] protected float _currentEnergy, _maxEnergy;
 
     protected List<Vector2Int> _moveableSteps= new List<Vector2Int>();
-    protected List<GridTile> _moveableTile = new List<GridTile>();
+    [SerializeField] protected List<GridTile> _moveableTile = new List<GridTile>();
     protected GridTile _currentTile;
 
     #region Getters
