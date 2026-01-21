@@ -6,6 +6,7 @@ using static EnumHandler;
 [CreateAssetMenu(fileName ="Staff Jump" ,menuName = "ScriptableObject/Effects/Mobility/JumpStaff")]
 public class JumpStaffEffect : MobilityEffectSO
 {
+    private List<Vector2Int> dirrections= new List<Vector2Int> {Vector2Int.down, Vector2Int.up, Vector2Int.right, Vector2Int.left};
     public override void Apply(Player player)
     {
         moveableTiles.Clear();
@@ -38,6 +39,8 @@ public class JumpStaffEffect : MobilityEffectSO
                 }
                 else if(targetTile.TileType== TileType.Block)
                 {
+                    if (!dirrections.Contains(offset)) continue;
+
                     Vector2Int jumpPos = targetPos + offset;
                     GridTile jumpTile = map.GetTile(jumpPos);
                     if (jumpTile == null) continue;
