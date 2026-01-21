@@ -67,6 +67,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ec447451017a64047b77f61bbb04e4a6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  _pos: {x: 0, y: 0}
   _tileEffect: {fileID: 0}
   _tileMat: {fileID: 7334323203371932641}
   _pressableMat: {fileID: 2100000, guid: fa3be2e6962e03f42ba53fd9369f93e5, type: 2}
@@ -75,6 +76,10 @@ MonoBehaviour:
   _selectedMat: {fileID: 2100000, guid: 16656db7eb4baba489fb044f459bb401, type: 2}
   _occupied: {fileID: 2100000, guid: 653821a7022e9204d99c9da6869633fa, type: 2}
   _block: {fileID: 2100000, guid: 89e7076222c3bbf449704b257113bfce, type: 2}
+  _path: {fileID: 2100000, guid: 0bd2f2ce6b3d9d342b1c121f65c349ce, type: 2}
+  _isRevealed: 0
+  _visualContent: {fileID: 7532334432785360537}
+  _revealFeedback: {fileID: 0}
   _type: 0
 --- !u!1 &7532334432785360537
 GameObject:

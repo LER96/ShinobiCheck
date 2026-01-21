@@ -1,3 +1,4 @@
+using DG.Tweening;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -7,23 +8,30 @@ using static EnumHandler;
 
 public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
 {
+    [Header("Character Data")]
     [SerializeField] protected CharacterSO _characterData;
     [SerializeField] protected float _turnDelay;
+
+    [Header("Character Visual")]
+    [SerializeField] protected CharacterAnimationHandler _animationHandler;
+    [SerializeField] protected GameObject _characterBody;
 
     protected Vector2Int _characterPos, _startPos;
     protected Vector2Int _currentPos;
 
     protected float _currentHp,_maxHP;
     protected float _damage;
-    protected float _currentEnergy, _maxEnergy;
+    [SerializeField] protected float _currentEnergy, _maxEnergy;
 
     protected List<Vector2Int> _moveableSteps= new List<Vector2Int>();
-    protected List<GridTile> _moveableTile = new List<GridTile>();
+    [SerializeField] protected List<GridTile> _moveableTile = new List<GridTile>();
     protected GridTile _currentTile;
 
     #region Getters
-    public float MaxEnergy { get => _maxEnergy; set => _maxEnergy = value; }
+    public float MaxEnergy { get => _maxEnergy; set => SetEnergy(value); }
     public float MaxHP { get=> _maxHP; set => _maxHP = value; }
+    public CharacterAnimationHandler AnimationHandler { get => _animationHandler; }
+    public GameObject Body=> _characterBody;
     public CharacterSO Data => _characterData;
     public Vector2Int StartPosition { get=> _startPos; set => SetStart(value); }
     public Vector2Int CharacterPosition => _characterPos;
@@ -52,8 +60,23 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
         _characterPos = pos;
     }
 
+    protected void SetEnergy(float value)
+    {
+        _maxEnergy = value;
+        _currentEnergy = _maxEnergy;
+        SetUIRatio();
+    }
+
+    protected virtual void SetUIRatio()
+    {
+        float ratio = _currentEnergy / _maxEnergy;
+        GameManager.Instance.UI.EnergyBar.UpdateSlider(ratio);
+    }
+
     protected virtual void SetData()
     {
+        if (_animationHandler != null) _animationHandler.Character = this;
+
         //Variables
         _maxHP = _characterData.HP;
         _currentHp= _maxHP;
@@ -72,14 +95,28 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
     }
 
     //On player Set On Tile
-    protected void SetCharacterPos(GridTile tile)
+    protected virtual void SetCharacterPos(GridTile tile)
     {
+        tile.CharacterTile = this;
         _currentTile = tile;
         _currentTile.SetMat(TileType.Occupied);
         if(_currentTile != null)
         {
             transform.position= _currentTile.transform.position;
         }
+    }
+
+    protected virtual void SetAnimation()
+    {
+        
+    }
+
+    protected virtual void RotateTowards()
+    {
+        Vector3 dir = _currentTile.transform.position - transform.position;
+        float _angle = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
+        Quaternion desireRotation = Quaternion.Euler(0, _angle, 0);
+        _characterBody.transform.DORotateQuaternion(desireRotation, .3f);
     }
 
     public virtual void Death()
@@ -94,11 +131,13 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
         if (_currentEnergy < 0)
         {
             _currentEnergy = 0;
+            SetUIRatio();
             return false;
         }
         else if (_currentEnergy > _maxEnergy)
             _currentEnergy = _maxEnergy;
 
+        SetUIRatio();
         return true;
     }
 
@@ -122,4 +161,7 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
 
     protected virtual void SetMoveable(List<GridTile> tiles){ }
 
+    public virtual void ApplyDamage(float damage)
+    {
+    }
 }

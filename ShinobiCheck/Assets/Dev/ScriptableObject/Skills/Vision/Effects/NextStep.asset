@@ -9,7 +9,6 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 600c2d490034ca740b7cb4f276188b05, type: 3}
-  m_Name: Add 5 energy
+  m_Script: {fileID: 11500000, guid: b5c02dbee4edf7242a344ed3824c4867, type: 3}
+  m_Name: NextStep
   m_EditorClassIdentifier: 
-  boostAmount: 5

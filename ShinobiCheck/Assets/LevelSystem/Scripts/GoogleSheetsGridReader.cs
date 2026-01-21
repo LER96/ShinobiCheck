@@ -145,7 +145,8 @@ public class GoogleSheetsGridReader : MonoBehaviour
         foreach (string baseId in _finalPatrolPaths.Keys.ToList())
         {
             _finalPatrolPaths[baseId] = _rawPatrolPoints.Where(x => x.Key.StartsWith(baseId + "_"))
-                .OrderBy(x => {
+                .OrderBy(x => 
+                {
                     string[] parts = x.Key.Split('_');
                     return parts.Length > 1 && int.TryParse(parts[1], out int val) ? val : 0;
                 })
@@ -156,13 +157,16 @@ public class GoogleSheetsGridReader : MonoBehaviour
 
     private void AssignPatrolPathsToEnemies()
     {
-        BaseEnemy[] enemies = FindObjectsOfType<BaseEnemy>();
-        foreach (var enemy in enemies)
+        foreach (Character character in GameManager.Instance.Characters)
         {
-            if (!string.IsNullOrEmpty(enemy.EnemyID) && _finalPatrolPaths.ContainsKey(enemy.EnemyID))
+            if (character is BaseEnemy)
             {
-                // We pass the whole list to the enemy
-                enemy.SetPatrolPath(_finalPatrolPaths[enemy.EnemyID]);
+                BaseEnemy enemy = (BaseEnemy)character;
+                if (!string.IsNullOrEmpty(enemy.EnemyID) && _finalPatrolPaths.ContainsKey(enemy.EnemyID))
+                {
+                    // We pass the whole list to the enemy
+                    enemy.SetPatrolPath(_finalPatrolPaths[enemy.EnemyID]);
+                }
             }
         }
     }

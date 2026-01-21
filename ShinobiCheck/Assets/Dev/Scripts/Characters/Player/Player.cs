@@ -2,6 +2,7 @@ using DG.Tweening;
 using NUnit.Framework;
 using System.Collections;
 using System.Collections.Generic;
+using Unity.Mathematics;
 using Unity.VisualScripting;
 using UnityEngine;
 using static EnumHandler;
@@ -9,16 +10,16 @@ using static EnumHandler;
 public class Player : Character
 {
     private PlayerSO _data;
-    [Header("Leveling")]
-    private int _currentLevel;
-    private int _currentXP;
-    private int _xpToNextLevel;
-    private int _skillPoints;
+
+    //Leveling
+    [SerializeField] private int _radarRadius;
+    [SerializeField] private int _xpToNextLevel;
     private List<PlayerXpPerLevel> _xps= new List<PlayerXpPerLevel>();
 
-    public int CurrentLevel { get => _data.currentLevel/*_currentLevel*/; set=> _data.currentLevel=value; }
+    public PlayerSO PlayerData => _data;
+    public int RadarRadius { get => _radarRadius; set=> _radarRadius = value; }
+    public int CurrentLevel { get => _data.currentLevel; set=> _data.currentLevel=value; }
     public int CurrentXP { get => _data.currentXP; set=> _data.currentXP=value; }
-
     public int SkillPoints {get=> _data.SkillPoints; set=> _data.SkillPoints=value; }
 
     protected override void Start()
@@ -26,21 +27,25 @@ public class Player : Character
         //GameManager.OnPlayerLeveledUp += Rebuild;
         PlayerManager.Instance.PlayerCharacter = this;
         base.Start();
+        //SetData();
     }
 
     protected override void SetData()
     {
-        base.SetData();
         _data = (PlayerSO)_characterData;
         if (_data == null) return;
         _xps = _data.XpPerLevels;
         _xpToNextLevel = _xps[CurrentLevel-1].xp;
+        _radarRadius = _data.RadarRadius;
+        base.SetData();
 
-        foreach (SkillNodeSO skill in SkillManager.Instance.GetUnlockedSkills())
+        foreach (SkillNodeSO skill in _data.SkillsCollected)
         {
-            if (skill.effect != null) skill.effect.Apply(this);
+            if (skill.effect != null)
+            {
+                skill.effect.Apply(this);
+            }
         }
-
     }
 
     public void AddXP(int amount)
@@ -63,17 +68,25 @@ public class Player : Character
 
     public void Rebuild()
     {
-        foreach (SkillNodeSO skill in SkillManager.Instance.GetUnlockedSkills())
-        {
-            if (skill.effect != null) skill.effect.Apply(this);
-        }
-        //SetData();
+        SetData();
     }
 
     public void PassTurn()
     {
-        UseEnergy(1);
         StartCoroutine(TurnDelay());
+    }
+
+    public void ActivateMoveableSkils()
+    {
+        foreach(SkillNodeSO skill in _data.SkillsCollected)
+        {
+            if(skill.effect is MobilityEffectSO)
+            {
+                MobilityEffectSO mobility= (MobilityEffectSO)skill.effect;
+                if (mobility != null)
+                    mobility.Apply(this);
+            }
+        }
     }
 
     protected override void SetMoveable(List<GridTile> tiles)
@@ -92,10 +105,42 @@ public class Player : Character
         {
             _currentTile = tile;
             _characterPos = new Vector2Int(tile.TilePosition.X, tile.TilePosition.Y);
-            transform.DOJump(tile.transform.position, 3, 1, .5f).OnComplete(() => ReachedDestination());
+            RotateTowards();
+            SetAnimation();
+            //transform.DOMove(_currentTile.transform.position, 1f).OnComplete(() => ReachedDestination());
+            //transform.DOJump(tile.transform.position, 3, 1, .5f).OnComplete(() => ReachedDestination());
         }
         else
             PassTurn();
+    }
+
+    protected override void SetAnimation()
+    {
+        if (_currentTile.CharacterTile is BaseEnemy)
+        {
+            _animationHandler.PlayAnimation("Attack");
+        }
+        else if (_currentTile.JumpingOver)
+        {
+            _animationHandler.PlayAnimation("JumpOver");
+        }
+        else
+            _animationHandler.PlayAnimation("Roll");
+    }
+
+    public void MoveToTile(float duration)
+    {
+        transform.DOMove(_currentTile.transform.position, duration).OnComplete(() => ReachedDestination());
+    }
+
+    public void Attack() 
+    {
+        ApplyDamage(_damage);
+    }
+
+    public override void ApplyDamage(float damage)
+    {
+        base.ApplyDamage(damage);
     }
 
     private void ReachedDestination()
@@ -109,13 +154,26 @@ public class Player : Character
         if (_currentEnergy == 0)
             PassTurn();
         else
+        {
             GameManager.Instance.Map.SetBoard();
+        }
+    }
 
+    protected override void SetCharacterPos(GridTile tile)
+    {
+        base.SetCharacterPos(tile);
+        //GameManager.Instance.Map.UpdateVisibility(_currentTile.TilePositionInt, _data.RadarRadius);
+    }
+
+    public void UpdateVisible()
+    {
+        GameManager.Instance.Map.UpdateVisibility(_currentTile.TilePositionInt, _radarRadius);
     }
 
     protected override IEnumerator TurnDelay()
     {
         yield return new WaitForSeconds(_turnDelay);
+        UseEnergy(1); 
         GameManager.NPCTurn?.Invoke();
     }
 

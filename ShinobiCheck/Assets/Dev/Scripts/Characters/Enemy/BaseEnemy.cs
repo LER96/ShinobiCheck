@@ -17,6 +17,7 @@ public class BaseEnemy : Character
     protected BaseEnemySO _enemyData;
     protected string _id;
     protected int _gainXP;
+    protected float _movementSpeed;
 
     protected List<Vector2Int> _patrolPath = new List<Vector2Int>();
     protected int _currentPathIndex = 0;
@@ -66,6 +67,7 @@ public class BaseEnemy : Character
         _enemyData = (BaseEnemySO)_characterData;
         _steps = _enemyData.Steps;
         _gainXP = _enemyData.XP;
+        _movementSpeed = _enemyData.MoveSpeed;
 
         if (string.IsNullOrEmpty(_id))
             _id = _enemyData.ID;
@@ -84,7 +86,7 @@ public class BaseEnemy : Character
         DecideMovement();
     }
 
-    protected void DecideMovement()
+    protected virtual void DecideMovement()
     {
         // 1. If we don't have a path, we need to calculate one to the current targetPos
         if (_path == null || _path.Count == 0)
@@ -169,16 +171,12 @@ public class BaseEnemy : Character
         _currentTile = tile;
         _characterPos = new Vector2Int(tile.TilePosition.X, tile.TilePosition.Y);
 
-        transform.DOMove(_currentTile.transform.position, 1).OnComplete(() => OnComplete(tile));
+        transform.DOMove(_currentTile.transform.position, _movementSpeed).OnComplete(() => OnComplete(tile));
     }
 
     protected void OnComplete(GridTile tile)
     {
         _path.Remove(tile);
-
-        // Current logic: One move per turn. 
-        // If you want them to move multiple tiles per turn, 
-        // you would call DecideMovement() here if _steps > 0.
         GameManager.PlayerTurn?.Invoke();
     }
 }

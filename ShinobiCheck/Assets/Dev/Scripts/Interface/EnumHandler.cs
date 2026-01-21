@@ -8,6 +8,7 @@ public class EnumHandler
         Inactive,
         Hover,
         Selected,
+        Path,
         Occupied,
         Walkable,
         Block,

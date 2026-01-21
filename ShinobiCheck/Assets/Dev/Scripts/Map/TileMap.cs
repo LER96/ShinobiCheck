@@ -39,7 +39,7 @@ public class TileMap : MonoBehaviour
     }
 
     private void SetGrid(GridTile[,] matrix)
-    {
+    { 
         _matrix = matrix;
         _gridSize= new Vector2Int(_matrix.GetLength(0), _matrix.GetLength(1));
 
@@ -50,8 +50,9 @@ public class TileMap : MonoBehaviour
 
     public GridTile GetTile(Vector2Int position)
     {
-        if (position.y >= 0 && position.y < _matrix.GetLength(0) &&
-            position.x >= 0 && position.x < _matrix.GetLength(1))
+        if (_matrix == null) return null;
+
+        if (position.y >= 0 && position.y < _matrix.GetLength(0) && position.x >= 0 && position.x < _matrix.GetLength(1))
         {
             return _matrix[position.y, position.x];
         }
@@ -96,7 +97,7 @@ public class TileMap : MonoBehaviour
 
             if (_tile == null) return;
 
-            if (_tile.TileType == TileType.Inactive || _tile.TileType == TileType.Block) return;
+            if (_tile.TileType == TileType.Inactive || _tile.TileType == TileType.Block || _tile.TileType== TileType.Path) return;
 
             if (_tile != _previous)
             {
@@ -129,16 +130,18 @@ public class TileMap : MonoBehaviour
     {
         ResetBoard();
         SetPlayersPos();
-        if (_canPress) GetMoveableTiles();
+        if (_canPress) PlayerManager.Instance.PlayerCharacter.ActivateMoveableSkils(); //GetMoveableTiles();
     }
 
     public void UpdateVisibility(Vector2Int playerPos, int radius)
     {
-        for (int x = 0; x < _matrix.GetLength(0); x++)
+        int ylenght= _matrix.GetLength(0);
+        int xlenght= _matrix.GetLength(1);
+        for (int x = 0; x < xlenght; x++)
         {
-            for (int y = 0; y < _matrix.GetLength(1); y++)
+            for (int y = 0; y < ylenght; y++)
             {
-                GridTile tile = _matrix[y, y];
+                GridTile tile = _matrix[y, x];
                 float distance = Vector2Int.Distance(playerPos, tile.TilePositionInt);
 
                 // Use the 'radius' passed from the Player (which includes skill boosts!)
@@ -146,6 +149,8 @@ public class TileMap : MonoBehaviour
                 {
                     tile.SetRevealed(true);
                 }
+                else
+                    tile.SetRevealed(false);
             }
         }
 
@@ -166,6 +171,7 @@ public class TileMap : MonoBehaviour
                     continue;
                 }
                 tile.CharacterTile = null;
+                tile.JumpingOver = false;
                 tile.SetMat(TileType.Inactive);
             }
         }
@@ -179,44 +185,81 @@ public class TileMap : MonoBehaviour
             if (tile != null)
             {
                 character.CharacterTile = tile;
-                tile.CharacterTile = character;
             }
         }
+
+        UpdateCharactersVisual();
+
     }
 
-    private void GetMoveableTiles()
+    private void UpdateCharactersVisual()
     {
-        List<GridTile> nextTiles = new List<GridTile>();
-        var handler = PlayerManager.Instance.PlayerCharacter;
-        Position playerPos = handler.PlayerPos;
-
-        foreach (Vector2Int offset in handler.MoveableSteps)
-        {
-            GridTile tile = GetTile(new Vector2Int(playerPos.X + offset.x, playerPos.Y + offset.y));
-            if (tile == null) continue;
-
-            if (tile.TileType == TileType.Occupied || !tile.Walkable)
-            {
-                // Logic for jumping over or interacting with enemies
-                if (tile.CharacterTile is BaseEnemy)
-                {
-                    Position dir = tile.TilePosition - playerPos;
-                    GridTile jumpTile = GetTile(tile.TilePosition + dir);
-                    if (jumpTile != null)
-                    {
-                        if (jumpTile.TileType == TileType.Block) continue;
-                        jumpTile.CharacterTile = tile.CharacterTile;
-                        nextTiles.Add(jumpTile);
-                    }
-                }
-                continue;
-            }
-            nextTiles.Add(tile);
-        }
-        handler.MoveTiles = nextTiles;
+        PlayerManager.Instance.PlayerCharacter.UpdateVisible();
+        UpdateEnemyVisuals();
     }
+
+    #region Just for safe keeping
+    //private void GetMoveableTiles()
+    //{
+    //    List<GridTile> nextTiles = new List<GridTile>();
+    //    var handler = PlayerManager.Instance.PlayerCharacter;
+    //    Position playerPos = handler.PlayerPos;
+
+    //    foreach (Vector2Int offset in handler.MoveableSteps)
+    //    {
+    //        GridTile tile = GetTile(new Vector2Int(playerPos.X + offset.x, playerPos.Y + offset.y));
+    //        if (tile == null) continue;
+
+    //        if (tile.TileType == TileType.Occupied || !tile.Walkable)
+    //        {
+    //            // Logic for jumping over or interacting with enemies
+    //            if (tile.CharacterTile is BaseEnemy)
+    //            {
+    //                Position dir = tile.TilePosition - playerPos;
+    //                GridTile jumpTile = GetTile(tile.TilePosition + dir);
+    //                if (jumpTile != null)
+    //                {
+    //                    if (jumpTile.TileType == TileType.Block) continue;
+    //                    jumpTile.CharacterTile = tile.CharacterTile;
+    //                    nextTiles.Add(jumpTile);
+    //                }
+    //            }
+    //            continue;
+    //        }
+    //        nextTiles.Add(tile);
+    //    }
+    //    handler.MoveTiles = nextTiles;
+    //}
+    #endregion
 
     private void EnablePress() { _canPress = true; SetBoard(); }
     private void DisablePress() { _canPress = false; SetBoard(); }
+
+    public void UpdateEnemyVisuals()
+    {
+        BaseEnemy enemy=null;
+        foreach (var character in GameManager.Instance.Characters)
+        {
+            if (character is BaseEnemy)
+            {
+                enemy = (BaseEnemy)character;
+            }
+            else
+                return;
+
+            if (enemy == null) return;
+
+            if (enemy.CharacterTile.IsRevealed)
+            {
+                foreach (SkillNodeSO skillNode in PlayerManager.Instance.PlayerCharacter.PlayerData.SkillsCollected)
+                {
+                    if (skillNode.effect is VisionEffectSO visionSkill)
+                    {
+                        visionSkill.ApplyVisionLogic(enemy);
+                    }
+                }
+            }
+        }
+    }
     #endregion
 }

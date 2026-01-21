@@ -8,6 +8,8 @@ public class SkillManager : MonoBehaviour
     // Store which skill is chosen for each Tier (1-5)
     private Dictionary<int, SkillNodeSO> _unlockedSkills = new Dictionary<int, SkillNodeSO>();
 
+    public Dictionary<int, SkillNodeSO> UnlockedSkills => _unlockedSkills;
+
     void Awake() => Instance = this;
 
     public List<SkillNodeSO> GetUnlockedSkills() => new List<SkillNodeSO>(_unlockedSkills.Values);

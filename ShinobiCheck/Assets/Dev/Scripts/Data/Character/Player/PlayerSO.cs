@@ -6,6 +6,7 @@ using static EnumHandler;
 [CreateAssetMenu(fileName ="PlayerData", menuName ="ScriptableObject/Player/Data")]
 public class PlayerSO : CharacterSO
 {
+    public int RadarRadius;
     public int SkillPoints;
     public int currentXP;
     public int currentLevel;
