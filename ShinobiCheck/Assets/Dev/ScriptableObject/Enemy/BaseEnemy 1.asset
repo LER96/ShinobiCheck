@@ -22,7 +22,9 @@ MonoBehaviour:
   - {x: 1, y: 1}
   - {x: 1, y: -1}
   - {x: -1, y: 1}
-  _xpGain: 60
-  _steps: 0
   _enemyID: E2
+  _steps: 0
+  _xpGain: 60
   _moveSpeed: 3
+  _visionRange: 3
+  _attackRange: 1

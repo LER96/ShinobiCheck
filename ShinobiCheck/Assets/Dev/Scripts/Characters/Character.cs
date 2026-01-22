@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 using static EnumHandler;
 //using static UnityEditor.PlayerSettings;
 
-public class Character : BehaviourTree, IDamageable, IKillable, IMoveable
+public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
 {
     [Header("Character Data")]
     [SerializeField] protected CharacterSO _characterData;
@@ -21,10 +21,10 @@ public class Character : BehaviourTree, IDamageable, IKillable, IMoveable
 
     protected float _currentHp,_maxHP;
     protected float _damage;
-    [SerializeField] protected float _currentEnergy, _maxEnergy;
+    protected float _currentEnergy, _maxEnergy;
 
     protected List<Vector2Int> _moveableSteps= new List<Vector2Int>();
-    [SerializeField] protected List<GridTile> _moveableTile = new List<GridTile>();
+    protected List<GridTile> _moveableTile = new List<GridTile>();
     protected GridTile _currentTile;
 
     #region Getters
@@ -48,7 +48,7 @@ public class Character : BehaviourTree, IDamageable, IKillable, IMoveable
 
     protected virtual void OnDisable() { }
 
-    protected override void Start()
+    protected virtual void Start()
     {
         GameManager.OnCharacterJoin?.Invoke(this);
         SetData();
@@ -163,10 +163,5 @@ public class Character : BehaviourTree, IDamageable, IKillable, IMoveable
 
     public virtual void ApplyDamage(float damage)
     {
-    }
-
-    protected override BehaviourNode SetupTree()
-    {
-        return null;
     }
 }
