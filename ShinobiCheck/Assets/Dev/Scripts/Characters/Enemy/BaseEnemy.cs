@@ -32,7 +32,13 @@ public class BaseEnemy : Character
     {
         GameManager.NPCTurn += OnEnemyTurn;
         base.Start();
+        _root = SetupTree();
         _pathFinding = new PathFinding();
+    }
+
+    protected override BehaviourNode SetupTree()
+    {
+        return base.SetupTree();
     }
 
     protected override void OnDisable()
@@ -88,6 +94,9 @@ public class BaseEnemy : Character
 
     protected virtual void DecideMovement()
     {
+        //if (_root != null)
+        //    _root.Evalute();
+
         // 1. If we don't have a path, we need to calculate one to the current targetPos
         if (_path == null || _path.Count == 0)
         {

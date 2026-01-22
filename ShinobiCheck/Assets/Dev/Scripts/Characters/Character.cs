@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 using static EnumHandler;
 //using static UnityEditor.PlayerSettings;
 
-public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
+public class Character : BehaviourTree, IDamageable, IKillable, IMoveable
 {
     [Header("Character Data")]
     [SerializeField] protected CharacterSO _characterData;
@@ -48,7 +48,7 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
 
     protected virtual void OnDisable() { }
 
-    protected virtual void Start()
+    protected override void Start()
     {
         GameManager.OnCharacterJoin?.Invoke(this);
         SetData();
@@ -163,5 +163,10 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
 
     public virtual void ApplyDamage(float damage)
     {
+    }
+
+    protected override BehaviourNode SetupTree()
+    {
+        return null;
     }
 }
