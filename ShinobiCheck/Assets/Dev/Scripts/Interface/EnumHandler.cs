@@ -2,6 +2,7 @@ using UnityEngine;
 
 public class EnumHandler
 {
+    public enum BehaviourState { Running, Success, Failure };
     public enum TileType
     {
         Active,

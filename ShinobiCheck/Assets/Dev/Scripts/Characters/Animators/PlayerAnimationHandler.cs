@@ -18,7 +18,7 @@ public class PlayerAnimationHandler : CharacterAnimationHandler
 
     public void Roll()
     {
-        _duration = (49/30) / _animator.speed;
+        _duration = (40/30) / _animator.speed;
     }
 
     public void JumpKill()

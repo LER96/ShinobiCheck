@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 210934253283241307}
   - component: {fileID: 4464912512115216637}
+  - component: {fileID: 2030209523326798343}
   m_Layer: 0
   m_Name: Enemy
   m_TagString: Untagged
@@ -49,9 +50,19 @@ MonoBehaviour:
   _turnDelay: 0.3
   _animationHandler: {fileID: 5566760476318179572}
   _characterBody: {fileID: 7226917417018691838}
-  _currentEnergy: 0
-  _maxEnergy: 0
-  _moveableTile: []
+  _bt: {fileID: 2030209523326798343}
+--- !u!114 &2030209523326798343
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2002540025664099353}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c8f7eeccdb819a74390a8b2d4e69dd07, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &7226917417018691838
 GameObject:
   m_ObjectHideFlags: 0
