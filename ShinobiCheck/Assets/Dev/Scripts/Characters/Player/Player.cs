@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using Unity.Mathematics;
 using Unity.VisualScripting;
 using UnityEngine;
+using UnityEngine.TextCore.Text;
 using static EnumHandler;
 
 public class Player : Character
@@ -14,19 +15,24 @@ public class Player : Character
     //Leveling
     [SerializeField] private int _radarRadius;
     [SerializeField] private int _xpToNextLevel;
+    [SerializeField] private MaskPositionUpdater _maskPositionUpdater;
+    private bool _isMoving;
+    private Character _enemy;
     private List<PlayerXpPerLevel> _xps= new List<PlayerXpPerLevel>();
 
+    public bool IsMoving=> _isMoving;
     public PlayerSO PlayerData => _data;
-    public int RadarRadius { get => _radarRadius; set=> _radarRadius = value; }
+    public int RadarRadius { get => _radarRadius; set => SetRadius(value); }// _radarRadius = value; }
     public int CurrentLevel { get => _data.currentLevel; set=> _data.currentLevel=value; }
     public int CurrentXP { get => _data.currentXP; set=> _data.currentXP=value; }
     public int SkillPoints {get=> _data.SkillPoints; set=> _data.SkillPoints=value; }
 
     protected override void Start()
     {
-        //GameManager.OnPlayerLeveledUp += Rebuild;
+        GameManager.OnPlayerLeveledUp += SetData;
         PlayerManager.Instance.PlayerCharacter = this;
         base.Start();
+        _maskPositionUpdater = GetComponent<MaskPositionUpdater>();
         //SetData();
     }
 
@@ -55,6 +61,12 @@ public class Player : Character
         {
             LevelUp();
         }
+    }
+
+    private void SetRadius(int range)
+    {
+        _radarRadius = range;
+        _maskPositionUpdater.Radius= _radarRadius;
     }
 
     private void LevelUp()
@@ -103,6 +115,7 @@ public class Player : Character
     {
         if (UseEnergy(-1))
         {
+            _isMoving = true;
             _currentTile = tile;
             _characterPos = new Vector2Int(tile.TilePosition.X, tile.TilePosition.Y);
             RotateTowards();
@@ -111,7 +124,10 @@ public class Player : Character
             //transform.DOJump(tile.transform.position, 3, 1, .5f).OnComplete(() => ReachedDestination());
         }
         else
+        {
+            _isMoving = false;
             PassTurn();
+        }
     }
 
     protected override void SetAnimation()
@@ -133,23 +149,27 @@ public class Player : Character
         transform.DOMove(_currentTile.transform.position, duration).OnComplete(() => ReachedDestination());
     }
 
-    public void Attack() 
+    public void Attack()
     {
-        ApplyDamage(_damage);
+        if (_currentTile == null) return;
+
+        if (_currentTile.CharacterTile is BaseEnemy)
+            _enemy = _currentTile.CharacterTile;
+
+        if (_enemy == null) return;
+        ApplyDamage(_enemy);
     }
 
-    public override void ApplyDamage(float damage)
+    public override void ApplyDamage(Character character)
     {
-        base.ApplyDamage(damage);
+        if (character == null) return;
+        character.TakeDamage(_damage);
     }
 
     private void ReachedDestination()
     {
-        if (_currentTile.CharacterTile is BaseEnemy)
-        {
-            BaseEnemy enemy = (BaseEnemy)_currentTile.CharacterTile;
-            enemy.TakeDamage(0);
-        }
+        _isMoving = false;
+        Attack();
 
         if (_currentEnergy == 0)
             PassTurn();
@@ -173,8 +193,21 @@ public class Player : Character
     protected override IEnumerator TurnDelay()
     {
         yield return new WaitForSeconds(_turnDelay);
-        UseEnergy(1); 
-        GameManager.NPCTurn?.Invoke();
+        UseEnergy(1);
+        if (CheckEnemies())
+            GameManager.NPCTurn?.Invoke();
+        else
+            GameManager.PlayerTurn?.Invoke();
+    }
+
+    private bool CheckEnemies()
+    {
+        foreach (Character character in GameManager.Instance.Characters)
+        {
+            if (character is BaseEnemy)
+                return true;
+        }
+        return false;
     }
 
 }

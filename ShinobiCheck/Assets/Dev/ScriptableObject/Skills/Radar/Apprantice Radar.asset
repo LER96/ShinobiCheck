@@ -20,4 +20,6 @@ MonoBehaviour:
   parent: {fileID: 0}
   effect: {fileID: 11400000, guid: 96472053b00f63148826156703875510, type: 2}
   icon: {fileID: 0}
-  description: Adds 3 points to radar radius
+  description: 'Radar radius is now 12
+
+    m'
