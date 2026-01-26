@@ -48,4 +48,5 @@ MonoBehaviour:
   - level: 10
     xp: 6500
   _skillCollected:
-  - {fileID: 11400000, guid: 287fef14284bb5e45b0b3d545bb82fb2, type: 2}
+  - {fileID: 11400000, guid: 580da35a13518ce4494fe7e7b5cedfe7, type: 2}
+  - {fileID: 11400000, guid: ecb2802ec009fa040aba11cd2203c905, type: 2}

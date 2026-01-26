@@ -15,23 +15,24 @@ public class Player : Character
     //Leveling
     [SerializeField] private int _radarRadius;
     [SerializeField] private int _xpToNextLevel;
-
+    [SerializeField] private MaskPositionUpdater _maskPositionUpdater;
     private bool _isMoving;
     private Character _enemy;
     private List<PlayerXpPerLevel> _xps= new List<PlayerXpPerLevel>();
 
     public bool IsMoving=> _isMoving;
     public PlayerSO PlayerData => _data;
-    public int RadarRadius { get => _radarRadius; set=> _radarRadius = value; }
+    public int RadarRadius { get => _radarRadius; set => SetRadius(value); }// _radarRadius = value; }
     public int CurrentLevel { get => _data.currentLevel; set=> _data.currentLevel=value; }
     public int CurrentXP { get => _data.currentXP; set=> _data.currentXP=value; }
     public int SkillPoints {get=> _data.SkillPoints; set=> _data.SkillPoints=value; }
 
     protected override void Start()
     {
-        //GameManager.OnPlayerLeveledUp += Rebuild;
+        GameManager.OnPlayerLeveledUp += SetData;
         PlayerManager.Instance.PlayerCharacter = this;
         base.Start();
+        _maskPositionUpdater = GetComponent<MaskPositionUpdater>();
         //SetData();
     }
 
@@ -60,6 +61,12 @@ public class Player : Character
         {
             LevelUp();
         }
+    }
+
+    private void SetRadius(int range)
+    {
+        _radarRadius = range;
+        _maskPositionUpdater.Radius= _radarRadius;
     }
 
     private void LevelUp()

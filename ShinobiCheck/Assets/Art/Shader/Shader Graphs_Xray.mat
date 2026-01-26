@@ -70,7 +70,7 @@ Material:
     - _QueueControl: 0
     - _QueueOffset: 0
     - _Size: 1.52
-    - _Smooth: 0.36
+    - _Smooth: 0.6
     m_Colors: []
   m_BuildTextureStacks: []
   m_AllowLocking: 1
