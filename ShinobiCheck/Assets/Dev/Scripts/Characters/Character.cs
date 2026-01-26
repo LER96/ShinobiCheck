@@ -161,7 +161,7 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
 
     protected virtual void SetMoveable(List<GridTile> tiles){ }
 
-    public virtual void ApplyDamage(float damage)
+    public virtual void ApplyDamage(Character character)
     {
     }
 }

@@ -11,10 +11,9 @@ public class TileMap : MonoBehaviour
 
     private Vector2Int _gridSize;
     private GridTile[,] _matrix;
-    private bool _canPress;
+    private bool _canPress, _ismoving;
     private Camera _cam;
     private GridTile _selected, _previous, _tile;
-    private Vector3 _tileScaleCache;
 
     public GridTile[,] Mattrix { get => _matrix; set => SetGrid(value); }
 
@@ -110,8 +109,10 @@ public class TileMap : MonoBehaviour
                 _previous = _tile;
             }
 
+            _ismoving = PlayerManager.Instance.PlayerCharacter.IsMoving;
+
             //On Cliked Mouse
-            if (Mouse.current.leftButton.wasPressedThisFrame)
+            if (Mouse.current.leftButton.wasPressedThisFrame && !_ismoving)
             {
                 if (_tile.Walkable == false || _tile.TileType == TileType.Occupied || _tile.TileType == TileType.Block) return;
                 _tile.SetMat(TileType.Selected);

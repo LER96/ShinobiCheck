@@ -155,6 +155,7 @@ public class BaseEnemy : Character
     {
         PlayerManager.Instance.PlayerCharacter.AddXP(_gainXP);
         GameManager.OnCharacterDie?.Invoke(this);
+        GameManager.PlayerTurn?.Invoke();
     }
 }
 
