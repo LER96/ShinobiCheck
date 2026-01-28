@@ -786,7 +786,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8685544245229462636, guid: 5050f82dfe708594ca35025805e917a1, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -12180,7 +12180,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2002540025664099353, guid: 6bab631327e5dc0479e63a150acd4a23, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4464912512115216637, guid: 6bab631327e5dc0479e63a150acd4a23, type: 3}
       propertyPath: _bt
@@ -19585,14 +19585,6 @@ PrefabInstance:
     - target: {fileID: 1319119627259634982, guid: fd9aa61afc31c0c43b4504269cba369a, type: 3}
       propertyPath: m_Name
       value: Player
-      objectReference: {fileID: 0}
-    - target: {fileID: 1523570007777294306, guid: fd9aa61afc31c0c43b4504269cba369a, type: 3}
-      propertyPath: radius
-      value: 10
-      objectReference: {fileID: 0}
-    - target: {fileID: 1523570007777294306, guid: fd9aa61afc31c0c43b4504269cba369a, type: 3}
-      propertyPath: softness
-      value: 12.78
       objectReference: {fileID: 0}
     - target: {fileID: 3109934199792205183, guid: fd9aa61afc31c0c43b4504269cba369a, type: 3}
       propertyPath: m_LocalPosition.x

@@ -67,7 +67,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   radius: 10
-  softness: 8
+  softness: 12.78
 --- !u!1 &3190281481220925137
 GameObject:
   m_ObjectHideFlags: 0
