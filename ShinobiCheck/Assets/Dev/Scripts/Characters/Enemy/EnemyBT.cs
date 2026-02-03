@@ -15,24 +15,20 @@ public class EnemyBT : BehaviourTree
 
     protected override BehaviourNode SetupTree()
     {
-        // 1. ATTACK BRANCH: If in range, attack.
         Sequence attackSeq = new Sequence(new List<BehaviourNode> {
-            new CheckPlayerInAttackRange(_enemy), // Create this similarly to VisionCheck
-            new TaskAttackPlayer(_enemy)          // Calls _enemy.PerformAttack()
+            new CheckPlayerInAttackRange(_enemy),
+            new TaskAttackPlayer(_enemy)         
         });
 
-        // 2. CHASE BRANCH: If seen, move closer.
         Sequence chaseSeq = new Sequence(new List<BehaviourNode> {
             new CheckPlayerInVision(_enemy),
-            new TaskMoveToTarget(_enemy)         // Uses GetData("targetPos")
+            new TaskMoveToTarget(_enemy)         
         });
 
-        // 3. PATROL BRANCH: Otherwise, walk waypoints.
         Sequence patrolSeq = new Sequence(new List<BehaviourNode> {
             new TaskPatrol(_enemy)
         });
 
-        // ROOT: Prioritize Attack > Chase > Patrol
         return new Selector(new List<BehaviourNode> { attackSeq, chaseSeq, patrolSeq });
     }
 }

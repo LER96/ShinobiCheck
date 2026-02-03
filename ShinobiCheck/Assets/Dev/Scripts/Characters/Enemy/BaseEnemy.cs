@@ -26,6 +26,20 @@ public class BaseEnemy : Character
     protected int _currentPathIndex = 0;
     protected bool _returningToStart = false;
 
+    [Header("FOV Settings")]
+    [SerializeField] private float _viewAngle = 90f; // Total width of the cone
+    private Vector2Int _facingDirection = Vector2Int.up; // The direction the enemy is looking
+
+    public float ViewAngle => _viewAngle;
+    public Vector2Int FacingDirection => _facingDirection;
+
+    // Call this whenever the enemy moves to update their "Forward"
+    public void UpdateFacing(Vector2Int moveDir)
+    {
+        if (moveDir != Vector2Int.zero)
+            _facingDirection = moveDir;
+    }
+
     public int VisionRange => _visionRange;
     public int AttackRange => _attackRange;
     public string EnemyID { get => _id; set => _id = value; }
@@ -59,7 +73,6 @@ public class BaseEnemy : Character
 
     private void StartEnemyAI()
     {
-        // When it's the NPC turn, tell the Behavior Tree to Evaluate
         if (_bt != null)
         {
             _bt.ExecuteTurn();
@@ -71,23 +84,19 @@ public class BaseEnemy : Character
         GameManager.NPCTurn -= StartEnemyAI;
     }
 
-    // --- Actions called by the Behavior Tree Nodes ---
-
     public void MoveTowards(Vector2Int targetPos)
     {
         _path.Clear();
         GridTile target = GameManager.Instance.Map.GetTile(targetPos);
         _path = _pathFinding.FindPath(_moveableSteps, _currentTile, target);
 
-        if (_path != null && _path.Count > 0)
+        if (_path != null && _path.Count>1)
         {
-            // Path[0] is current tile, Path[1] is the next step
+            if (_path.Count == 0) GameManager.PlayerTurn?.Invoke();
             _path.RemoveAt(0);
             GridTile nextStep = _path[0];
 
             StartCoroutine(Delay(nextStep));
-            // 2. Perform the actual movement (using your existing MoveTo logic)
-            //MoveTo(nextStep);
         }
         else
         {
@@ -138,6 +147,7 @@ public class BaseEnemy : Character
     public void SetPatrolPath(List<Vector2Int> path)
     {
         _patrolPath = path;
+        _patrolPath.Add(_startPos);
         if (_patrolPath != null && _patrolPath.Count > 0)
         {
             _targetPos = _patrolPath[0];
@@ -156,6 +166,26 @@ public class BaseEnemy : Character
         PlayerManager.Instance.PlayerCharacter.AddXP(_gainXP);
         GameManager.OnCharacterDie?.Invoke(this);
         GameManager.PlayerTurn?.Invoke();
+    }
+
+    private void OnDrawGizmosSelected()
+    {
+        Gizmos.color = Color.yellow;
+        Vector3 pos = transform.position;
+
+        // Draw the direction vector
+        Vector3 forward = new Vector3(_facingDirection.x, 0, _facingDirection.y);
+        Gizmos.DrawRay(pos, forward * _visionRange);
+
+        // Draw the boundaries of the cone
+        Quaternion leftRayRotation = Quaternion.AngleAxis(-_viewAngle / 2, Vector3.up);
+        Quaternion rightRayRotation = Quaternion.AngleAxis(_viewAngle / 2, Vector3.up);
+
+        Vector3 leftRayDirection = leftRayRotation * forward;
+        Vector3 rightRayDirection = rightRayRotation * forward;
+
+        Gizmos.DrawRay(pos, leftRayDirection * _visionRange);
+        Gizmos.DrawRay(pos, rightRayDirection * _visionRange);
     }
 }
 

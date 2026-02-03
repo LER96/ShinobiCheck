@@ -4,18 +4,45 @@ using static EnumHandler;
 public class CheckPlayerInVision : BehaviourNode
 {
     private BaseEnemy _enemy;
-    public CheckPlayerInVision(BaseEnemy enemy) => _enemy = enemy;
 
-    public override BehaviourState Evalute() 
+    public CheckPlayerInVision(BaseEnemy enemy) : base() => _enemy = enemy;
+
+    public override BehaviourState Evalute()
     {
-        var player = PlayerManager.Instance.PlayerCharacter;
-        float dist = Vector2Int.Distance(_enemy.CharacterPosition, player.CharacterPosition);
-        
-        if (dist <= _enemy.VisionRange) 
+        Player player = PlayerManager.Instance.PlayerCharacter;
+        if (player == null) return BehaviourState.Failure;
+
+        Vector2Int toPlayer = player.CharacterPosition - _enemy.CharacterPosition;
+        float distance = toPlayer.magnitude;
+
+        // 1. Check Distance
+        if (distance > _enemy.VisionRange) return BehaviourState.Failure;
+
+        float angleToPlayer = Vector2.Angle(_enemy.FacingDirection, (Vector2)toPlayer);
+
+        if (angleToPlayer <= _enemy.ViewAngle / 2f)
         {
-            SetData("targetPos", player.CharacterPosition); // Save for the next node
-            return BehaviourState.Success;
+            // 3. Optional: Line of Sight Check (Raycast for walls)
+            if (HasLineOfSight(_enemy.transform.position, player.transform.position))
+            {
+                SetData("targetPos", player.CharacterPosition);
+                return BehaviourState.Success;
+            }
         }
+
         return BehaviourState.Failure;
+    }
+
+    private bool HasLineOfSight(Vector3 start, Vector3 end)
+    {
+        Vector3 dirrection= end- start;
+
+        if(Physics.Raycast(start,dirrection, _enemy.VisionRange))
+        {
+
+        }
+        // Simple grid raycast or check if any 'Block' tiles exist between start and end
+        // For now, return true if you don't have walls blocking vision
+        return true;
     }
 }
