@@ -35,7 +35,7 @@ public class CheckPlayerInVision : BehaviourNode
 
     private bool HasLineOfSight(Vector3 start, Vector3 end)
     {
-        Vector3 dirrection= end- start;
+        Vector3 dirrection= (end- start).normalized;
 
         if(Physics.Raycast(start,dirrection, _enemy.VisionRange))
         {

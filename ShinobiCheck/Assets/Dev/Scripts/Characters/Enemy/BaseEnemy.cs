@@ -27,18 +27,11 @@ public class BaseEnemy : Character
     protected bool _returningToStart = false;
 
     [Header("FOV Settings")]
-    [SerializeField] private float _viewAngle = 90f; // Total width of the cone
-    private Vector2Int _facingDirection = Vector2Int.up; // The direction the enemy is looking
+    [SerializeField] private float _viewAngle = 90f;
+    private Vector2Int _facingDirection = Vector2Int.up;
 
     public float ViewAngle => _viewAngle;
     public Vector2Int FacingDirection => _facingDirection;
-
-    // Call this whenever the enemy moves to update their "Forward"
-    public void UpdateFacing(Vector2Int moveDir)
-    {
-        if (moveDir != Vector2Int.zero)
-            _facingDirection = moveDir;
-    }
 
     public int VisionRange => _visionRange;
     public int AttackRange => _attackRange;
@@ -69,6 +62,12 @@ public class BaseEnemy : Character
             _id = _enemyData.ID;
 
         base.SetData();
+    }
+
+    public void UpdateFacing(Vector2Int moveDir)
+    {
+        if (moveDir != Vector2Int.zero)
+            _facingDirection = moveDir;
     }
 
     private void StartEnemyAI()
