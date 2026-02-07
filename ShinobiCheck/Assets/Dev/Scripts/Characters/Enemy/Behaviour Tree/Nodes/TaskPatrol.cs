@@ -23,7 +23,7 @@ public class TaskPatrol : BehaviourNode
             targetTile = _enemy.GetNextPatrolPoint();
         }
 
-        // Move one step toward the waypoint
+        
         _enemy.MoveTowards(targetTile.TilePositionInt);
 
         _state = BehaviourState.Success;

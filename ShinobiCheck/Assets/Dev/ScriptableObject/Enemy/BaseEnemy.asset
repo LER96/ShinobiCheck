@@ -22,5 +22,6 @@ MonoBehaviour:
   _steps: 0
   _xpGain: 30
   _moveSpeed: 3
+  _visionAngle: 90
   _visionRange: 3
   _attackRange: 1

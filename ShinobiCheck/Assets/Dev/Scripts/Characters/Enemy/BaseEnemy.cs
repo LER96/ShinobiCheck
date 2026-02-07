@@ -12,6 +12,7 @@ public class BaseEnemy : Character
     protected GridTile _target, _end;
     protected PathFinding _pathFinding;
     protected List<GridTile> _path = new List<GridTile>();
+    protected GridTile _nextStep;
 
     [Header("Enemy Data")]
     [SerializeField] private EnemyBT _bt;
@@ -28,10 +29,10 @@ public class BaseEnemy : Character
 
     [Header("FOV Settings")]
     [SerializeField] private float _viewAngle = 90f;
-    private Vector2Int _facingDirection = Vector2Int.up;
+    private Vector2 _facingDirection = Vector2.up;
 
     public float ViewAngle => _viewAngle;
-    public Vector2Int FacingDirection => _facingDirection;
+    public Vector2 FacingDirection => _facingDirection;
 
     public int VisionRange => _visionRange;
     public int AttackRange => _attackRange;
@@ -57,6 +58,7 @@ public class BaseEnemy : Character
         _movementSpeed = _enemyData.MoveSpeed;
         _visionRange = _enemyData.VisionRange;
         _attackRange = _enemyData.AttackRange;
+        _viewAngle = _enemyData.VisionAngle;
 
         if (string.IsNullOrEmpty(_id))
             _id = _enemyData.ID;
@@ -64,7 +66,7 @@ public class BaseEnemy : Character
         base.SetData();
     }
 
-    public void UpdateFacing(Vector2Int moveDir)
+    public void UpdateFacing(Vector2 moveDir)
     {
         if (moveDir != Vector2Int.zero)
             _facingDirection = moveDir;
@@ -93,15 +95,23 @@ public class BaseEnemy : Character
         {
             if (_path.Count == 0) GameManager.PlayerTurn?.Invoke();
             _path.RemoveAt(0);
-            GridTile nextStep = _path[0];
-
-            StartCoroutine(Delay(nextStep));
+            _nextStep = _path[0];
+            RotateTowards();
+            StartCoroutine(Delay(_nextStep));
         }
         else
         {
             // If no path is found or we are already there, end turn
             GameManager.PlayerTurn?.Invoke();
         }
+    }
+
+    protected override void RotateTowards()
+    {
+        Vector3 dir = _nextStep.transform.position - transform.position;
+        float _angle = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
+        Quaternion desireRotation = Quaternion.Euler(0, _angle, 0);
+        _characterBody.transform.DORotateQuaternion(desireRotation, .3f).OnUpdate(() => { Vector2 d = new Vector2(_characterBody.transform.forward.x, _characterBody.transform.forward.z); UpdateFacing(d); });
     }
 
     public void PerformAttack()
