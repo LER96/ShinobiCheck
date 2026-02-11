@@ -166,6 +166,17 @@ public class Player : Character
         character.TakeDamage(_damage);
     }
 
+    public override void TakeDamage(float takeDamage)
+    {
+        _currentHp -= takeDamage;
+        SetUIRatio();
+        if (_currentHp <= 0)
+        {
+            _currentHp = 0;
+            Death();
+        }
+    }
+
     private void ReachedDestination()
     {
         _isMoving = false;

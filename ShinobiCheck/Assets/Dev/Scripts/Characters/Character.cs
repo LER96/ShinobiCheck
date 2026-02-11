@@ -19,7 +19,7 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
     protected Vector2Int _characterPos, _startPos;
     protected Vector2Int _currentPos;
 
-    protected float _currentHp,_maxHP;
+    [SerializeField] protected float _currentHp,_maxHP;
     protected float _damage;
     protected float _currentEnergy, _maxEnergy;
 
@@ -69,8 +69,11 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
 
     protected virtual void SetUIRatio()
     {
-        float ratio = _currentEnergy / _maxEnergy;
-        GameManager.Instance.UI.EnergyBar.UpdateSlider(ratio);
+        float energyRatio = _currentEnergy / _maxEnergy;
+        GameManager.Instance.UI.EnergyBar.UpdateSlider(energyRatio);
+
+        float hpRatio = _currentHp / _maxHP;
+        GameManager.Instance.UI.HPBar.UpdateSlider(hpRatio);
     }
 
     protected virtual void SetData()
@@ -144,7 +147,6 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
     public virtual void TakeDamage(float takeDamage)
     {
         _currentHp -= takeDamage;
-
         if (_currentHp <= 0)
         {
             _currentHp = 0;
@@ -163,5 +165,6 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
 
     public virtual void ApplyDamage(Character character)
     {
+        character.TakeDamage(this._damage);
     }
 }

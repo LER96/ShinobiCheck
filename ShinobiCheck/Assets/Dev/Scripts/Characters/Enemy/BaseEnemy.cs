@@ -117,8 +117,14 @@ public class BaseEnemy : Character
     public void PerformAttack()
     {
         Debug.Log($"{gameObject.name} attacks the player!");
-        GameManager.PlayerTurn?.Invoke();
+        ApplyDamage(PlayerManager.Instance.PlayerCharacter);
         // Play animation, deal damage to PlayerManager.Instance.PlayerCharacter
+    }
+
+    public override void ApplyDamage(Character character)
+    {
+        base.ApplyDamage(character);
+        GameManager.PlayerTurn?.Invoke();
     }
 
     public GridTile GetNextPatrolPoint()

@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 81c2a2081cf86ff4b9e312a9335a2c4e
+guid: a98a7432273588c46b1083c609f777ac
 TextureImporter:
   internalIDToNameTable: []
   externalObjects: {}
@@ -119,11 +119,24 @@ TextureImporter:
     ignorePlatformSupport: 0
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
   spriteSheet:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Energy_4_segments_0
+      name: Energy_2_segments_0
       rect:
         serializedVersion: 2
         x: 0
@@ -138,8 +151,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: af6656af7b35aa540be81c59cf9e9936
-      internalID: -457368639
+      spriteID: 452384faf86553240bbfe6b2be1ca85c
+      internalID: 21351960
       vertices: []
       indices: 
       edges: []
@@ -148,7 +161,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: f66a404bacb922948bc79c45181def16
+    spriteID: 80e4d7a18cb3f734e89986831229334d
     internalID: 0
     vertices: []
     indices: 
@@ -158,7 +171,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      Energy_4_segments_0: -457368639
+      Energy_2_segments_0: 21351960
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
