@@ -39,10 +39,10 @@ public class CheckPlayerInVision : BehaviourNode
 
         if(Physics.Raycast(start,dirrection, _enemy.VisionRange))
         {
-
+            return true;
         }
+        return false;
         // Simple grid raycast or check if any 'Block' tiles exist between start and end
         // For now, return true if you don't have walls blocking vision
-        return true;
     }
 }

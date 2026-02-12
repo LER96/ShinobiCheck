@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   skillName: Novice Vision
   tree: 1
-  tier: 0
+  tier: 1
   pointCost: 1
   requiredLevel: 1
   parent: {fileID: 0}
