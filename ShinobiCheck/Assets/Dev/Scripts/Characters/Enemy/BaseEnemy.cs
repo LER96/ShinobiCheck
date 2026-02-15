@@ -6,7 +6,7 @@ using static EnumHandler;
 
 public class BaseEnemy : Character
 {
-    [Header("Movement Settings")]
+    [SerializeField] Transform _eyePosition;
     protected int _steps;
     protected Vector2Int _targetPos;
     protected GridTile _target, _end;
@@ -33,6 +33,7 @@ public class BaseEnemy : Character
 
     public float ViewAngle => _viewAngle;
     public Vector2 FacingDirection => _facingDirection;
+    public Transform Eyes => _eyePosition;
 
     public int VisionRange => _visionRange;
     public int AttackRange => _attackRange;
@@ -101,7 +102,6 @@ public class BaseEnemy : Character
         }
         else
         {
-            // If no path is found or we are already there, end turn
             GameManager.PlayerTurn?.Invoke();
         }
     }
@@ -111,7 +111,7 @@ public class BaseEnemy : Character
         Vector3 dir = _nextStep.transform.position - transform.position;
         float _angle = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
         Quaternion desireRotation = Quaternion.Euler(0, _angle, 0);
-        _characterBody.transform.DORotateQuaternion(desireRotation, .3f).OnUpdate(() => { Vector2 d = new Vector2(_characterBody.transform.forward.x, _characterBody.transform.forward.z); UpdateFacing(d); });
+        /*_characterBody.*/transform.DORotateQuaternion(desireRotation, .3f).OnUpdate(() => { Vector2 d = new Vector2(transform.forward.x, transform.forward.z); UpdateFacing(d); });
     }
 
     public void PerformAttack()
@@ -188,7 +188,6 @@ public class BaseEnemy : Character
         Gizmos.color = Color.yellow;
         Vector3 pos = transform.position;
 
-        // Draw the direction vector
         Vector3 forward = new Vector3(_facingDirection.x, 0, _facingDirection.y);
         Gizmos.DrawRay(pos, forward * _visionRange);
 

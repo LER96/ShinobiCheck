@@ -13,6 +13,7 @@ public class Player : Character
     private PlayerSO _data;
 
     //Leveling
+    [SerializeField] private Transform _centerBody;
     [SerializeField] private int _radarRadius;
     [SerializeField] private int _xpToNextLevel;
     [SerializeField] private MaskPositionUpdater _maskPositionUpdater;
@@ -26,6 +27,7 @@ public class Player : Character
     public int CurrentLevel { get => _data.currentLevel; set=> _data.currentLevel=value; }
     public int CurrentXP { get => _data.currentXP; set=> _data.currentXP=value; }
     public int SkillPoints {get=> _data.SkillPoints; set=> _data.SkillPoints=value; }
+    public Transform Center => _centerBody;
 
     protected override void Start()
     {
@@ -120,8 +122,6 @@ public class Player : Character
             _characterPos = new Vector2Int(tile.TilePosition.X, tile.TilePosition.Y);
             RotateTowards();
             SetAnimation();
-            //transform.DOMove(_currentTile.transform.position, 1f).OnComplete(() => ReachedDestination());
-            //transform.DOJump(tile.transform.position, 3, 1, .5f).OnComplete(() => ReachedDestination());
         }
         else
         {

@@ -14,7 +14,6 @@ public class CheckPlayerInAttackRange : BehaviourNode
         Player player = PlayerManager.Instance.PlayerCharacter;
         if (player == null) return BehaviourState.Failure;
 
-        // Manhattan distance (Grid steps)
         int dist = Mathf.Abs(_enemy.CharacterPosition.x - player.CharacterPosition.x) +
                    Mathf.Abs(_enemy.CharacterPosition.y - player.CharacterPosition.y);
 

@@ -20,7 +20,7 @@ public class EnemyVisionRevealEffect : VisionEffectSO
             for (int y = -range; y <= range; y++)
             {
                 Vector2Int offset = new Vector2Int(x, y);
-                float dist = offset.magnitude;
+                float dist = offset.magnitude;  
 
                 if (dist > 0 && dist <= range)
                 {
@@ -28,7 +28,7 @@ public class EnemyVisionRevealEffect : VisionEffectSO
                     if (angle <= halfAngle)
                     {
                         GridTile tile = map.GetTile(enemy.CharacterPosition + offset);
-                        if (tile != null && tile.IsRevealed)
+                        if (tile != null  && tile.TileType!= TileType.Block && tile.TileType!=TileType.Occupied)
                         {
                             tile.SetMat(TileType.Path);
                         }

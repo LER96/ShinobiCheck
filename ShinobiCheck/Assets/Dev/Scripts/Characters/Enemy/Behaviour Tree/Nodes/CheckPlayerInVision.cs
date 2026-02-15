@@ -12,27 +12,42 @@ public class CheckPlayerInVision : BehaviourNode
         Player player = PlayerManager.Instance.PlayerCharacter;
         if (player == null) return BehaviourState.Failure;
 
-        Vector2Int toPlayer = player.CharacterPosition - _enemy.CharacterPosition;
+        Vector3 toPlayer = player.transform.position - _enemy.transform.position;
         float distance = toPlayer.magnitude;
 
-        // 1. Check Distance
         if (distance > _enemy.VisionRange) return BehaviourState.Failure;
 
-        float angleToPlayer = Vector2.Angle(_enemy.FacingDirection, (Vector2)toPlayer);
+        float angleToPlayer = Vector2.Angle(_enemy.FacingDirection, new Vector2(toPlayer.x,toPlayer.z));
 
         if (angleToPlayer <= _enemy.ViewAngle / 2f)
         {
-            // 3. Optional: Line of Sight Check (Raycast for walls)
-            if (HasLineOfSight(_enemy.transform.position, player.transform.position))
+            if (HasLineOfSight(_enemy.Eyes.position, player.Center.position, player.gameObject))
             {
-                SetData("targetPos", player.CharacterPosition);
+                parent.SetData("targetPos", player.CharacterPosition);
                 return BehaviourState.Success;
             }
         }
-
+        parent.ClearData("targetPos");
         return BehaviourState.Failure;
     }
 
+    private bool HasLineOfSight(Vector3 start, Vector3 end, GameObject targetPlayer)
+    {
+        Vector3 direction = (end - start);
+        float dist = direction.magnitude;
+
+        if (Physics.Raycast(start, direction.normalized, out RaycastHit hit, _enemy.VisionRange))
+         {
+
+            if (hit.collider.gameObject == targetPlayer)
+            {
+                return true;
+            }
+        }
+
+        // If it hit a wall, or nothing at all
+        return false;
+    }
     private bool HasLineOfSight(Vector3 start, Vector3 end)
     {
         Vector3 dirrection= (end- start).normalized;
@@ -42,7 +57,5 @@ public class CheckPlayerInVision : BehaviourNode
             return true;
         }
         return false;
-        // Simple grid raycast or check if any 'Block' tiles exist between start and end
-        // For now, return true if you don't have walls blocking vision
     }
 }

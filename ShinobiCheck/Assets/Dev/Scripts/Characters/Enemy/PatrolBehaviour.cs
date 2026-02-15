@@ -9,5 +9,4 @@ public class PatrolBehaviour: BehaviourNode
         tileMap = GameManager.Instance.Map;
     }
 
-    //public void 
 }

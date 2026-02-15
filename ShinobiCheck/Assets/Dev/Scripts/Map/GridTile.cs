@@ -19,9 +19,9 @@ public class GridTile : MonoBehaviour
     [SerializeField] private MMF_Player _revealFeedback; // Optional: MMF for fade-in effect
 
     private int hCost, gCost;
-    private bool _walkable;
+    [SerializeField] private bool _walkable;
     private bool _jumpingOver;
-    private TileType _type;
+    [SerializeField] private TileType _type;
     private Position _position;
     private Character _characterOn;
 

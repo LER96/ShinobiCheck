@@ -16,10 +16,9 @@ public class TaskPatrol : BehaviourNode
 
         if (targetTile == null) return BehaviourState.Failure;
 
-        // Check if we have arrived at the waypoint
         if (_enemy.CharacterPosition == targetTile.TilePositionInt)
         {
-            _enemy.AdvancePatrol(); // Switch to next waypoint
+            _enemy.AdvancePatrol();
             targetTile = _enemy.GetNextPatrolPoint();
         }
 

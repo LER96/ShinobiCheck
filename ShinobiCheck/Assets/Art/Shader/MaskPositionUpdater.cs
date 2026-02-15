@@ -11,7 +11,6 @@ public class MaskPositionUpdater : MonoBehaviour
 
     void Update()
     {
-        // This links the HLSL variables to your Player's position
         Shader.SetGlobalVector("_GlobalMaskCenter", transform.position);
         Shader.SetGlobalFloat("_GlobalMaskRadius", radius+_radiusOffset);
         Shader.SetGlobalFloat("_GlobalMaskSoftness", softness);

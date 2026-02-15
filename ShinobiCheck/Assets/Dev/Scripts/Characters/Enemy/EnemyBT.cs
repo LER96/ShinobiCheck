@@ -22,7 +22,7 @@ public class EnemyBT : BehaviourTree
 
         Sequence chaseSeq = new Sequence(new List<BehaviourNode> {
             new CheckPlayerInVision(_enemy),
-            new TaskMoveToTarget(_enemy)         
+            new TaskMoveToTarget(_enemy)  
         });
 
         Sequence patrolSeq = new Sequence(new List<BehaviourNode> {

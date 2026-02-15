@@ -2,6 +2,7 @@ using NUnit.Framework;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using static EnumHandler;
 
 public class PathFinding 
 {
@@ -52,7 +53,7 @@ public class PathFinding
                 if (neighbor == null)
                     continue;
 
-                if (!neighbor.Walkable)
+                if (neighbor.TileType== TileType.Block)
                     continue;
 
                 if (closedList.Contains(neighbor))

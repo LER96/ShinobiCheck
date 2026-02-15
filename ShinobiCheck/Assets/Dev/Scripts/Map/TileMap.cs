@@ -145,13 +145,13 @@ public class TileMap : MonoBehaviour
                 GridTile tile = _matrix[y, x];
                 float distance = Vector2Int.Distance(playerPos, tile.TilePositionInt);
 
-                // Use the 'radius' passed from the Player (which includes skill boosts!)
-                if (distance <= radius)
-                {
-                    tile.SetRevealed(true);
-                }
-                else
-                    tile.SetRevealed(false);
+                //// Use the 'radius' passed from the Player (which includes skill boosts!)
+                //if (distance <= radius)
+                //{
+                //    tile.SetRevealed(true);
+                //}
+                //else
+                //    tile.SetRevealed(false);
             }
         }
 

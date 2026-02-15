@@ -10,7 +10,7 @@ public abstract class BehaviourNode
     protected BehaviourState _state;
     protected List<BehaviourNode> children= new List<BehaviourNode>();
 
-    private Dictionary<string, object> _dataContext= new Dictionary<string, object>();
+    protected Dictionary<string, object> _dataContext= new Dictionary<string, object>();
 
     public BehaviourNode()
     {
