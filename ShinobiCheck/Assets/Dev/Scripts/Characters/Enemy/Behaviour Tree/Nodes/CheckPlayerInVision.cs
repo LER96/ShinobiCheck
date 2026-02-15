@@ -17,18 +17,22 @@ public class CheckPlayerInVision : BehaviourNode
 
         if (distance > _enemy.VisionRange) return BehaviourState.Failure;
 
-        float angleToPlayer = Vector2.Angle(_enemy.FacingDirection, new Vector2(toPlayer.x,toPlayer.z));
+        float angleToPlayer = Vector2.Angle(_enemy.FacingDirection, new Vector2(toPlayer.x, toPlayer.z));
 
         if (angleToPlayer <= _enemy.ViewAngle / 2f)
         {
             if (HasLineOfSight(_enemy.Eyes.position, player.Center.position, player.gameObject))
             {
-                parent.SetData("targetPos", player.CharacterPosition);
+                SetData("targetPos", player.CharacterPosition);
                 return BehaviourState.Success;
             }
         }
-        parent.ClearData("targetPos");
-        return BehaviourState.Failure;
+
+        object target = GetData("targetPos");
+        if (target == null)
+            return BehaviourState.Failure;
+        else
+            return BehaviourState.Success;
     }
 
     private bool HasLineOfSight(Vector3 start, Vector3 end, GameObject targetPlayer)
@@ -44,18 +48,7 @@ public class CheckPlayerInVision : BehaviourNode
                 return true;
             }
         }
-
-        // If it hit a wall, or nothing at all
         return false;
     }
-    private bool HasLineOfSight(Vector3 start, Vector3 end)
-    {
-        Vector3 dirrection= (end- start).normalized;
 
-        if(Physics.Raycast(start,dirrection, _enemy.VisionRange))
-        {
-            return true;
-        }
-        return false;
-    }
 }

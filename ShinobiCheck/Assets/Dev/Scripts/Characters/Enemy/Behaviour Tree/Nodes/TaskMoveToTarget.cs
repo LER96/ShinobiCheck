@@ -12,14 +12,18 @@ public class TaskMoveToTarget : BehaviourNode
 
     public override BehaviourState Evalute()
     {
-        object data = parent.GetData("targetPos");
-
+        object data = GetData("targetPos");
         if (data == null) return BehaviourState.Failure;
 
-        Vector2Int targetPos = (Vector2Int)data;
-        _enemy.MoveTowards(targetPos);
+        Vector2Int lastKnown = (Vector2Int)data;
 
-        _state = BehaviourState.Success;
-        return _state;
+        if (_enemy.CharacterPosition == lastKnown)
+        {
+            ClearData("targetPos");
+            return BehaviourState.Failure;
+        }
+
+        _enemy.MoveTowards(lastKnown);
+        return BehaviourState.Success;
     }
 }

@@ -12,10 +12,8 @@ public class TaskAttackPlayer : BehaviourNode
 
     public override BehaviourState Evalute()
     {
-        // Execute the attack logic defined in your BaseEnemy script
         _enemy.PerformAttack();
 
-        // In turn-based games, an attack usually ends the turn
         _state = BehaviourState.Success;
         return _state;
     }

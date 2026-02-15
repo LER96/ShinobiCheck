@@ -4,7 +4,7 @@ using System.Collections;
 using System.Collections.Generic;
 using Newtonsoft.Json.Linq;
 using System.Linq;
-using static EnumHandler; // Required for sorting the patrol points
+using static EnumHandler;
 
 public class GoogleSheetsGridReader : MonoBehaviour
 {
@@ -21,10 +21,8 @@ public class GoogleSheetsGridReader : MonoBehaviour
     private Vector3 _tileScaleCache;
     private List<Character> _characters = new List<Character>();
 
-    // Temporarily stores all yellow tiles by their full name (e.g., "E1_1")
     private Dictionary<string, Vector2Int> _rawPatrolPoints = new Dictionary<string, Vector2Int>();
 
-    // Final map: Key = "E1", Value = Ordered list of coordinates
     private Dictionary<string, List<Vector2Int>> _finalPatrolPaths = new Dictionary<string, List<Vector2Int>>();
 
     public Vector2Int GridSize => _gridSize;
@@ -60,7 +58,6 @@ public class GoogleSheetsGridReader : MonoBehaviour
         JArray rows = root["sheets"]?[0]?["data"]?[0]?["rowData"] as JArray;
         if (rows == null) return;
 
-        // 1. Determine Grid Dimensions
         int rowsCount = rows.Count;
         int colsCount = 0;
         foreach (var row in rows)
@@ -72,13 +69,11 @@ public class GoogleSheetsGridReader : MonoBehaviour
         _gridSize = new Vector2Int(colsCount, rowsCount);
         _matrix = new GridTile[rowsCount, colsCount];
 
-        // Clear temporary data
         _rawPatrolPoints.Clear();
         _finalPatrolPaths.Clear();
         _characters.Clear();
         foreach (Character character in GameManager.Instance.Characters) _characters.Add(character);
 
-        // 2. Iterate through cells
         for (int row = 0; row < rowsCount; row++)
         {
             JArray cells = rows[row]["values"] as JArray;
@@ -92,7 +87,6 @@ public class GoogleSheetsGridReader : MonoBehaviour
 
                 TileType type = ResolveTileType(bgColor);
 
-                // Coordinate Mapping (Top of sheet = High Z)
                 int gridX = col;
                 int gridY = rowsCount - 1 - row;
 
@@ -106,13 +100,11 @@ public class GoogleSheetsGridReader : MonoBehaviour
                 tileClone.SetTile(type, pos);
                 _matrix[gridY, gridX] = tileClone;
 
-                // LOGIC A: Record Yellow Tiles (Patrol Points)
                 if (IsYellow(bgColor) && !string.IsNullOrEmpty(cellText))
                 {
                     _rawPatrolPoints[cellText] = new Vector2Int(gridX, gridY);
                 }
 
-                // LOGIC B: Handle Character Spawning
                 if (type == TileType.PlayerStart || type == TileType.EnemyStart)
                 {
                     SetCharactersStartPos(tileClone, cellText);
@@ -120,7 +112,6 @@ public class GoogleSheetsGridReader : MonoBehaviour
             }
         }
 
-        // 3. Process the raw strings into ordered paths and assign them
         SortAndProcessPaths();
         AssignPatrolPathsToEnemies();
 
@@ -129,11 +120,10 @@ public class GoogleSheetsGridReader : MonoBehaviour
 
     private void SortAndProcessPaths()
     {
-        // Example input: "E1_1", "E1_2", "E2_1"
         foreach (var kvp in _rawPatrolPoints)
         {
             string fullId = kvp.Key;
-            string baseId = fullId.Split('_')[0]; // Extract "E1" from "E1_1"
+            string baseId = fullId.Split('_')[0]; 
 
             if (!_finalPatrolPaths.ContainsKey(baseId))
             {
@@ -141,7 +131,6 @@ public class GoogleSheetsGridReader : MonoBehaviour
             }
         }
 
-        // Sort the points for each ID numerically by the suffix after '_'
         foreach (string baseId in _finalPatrolPaths.Keys.ToList())
         {
             _finalPatrolPaths[baseId] = _rawPatrolPoints.Where(x => x.Key.StartsWith(baseId + "_"))
@@ -164,7 +153,6 @@ public class GoogleSheetsGridReader : MonoBehaviour
                 BaseEnemy enemy = (BaseEnemy)character;
                 if (!string.IsNullOrEmpty(enemy.EnemyID) && _finalPatrolPaths.ContainsKey(enemy.EnemyID))
                 {
-                    // We pass the whole list to the enemy
                     enemy.SetPatrolPath(_finalPatrolPaths[enemy.EnemyID]);
                 }
             }

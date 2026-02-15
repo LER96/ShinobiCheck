@@ -86,7 +86,6 @@ public class TileMap : MonoBehaviour
 
     private void MouseOverMap()
     {
-        //Shoot ray from from camera to mouse location on screen
         Ray ray = _cam.ScreenPointToRay(Mouse.current.position.ReadValue());
         RaycastHit hit;
 
@@ -111,7 +110,6 @@ public class TileMap : MonoBehaviour
 
             _ismoving = PlayerManager.Instance.PlayerCharacter.IsMoving;
 
-            //On Cliked Mouse
             if (Mouse.current.leftButton.wasPressedThisFrame && !_ismoving)
             {
                 if (_tile.Walkable == false || _tile.TileType == TileType.Occupied || _tile.TileType == TileType.Block) return;
@@ -145,13 +143,12 @@ public class TileMap : MonoBehaviour
                 GridTile tile = _matrix[y, x];
                 float distance = Vector2Int.Distance(playerPos, tile.TilePositionInt);
 
-                //// Use the 'radius' passed from the Player (which includes skill boosts!)
-                //if (distance <= radius)
-                //{
-                //    tile.SetRevealed(true);
-                //}
-                //else
-                //    tile.SetRevealed(false);
+                if (distance <= radius)
+                {
+                    tile.SetRevealed(true);
+                }
+                else
+                    tile.SetRevealed(false);
             }
         }
 

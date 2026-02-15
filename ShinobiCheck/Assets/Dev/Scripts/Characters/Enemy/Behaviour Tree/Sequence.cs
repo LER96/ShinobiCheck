@@ -8,8 +8,6 @@ public class Sequence : BehaviourNode
     public Sequence(): base() { }
     public Sequence(List<BehaviourNode> children): base(children) { }
 
-
-
     public override BehaviourState Evalute()
     {
         bool anyChildrenRunnning = false;

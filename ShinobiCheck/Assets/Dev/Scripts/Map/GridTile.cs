@@ -45,36 +45,32 @@ public class GridTile : MonoBehaviour
 
         _isRevealed = state;
 
-        // Toggle the MeshRenderer
-        if (_tileMat != null)
-        {
-            _tileMat.enabled = state;
-        }
+        //if (_tileMat != null)
+        //{
+        //    _tileMat.enabled = state;
+        //}
 
-        // Toggle child decorations (trees, rocks, etc.)
-        if (_visualContent != null)
-        {
-            _visualContent.SetActive(state);
-        }
+        //if (_visualContent != null)
+        //{
+        //    _visualContent.SetActive(state);
+        //}
 
-        // Hide or Show characters standing on this tile
-        if (_characterOn != null)
-        {
-            _characterOn.Body.SetActive(state);
-            //_characterOn.gameObject.SetActive(state);
-        }
+        //if (_characterOn != null)
+        //{
+        //    _characterOn.Body.SetActive(state);
+        //    //_characterOn.gameObject.SetActive(state);
+        //}
 
-        // Play More Mountains Feedback if assigned (e.g., a scale up or fade)
-        if (state && _revealFeedback != null)
-        {
-            _revealFeedback.PlayFeedbacks();
-        }
+        //if (state && _revealFeedback != null)
+        //{
+        //    _revealFeedback.PlayFeedbacks();
+        //}
     }
 
     public void SetTile(TileType type, Position position)
     {
         _isRevealed = false;
-        _visualContent.SetActive(false);
+        //_visualContent.SetActive(false);
         _position = position;
         _pos = new Vector2Int(position.X, position.Y);
         SetMat(type);

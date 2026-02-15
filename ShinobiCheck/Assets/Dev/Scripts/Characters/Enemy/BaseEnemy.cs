@@ -118,12 +118,11 @@ public class BaseEnemy : Character
     {
         Debug.Log($"{gameObject.name} attacks the player!");
         ApplyDamage(PlayerManager.Instance.PlayerCharacter);
-        // Play animation, deal damage to PlayerManager.Instance.PlayerCharacter
     }
 
     public override void ApplyDamage(Character character)
     {
-        base.ApplyDamage(character);
+        character.TakeDamage(this._damage);
         GameManager.PlayerTurn?.Invoke();
     }
 

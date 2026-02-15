@@ -34,7 +34,13 @@ public abstract class BehaviourNode
 
     public void SetData(string key, object value)
     {
-        _dataContext[key] = value;
+        BehaviourNode node = this;
+        while (node.parent != null)
+        {
+            node = node.parent;
+        }
+
+        node._dataContext[key] = value;
     }
 
     public object GetData(string key)

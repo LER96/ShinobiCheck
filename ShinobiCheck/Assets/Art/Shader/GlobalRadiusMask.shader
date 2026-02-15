@@ -36,7 +36,6 @@ Shader "Custom/GlobalRadiusMask"
             sampler2D _MainTex;
             float4 _BaseColor;
 
-            // These are set globally by your C# script
             float3 _GlobalMaskCenter;
             float _GlobalMaskRadius;
             float _GlobalMaskSoftness;
@@ -52,22 +51,16 @@ Shader "Custom/GlobalRadiusMask"
 
             half4 frag (Varyings input) : SV_Target
             {
-                // 1. Sample the texture color
                 half4 col = tex2D(_MainTex, input.uv) * _BaseColor;
 
-                // 2. Calculate distance from this pixel to the mask center
                 float dist = distance(input.positionWS, _GlobalMaskCenter);
 
-                // 3. Create the mask alpha using smoothstep
-                // This returns 1 inside the radius and 0 outside
                 float edge1 = _GlobalMaskRadius;
                 float edge0 = _GlobalMaskRadius - _GlobalMaskSoftness;
                 float mask = 1.0 - smoothstep(edge0, edge1, dist);
 
-                // 4. Apply mask to the alpha channel
                 col.a *= mask;
 
-                // Optional: Use 'clip' to discard pixels entirely (better for performance on Opaque)
                 // clip(mask - 0.001);
 
                 return col;
