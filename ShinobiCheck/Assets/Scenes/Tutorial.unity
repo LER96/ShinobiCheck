@@ -20084,8 +20084,20 @@ PrefabInstance:
       value: 10
       objectReference: {fileID: 0}
     - target: {fileID: 1523570007777294306, guid: fd9aa61afc31c0c43b4504269cba369a, type: 3}
+      propertyPath: _wobbleSize
+      value: 0.82
+      objectReference: {fileID: 0}
+    - target: {fileID: 1523570007777294306, guid: fd9aa61afc31c0c43b4504269cba369a, type: 3}
+      propertyPath: _wobbleSpeed
+      value: 1.69
+      objectReference: {fileID: 0}
+    - target: {fileID: 1523570007777294306, guid: fd9aa61afc31c0c43b4504269cba369a, type: 3}
       propertyPath: _radiusOffset
       value: 0.6
+      objectReference: {fileID: 0}
+    - target: {fileID: 1523570007777294306, guid: fd9aa61afc31c0c43b4504269cba369a, type: 3}
+      propertyPath: _wobbleStrength
+      value: 0.58
       objectReference: {fileID: 0}
     - target: {fileID: 1540028022850634715, guid: fd9aa61afc31c0c43b4504269cba369a, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x

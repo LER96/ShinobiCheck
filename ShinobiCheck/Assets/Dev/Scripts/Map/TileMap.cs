@@ -93,7 +93,7 @@ public class TileMap : MonoBehaviour
         {
             _tile = hit.collider.GetComponent<GridTile>();
 
-            if (_tile == null) return;
+            if (!_tile) return;
 
             if (_tile.TileType == TileType.Inactive || _tile.TileType == TileType.Block || _tile.TileType== TileType.Path) return;
 
@@ -114,7 +114,7 @@ public class TileMap : MonoBehaviour
             {
                 if (_tile.Walkable == false || _tile.TileType == TileType.Occupied || _tile.TileType == TileType.Block) return;
                 _tile.SetMat(TileType.Selected);
-                if (_selected != null && _selected != _previous)
+                if (_selected && _selected != _previous)
                 {
                     _selected.SetMat(TileType.Active);
                 }
@@ -245,7 +245,7 @@ public class TileMap : MonoBehaviour
             else
                 return;
 
-            if (enemy == null) return;
+            if (!enemy ) return;
 
             if (enemy.CharacterTile.IsRevealed)
             {

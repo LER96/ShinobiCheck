@@ -11,7 +11,7 @@ public class BaseEnemy : Character
     protected Vector2Int _targetPos;
     protected GridTile _target, _end;
     protected PathFinding _pathFinding;
-    protected List<GridTile> _path = new List<GridTile>();
+    [SerializeField] protected List<GridTile> _path = new List<GridTile>();
     protected GridTile _nextStep;
 
     [Header("Enemy Data")]
@@ -40,6 +40,7 @@ public class BaseEnemy : Character
     public string EnemyID { get => _id; set => _id = value; }
     public Vector2Int TargetPosition { get => _targetPos; set => _targetPos = value; }
     public List<GridTile> Path => _path;
+    public GridTile NextTile => _nextStep;
 
     protected override void Start()
     {
@@ -92,13 +93,15 @@ public class BaseEnemy : Character
         GridTile target = GameManager.Instance.Map.GetTile(targetPos);
         _path = _pathFinding.FindPath(_moveableSteps, _currentTile, target);
 
-        if (_path != null && _path.Count>1)
+        if (_path != null && _path.Count > 1)
         {
             if (_path.Count == 0) GameManager.PlayerTurn?.Invoke();
             _path.RemoveAt(0);
             _nextStep = _path[0];
             RotateTowards();
-            StartCoroutine(Delay(_nextStep));
+
+            if (_nextStep.CharacterTile == null)
+                StartCoroutine(Delay(_nextStep));
         }
         else
         {

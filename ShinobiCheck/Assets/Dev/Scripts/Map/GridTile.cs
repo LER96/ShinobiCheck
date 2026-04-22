@@ -15,8 +15,8 @@ public class GridTile : MonoBehaviour
 
     [Header("Radar & Visibility")]
     [SerializeField] private bool _isRevealed = false;
-    [SerializeField] private GameObject _visualContent; // Child objects like props/decorations
-    [SerializeField] private MMF_Player _revealFeedback; // Optional: MMF for fade-in effect
+    [SerializeField] private GameObject _visualContent;
+    [SerializeField] private MMF_Player _revealFeedback;
 
     private int hCost, gCost;
     [SerializeField] private bool _walkable;
@@ -43,7 +43,7 @@ public class GridTile : MonoBehaviour
         // Optimization: Only trigger if state actually changes
         //if(_isRevealed==state) return;
 
-        _isRevealed = state;
+        _isRevealed = state; 
 
         //if (_tileMat != null)
         //{

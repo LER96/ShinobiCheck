@@ -97,7 +97,7 @@ public class Player : Character
             if(skill.effect is MobilityEffectSO)
             {
                 MobilityEffectSO mobility= (MobilityEffectSO)skill.effect;
-                if (mobility != null)
+                if (mobility)
                     mobility.Apply(this);
             }
         }
@@ -151,18 +151,18 @@ public class Player : Character
 
     public void Attack()
     {
-        if (_currentTile == null) return;
+        if (!_currentTile) return;
 
         if (_currentTile.CharacterTile is BaseEnemy)
             _enemy = _currentTile.CharacterTile;
 
-        if (_enemy == null) return;
+        if (!_enemy) return;
         ApplyDamage(_enemy);
     }
 
     public override void ApplyDamage(Character character)
     {
-        if (character == null) return;
+        if (!character) return;
         character.TakeDamage(_damage);
     }
 
