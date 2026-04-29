@@ -1,29 +1,17 @@
-using UnityEngine;
 using static EnumHandler;
 
 public class TaskMoveToTarget : BehaviourNode
 {
     private BaseEnemy _enemy;
 
-    public TaskMoveToTarget(BaseEnemy enemy) : base()
-    {
-        _enemy = enemy;
-    }
+    public TaskMoveToTarget(BaseEnemy enemy) : base() => _enemy = enemy;
 
     public override BehaviourState Evalute()
     {
-        object data = GetData("targetPos");
-        if (data == null) return BehaviourState.Failure;
-
-        Vector2Int lastKnown = (Vector2Int)data;
-
-        if (_enemy.CharacterPosition == lastKnown)
-        {
-            ClearData("targetPos");
+        if (_enemy.CharacterPosition == _enemy.TargetPosition)
             return BehaviourState.Failure;
-        }
 
-        _enemy.MoveTowards(lastKnown);
+        _enemy.MoveTowards(_enemy.TargetPosition);
         return BehaviourState.Success;
     }
 }

@@ -1,31 +1,24 @@
-using UnityEngine;
 using static EnumHandler;
 
 public class TaskPatrol : BehaviourNode
 {
     private BaseEnemy _enemy;
 
-    public TaskPatrol(BaseEnemy enemy) : base()
-    {
-        _enemy = enemy;
-    }
+    public TaskPatrol(BaseEnemy enemy) : base() => _enemy = enemy;
 
     public override BehaviourState Evalute()
     {
-        GridTile targetTile = _enemy.GetNextPatrolPoint();
+        GridTile target = _enemy.GetNextPatrolPoint();
+        if (!target) return BehaviourState.Failure;
 
-        if (targetTile == null) return BehaviourState.Failure;
-
-        if (_enemy.CharacterPosition == targetTile.TilePositionInt)
+        if (_enemy.CharacterPosition == target.TilePositionInt)
         {
             _enemy.AdvancePatrol();
-            targetTile = _enemy.GetNextPatrolPoint();
+            target = _enemy.GetNextPatrolPoint();
+            if (!target) return BehaviourState.Failure;
         }
 
-        
-        _enemy.MoveTowards(targetTile.TilePositionInt);
-
-        _state = BehaviourState.Success;
-        return _state;
+        _enemy.MoveTowards(target.TilePositionInt);
+        return BehaviourState.Success;
     }
 }

@@ -40,31 +40,7 @@ public class GridTile : MonoBehaviour
 
     public void SetRevealed(bool state)
     {
-        // Optimization: Only trigger if state actually changes
-        //if(_isRevealed==state) return;
-
         _isRevealed = state; 
-
-        //if (_tileMat != null)
-        //{
-        //    _tileMat.enabled = state;
-        //}
-
-        //if (_visualContent != null)
-        //{
-        //    _visualContent.SetActive(state);
-        //}
-
-        //if (_characterOn != null)
-        //{
-        //    _characterOn.Body.SetActive(state);
-        //    //_characterOn.gameObject.SetActive(state);
-        //}
-
-        //if (state && _revealFeedback != null)
-        //{
-        //    _revealFeedback.PlayFeedbacks();
-        //}
     }
 
     public void SetTile(TileType type, Position position)

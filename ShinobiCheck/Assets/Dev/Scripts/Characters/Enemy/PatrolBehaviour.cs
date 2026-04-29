@@ -1,4 +1,5 @@
 using UnityEngine;
+using static EnumHandler;
 
 public class PatrolBehaviour: BehaviourNode
 {
@@ -9,4 +10,8 @@ public class PatrolBehaviour: BehaviourNode
         tileMap = GameManager.Instance.Map;
     }
 
+    public override BehaviourState Evalute()
+    {
+        throw new System.NotImplementedException();
+    }
 }

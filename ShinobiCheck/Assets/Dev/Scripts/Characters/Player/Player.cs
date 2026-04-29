@@ -1,5 +1,4 @@
 using DG.Tweening;
-using NUnit.Framework;
 using System.Collections;
 using System.Collections.Generic;
 using Unity.Mathematics;
@@ -193,7 +192,7 @@ public class Player : Character
     protected override void SetCharacterPos(GridTile tile)
     {
         base.SetCharacterPos(tile);
-        //GameManager.Instance.Map.UpdateVisibility(_currentTile.TilePositionInt, _data.RadarRadius);
+        GameManager.Instance.Map.UpdateVisibility(_currentTile.TilePositionInt, _data.RadarRadius);
     }
 
     public void UpdateVisible()

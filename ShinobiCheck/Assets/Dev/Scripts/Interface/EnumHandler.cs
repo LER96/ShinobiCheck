@@ -16,6 +16,8 @@ public class EnumHandler
         PlayerStart,
         EnemyStart
     }
+    
+    public enum EnemyState { Patrol, Suspicion, Combat }
 
     public enum SkillType { Radar, Sight, Energy, Mobility, Stealth, Control }
 

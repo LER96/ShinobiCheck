@@ -4,20 +4,15 @@ using static EnumHandler;
 public class TaskMoveToLastKnown : BehaviourNode
 {
     private BaseEnemy _enemy;
-    public TaskMoveToLastKnown(BaseEnemy enemy) => _enemy = enemy;
+
+    public TaskMoveToLastKnown(BaseEnemy enemy) : base() => _enemy = enemy;
 
     public override BehaviourState Evalute()
     {
-        object data = parent.GetData("targetPos");
-        if (data == null) return BehaviourState.Failure;
-
-        Vector2Int lastKnown = (Vector2Int)data;
+        Vector2Int lastKnown = _enemy.LastKnownPlayerPos;
 
         if (_enemy.CharacterPosition == lastKnown)
-        {
-            parent.ClearData("targetPos");
-            return BehaviourState.Failure;
-        }
+            return BehaviourState.Failure; // reached it — fall through to wait
 
         _enemy.MoveTowards(lastKnown);
         return BehaviourState.Success;

@@ -10,7 +10,7 @@ public class CheckPlayerInVision : BehaviourNode
     public override BehaviourState Evalute()
     {
         Player player = PlayerManager.Instance.PlayerCharacter;
-        if (player == null) return BehaviourState.Failure;
+        if (!player) return BehaviourState.Failure;
 
         Vector3 toPlayer = player.transform.position - _enemy.transform.position;
         float distance = toPlayer.magnitude;
@@ -48,6 +48,8 @@ public class CheckPlayerInVision : BehaviourNode
                 return true;
             }
         }
+        return false;
+        
         return false;
     }
 

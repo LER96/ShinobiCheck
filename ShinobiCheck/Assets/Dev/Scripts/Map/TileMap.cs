@@ -41,7 +41,6 @@ public class TileMap : MonoBehaviour
     { 
         _matrix = matrix;
         _gridSize= new Vector2Int(_matrix.GetLength(0), _matrix.GetLength(1));
-
     }
 
     #region Tile Accessors
@@ -101,7 +100,7 @@ public class TileMap : MonoBehaviour
             {
                 if (_selected != _tile && _tile.Walkable)
                     _tile.SetMat(TileType.Hover);
-                if (_previous != null && _selected != _previous && _previous.TileType != TileType.Occupied)
+                if (_previous && _selected != _previous && _previous.TileType != TileType.Occupied)
                 {
                     _previous.SetMat(TileType.Active);
                 }
@@ -161,7 +160,7 @@ public class TileMap : MonoBehaviour
             for (int j = 0; j < _matrix.GetLength(1); j++)
             {
                 GridTile tile = _matrix[i, j];
-                if (tile == null) continue;
+                if (!tile) continue;
 
                 if (tile.TileType == TileType.Block)
                 {
@@ -180,14 +179,13 @@ public class TileMap : MonoBehaviour
         foreach (var character in GameManager.Instance.Characters)
         {
             GridTile tile = GetTile(character.CharacterPosition);
-            if (tile != null)
+            if (tile)
             {
                 character.CharacterTile = tile;
             }
         }
 
         UpdateCharactersVisual();
-
     }
 
     private void UpdateCharactersVisual()
@@ -235,26 +233,18 @@ public class TileMap : MonoBehaviour
 
     public void UpdateEnemyVisuals()
     {
-        BaseEnemy enemy=null;
         foreach (var character in GameManager.Instance.Characters)
         {
-            if (character is BaseEnemy)
-            {
-                enemy = (BaseEnemy)character;
-            }
-            else
-                return;
+            if (character is not BaseEnemy enemy) continue;
 
-            if (!enemy ) return;
+            if (!enemy || !enemy.CharacterTile) continue;
 
             if (enemy.CharacterTile.IsRevealed)
-            {
+            { 
                 foreach (SkillNodeSO skillNode in PlayerManager.Instance.PlayerCharacter.PlayerData.SkillsCollected)
                 {
                     if (skillNode.effect is VisionEffectSO visionSkill)
-                    {
                         visionSkill.ApplyVisionLogic(enemy);
-                    }
                 }
             }
         }

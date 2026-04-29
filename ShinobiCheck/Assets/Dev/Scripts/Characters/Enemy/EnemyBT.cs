@@ -1,61 +1,85 @@
 using System.Collections.Generic;
 using UnityEngine;
+using static EnumHandler;
 
 public class EnemyBT : BehaviourTree
 {
     private BaseEnemy _enemy;
+    private BehaviourNode _patrolTree;
+    private BehaviourNode _suspicionTree;
+    private BehaviourNode _combatTree;
+
+    private EnemyState _currentState = EnemyState.Patrol;
+    public EnemyState CurrentState => _currentState;
 
     protected override void Start()
     {
         _enemy = GetComponent<BaseEnemy>();
-        _root = SetupTree();
+        _patrolTree    = BuildPatrolTree();
+        _suspicionTree = BuildSuspicionTree();
+        _combatTree    = BuildCombatTree();
+        _root = _patrolTree;
     }
 
-    public void ExecuteTurn() => _root.Evalute();
+    public void ExecuteTurn() => _root?.Evalute();
 
-    protected override BehaviourNode SetupTree()
+    public void SetState(EnemyState state)
     {
-        Sequence directAttack = new Sequence(new List<BehaviourNode> {
-        new CheckPlayerInAttackRange(_enemy),
-        new TaskAttackPlayer(_enemy)
-    });
+        if (_currentState == state) return;
+        _currentState = state;
 
-        Selector movementSelector = new Selector(new List<BehaviourNode> {
-        
-        new Sequence(new List<BehaviourNode> {
-            new CheckNextStepOccupied(_enemy),
-            new TaskAttackPlayer(_enemy)
-        }),
+        _root = state switch
+        {
+            EnemyState.Patrol    => _patrolTree,
+            EnemyState.Suspicion => _suspicionTree,
+            EnemyState.Combat    => _combatTree,
+            _                    => _patrolTree
+        };
 
-        new Selector(new List<BehaviourNode> {
-            new Sequence(new List<BehaviourNode> { new CheckPlayerInVision(_enemy), new TaskMoveToTarget(_enemy) }),
-            new Sequence(new List<BehaviourNode> { new TaskPatrol(_enemy) })
-        })
-    });
+        Debug.Log($"[BT] {_enemy.gameObject.name} → {state}");
+    }
+    
+    protected override BehaviourNode SetupTree() => BuildPatrolTree();
 
-        return new Selector(new List<BehaviourNode> { directAttack, movementSelector });
+    private BehaviourNode BuildPatrolTree()
+    {
+        return new Selector(new List<BehaviourNode>
+        {
+            new Sequence(new List<BehaviourNode>
+            {
+                new TaskPatrol(_enemy)
+            })
+        });
     }
 
-    //protected override BehaviourNode SetupTree()
-    //{
-    //    Sequence attackSeq = new Sequence(new List<BehaviourNode> {
-    //        new CheckPlayerInAttackRange(_enemy),
-    //        new TaskAttackPlayer(_enemy)         
-    //    });
+    private BehaviourNode BuildSuspicionTree()
+    {
+        return new Selector(new List<BehaviourNode>
+        {
+            new Sequence(new List<BehaviourNode>
+            {
+                new TaskMoveToLastKnown(_enemy),
+            }),
+            new Sequence(new List<BehaviourNode>
+            {
+                new TaskWaitAtLastKnown(_enemy),
+            })
+        });
+    }
 
-    //    Sequence chaseSeq = new Sequence(new List<BehaviourNode> {
-    //        new CheckPlayerInVision(_enemy),
-    //        new TaskMoveToTarget(_enemy)
-    //    });
-
-    //    Sequence patrolSeq = new Sequence(new List<BehaviourNode> {
-    //    new TaskPatrol(_enemy)
-    //});
-
-    //    return new Selector(new List<BehaviourNode> {
-    //    attackSeq,
-    //    chaseSeq,
-    //    patrolSeq
-    //});
-    //}
+    private BehaviourNode BuildCombatTree()
+    {
+        return new Selector(new List<BehaviourNode>
+        {
+            new Sequence(new List<BehaviourNode>
+            {
+                new CheckPlayerInAttackRange(_enemy),
+                new TaskAttackPlayer(_enemy)
+            }),
+            new Sequence(new List<BehaviourNode>
+            {
+                new TaskMoveToTarget(_enemy)
+            })
+        });
+    }
 }

@@ -5,10 +5,12 @@ using static EnumHandler;
 [CreateAssetMenu(fileName = "EnemyVisionEffect", menuName = "ScriptableObject/Effects/Vision/RevealCone")]
 public class EnemyVisionRevealEffect : VisionEffectSO
 {
+    List<GridTile> _visibleTiles = new List<GridTile>();
     public override void Apply(Player player) {  }
 
     public override void ApplyVisionLogic(BaseEnemy enemy)
     {
+        _visibleTiles.Clear();
         TileMap map = GameManager.Instance.Map;
 
         int range = enemy.VisionRange;
@@ -19,22 +21,33 @@ public class EnemyVisionRevealEffect : VisionEffectSO
         {
             for (int y = -range; y <= range; y++)
             {
+                if(y==0 && x==0) continue;
                 Vector2Int offset = new Vector2Int(x, y);
-                float dist = offset.magnitude;  
+                GridTile tile = map.GetTile(enemy.CharacterPosition + offset);
+                if(!tile) continue;
+                float dist = Vector3.Distance(enemy.transform.position, tile.transform.position);  
 
                 if (dist > 0 && dist <= range)
                 {
-                    float angle = Vector2.Angle(forward, (Vector2)offset);
+                    Vector3 dir= (tile.transform.position- enemy.transform.position).normalized;
+                    float angle = Vector3.Angle(enemy.transform.forward, dir);
                     if (angle <= halfAngle)
                     {
-                        GridTile tile = map.GetTile(enemy.CharacterPosition + offset);
-                        if (tile != null  && tile.TileType!= TileType.Block && tile.TileType!=TileType.Occupied)
+                        //GridTile tile = map.GetTile(enemy.CharacterPosition + offset);
+                        if (tile.TileType!= TileType.Block && tile.TileType!=TileType.Occupied)
                         {
+                            _visibleTiles.Add(tile);
                             tile.SetMat(TileType.Path);
+                        }
+                        else if(tile.TileType==TileType.Occupied)
+                        {
+                            _visibleTiles.Add(tile);
                         }
                     }
                 }
             }
         }
+        
+        enemy.VisibleTiles = _visibleTiles;
     }
 }

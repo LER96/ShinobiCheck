@@ -50,14 +50,11 @@ public class PathFinding
                 Position neighborPos = currentNode.Tile.TilePosition + dir;
                 GridTile neighbor = GameManager.Instance.Map.GetTile(neighborPos);
 
-                if (neighbor == null)
-                    continue;
+                if (!neighbor) continue;
 
-                if (neighbor.TileType== TileType.Block)
-                    continue;
+                if (neighbor.TileType== TileType.Block) continue;
 
-                if (closedList.Contains(neighbor))
-                    continue;
+                if (closedList.Contains(neighbor)) continue;
 
                 int newCost = currentNode.costFromStart + 1;
 

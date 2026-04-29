@@ -103,7 +103,7 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
         tile.CharacterTile = this;
         _currentTile = tile;
         _currentTile.SetMat(TileType.Occupied);
-        if(_currentTile != null)
+        if(_currentTile)
         {
             transform.position= _currentTile.transform.position;
         }
