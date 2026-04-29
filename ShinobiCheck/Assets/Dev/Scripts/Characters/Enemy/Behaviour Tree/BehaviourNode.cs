@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using static EnumHandler;
+using static Constants;
 
 public abstract class BehaviourNode
 {

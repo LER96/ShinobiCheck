@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 using System.Collections;
 using System.Collections.Generic;
 using Newtonsoft.Json.Linq;
-using static EnumHandler;
+using static Constants;
 
 public class TileMap : MonoBehaviour
 {
@@ -72,6 +72,23 @@ public class TileMap : MonoBehaviour
         }
         return neighbors;
     }
+    
+    public int GetDistance(GridTile a, GridTile b)
+    {
+        // Access the integer positions from your tiles
+        Vector2Int posA = new Vector2Int(a.TilePosition.X, a.TilePosition.Y);
+        Vector2Int posB = new Vector2Int(b.TilePosition.X, b.TilePosition.Y);
+
+        // Using Chebyshev for 8-directional movement
+        return Mathf.Max(Mathf.Abs(posA.x - posB.x), Mathf.Abs(posA.y - posB.y));
+    }
+    
+    public int GetDistance(Vector2Int a, Vector2Int b)
+    {
+        // Using Chebyshev for 8-directional movement
+        return Mathf.Max(Mathf.Abs(a.x - b.x), Mathf.Abs(a.y - b.y));
+    }
+    
     #endregion
 
     #region Gameplay Interaction
@@ -193,41 +210,7 @@ public class TileMap : MonoBehaviour
         PlayerManager.Instance.PlayerCharacter.UpdateVisible();
         UpdateEnemyVisuals();
     }
-
-    #region Just for safe keeping
-    //private void GetMoveableTiles()
-    //{
-    //    List<GridTile> nextTiles = new List<GridTile>();
-    //    var handler = PlayerManager.Instance.PlayerCharacter;
-    //    Position playerPos = handler.PlayerPos;
-
-    //    foreach (Vector2Int offset in handler.MoveableSteps)
-    //    {
-    //        GridTile tile = GetTile(new Vector2Int(playerPos.X + offset.x, playerPos.Y + offset.y));
-    //        if (tile == null) continue;
-
-    //        if (tile.TileType == TileType.Occupied || !tile.Walkable)
-    //        {
-    //            // Logic for jumping over or interacting with enemies
-    //            if (tile.CharacterTile is BaseEnemy)
-    //            {
-    //                Position dir = tile.TilePosition - playerPos;
-    //                GridTile jumpTile = GetTile(tile.TilePosition + dir);
-    //                if (jumpTile != null)
-    //                {
-    //                    if (jumpTile.TileType == TileType.Block) continue;
-    //                    jumpTile.CharacterTile = tile.CharacterTile;
-    //                    nextTiles.Add(jumpTile);
-    //                }
-    //            }
-    //            continue;
-    //        }
-    //        nextTiles.Add(tile);
-    //    }
-    //    handler.MoveTiles = nextTiles;
-    //}
-    #endregion
-
+    
     private void EnablePress() { _canPress = true; SetBoard(); }
     private void DisablePress() { _canPress = false; SetBoard(); }
 

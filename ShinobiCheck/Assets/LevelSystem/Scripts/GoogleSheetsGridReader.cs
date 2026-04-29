@@ -4,7 +4,7 @@ using System.Collections;
 using System.Collections.Generic;
 using Newtonsoft.Json.Linq;
 using System.Linq;
-using static EnumHandler;
+using static Constants;
 
 public class GoogleSheetsGridReader : MonoBehaviour
 {

@@ -1,5 +1,5 @@
 using UnityEngine;
-using static EnumHandler;
+using static Constants;
 
 public class CheckNextStepOccupied : BehaviourNode
 {

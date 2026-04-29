@@ -2,7 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using static EnumHandler;
+using static Constants;
 
 public class BaseEnemy : Character
 {

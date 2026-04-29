@@ -1,5 +1,5 @@
 using UnityEngine;
-using static EnumHandler;
+using static Constants;
 
 public class CheckPlayerInAttackRange : BehaviourNode
 {
@@ -11,9 +11,11 @@ public class CheckPlayerInAttackRange : BehaviourNode
     {
         Player player = _enemy.Target;
         if (!player) return BehaviourState.Failure;
+        
+        TileMap map = GameManager.Instance.Map;
+        if(!map) return BehaviourState.Failure;
 
-        int dist = Mathf.Abs(_enemy.CharacterPosition.x - player.CharacterPosition.x)
-                   + Mathf.Abs(_enemy.CharacterPosition.y - player.CharacterPosition.y);
+        int dist = map.GetDistance(_enemy.CharacterPosition, player.CharacterPosition);
 
         return dist <= _enemy.AttackRange ? BehaviourState.Success : BehaviourState.Failure;
     }

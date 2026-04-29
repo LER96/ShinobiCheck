@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using Unity;
 using UnityEngine;
-using static EnumHandler;
+using static Constants;
 
 public class PlayerManager : MonoBehaviour
 {

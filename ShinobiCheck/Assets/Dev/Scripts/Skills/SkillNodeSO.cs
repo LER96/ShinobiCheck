@@ -1,5 +1,5 @@
 using UnityEngine;
-using static EnumHandler;
+using static Constants;
 
 [CreateAssetMenu(fileName = "NewSkill", menuName = "ScriptableObject/SkillNode")]
 public class SkillNodeSO : ScriptableObject

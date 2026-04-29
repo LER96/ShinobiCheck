@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
-using static EnumHandler;
+using static Constants;
 
 [CreateAssetMenu (fileName ="Base Movement",menuName ="ScriptableObject/Effects/Mobility/Base")]
 public class BaseMobilityEffect : MobilityEffectSO
@@ -27,7 +27,7 @@ public class BaseMobilityEffect : MobilityEffectSO
                     GridTile jumpTile = map.GetTile(jumpPos);
 
                     // If the jump-to tile is valid (not a wall/block)
-                    if (jumpTile != null && jumpTile.TileType != EnumHandler.TileType.Block)
+                    if (jumpTile != null && jumpTile.TileType != Constants.TileType.Block)
                     {
                         // Important: Store the enemy on the jump tile temporarily 
                         // so the Player knows who they are attacking when they land there

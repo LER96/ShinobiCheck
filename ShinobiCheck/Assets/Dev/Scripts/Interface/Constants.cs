@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class EnumHandler
+public class Constants
 {
     public enum BehaviourState { Running, Success, Failure };
     public enum TileType
@@ -34,4 +34,10 @@ public class EnumHandler
         public int Level;
         public SkillNodeSO skill;
     }
+    
+    
+    public const string PLAYER_GAIN_XP= "gain Xp";
+    
+    public const string GAME_PLAYER_TURN = "Player's Turn";
+    public const string GAME_ENEMY_TURN="Enemy's Turn";
 }

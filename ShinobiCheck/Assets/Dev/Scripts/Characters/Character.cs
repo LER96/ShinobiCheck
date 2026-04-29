@@ -3,7 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
-using static EnumHandler;
+using static Constants;
 //using static UnityEditor.PlayerSettings;
 
 public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable

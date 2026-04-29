@@ -1,7 +1,7 @@
 using MoreMountains.Feedbacks;
 using System.Collections.Generic;
 using UnityEngine;
-using static EnumHandler;
+using static Constants;
 
 [CreateAssetMenu(fileName ="Staff Jump" ,menuName = "ScriptableObject/Effects/Mobility/JumpStaff")]
 public class JumpStaffEffect : MobilityEffectSO
@@ -29,7 +29,7 @@ public class JumpStaffEffect : MobilityEffectSO
                     if (jumpTile == null) continue;
 
                     // If the jump-to tile is valid (not a wall/block)
-                    if (jumpTile.TileType != EnumHandler.TileType.Block)
+                    if (jumpTile.TileType != Constants.TileType.Block)
                     {
                         jumpTile.CharacterTile = targetTile.CharacterTile;
 

@@ -2,7 +2,7 @@ using NUnit.Framework;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
-using static EnumHandler;
+using static Constants;
 
 public class PathFinding 
 {

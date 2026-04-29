@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
-using static EnumHandler;
+using static Constants;
 
 [CreateAssetMenu(fileName = "EnemyVisionEffect", menuName = "ScriptableObject/Effects/Vision/RevealCone")]
 public class EnemyVisionRevealEffect : VisionEffectSO
@@ -12,6 +12,8 @@ public class EnemyVisionRevealEffect : VisionEffectSO
     {
         _visibleTiles.Clear();
         TileMap map = GameManager.Instance.Map;
+        
+        if(!map) return;
 
         int range = enemy.VisionRange;
         float halfAngle = enemy.ViewAngle / 2f;

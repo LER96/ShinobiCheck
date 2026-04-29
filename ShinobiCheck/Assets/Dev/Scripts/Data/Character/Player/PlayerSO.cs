@@ -1,7 +1,7 @@
 using NUnit.Framework;
 using System.Collections.Generic;
 using UnityEngine;
-using static EnumHandler;
+using static Constants;
 
 [CreateAssetMenu(fileName ="PlayerData", menuName ="ScriptableObject/Player/Data")]
 public class PlayerSO : CharacterSO

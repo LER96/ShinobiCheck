@@ -2,7 +2,7 @@ using MoreMountains.Feedbacks;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.Tilemaps;
-using static EnumHandler;
+using static Constants;
 
 public class GridTile : MonoBehaviour
 {

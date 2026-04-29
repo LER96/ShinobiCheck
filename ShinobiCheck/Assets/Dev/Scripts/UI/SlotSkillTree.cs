@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.UI;
-using static EnumHandler;
+using static Constants;
 
 public class SlotSkillTree : MonoBehaviour
 {
