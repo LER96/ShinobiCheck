@@ -12,12 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 17c743af79463064e9f72149bbb84589, type: 3}
   m_Name: 4 HP slots
   m_EditorClassIdentifier: Assembly-CSharp::SkillNodeSO
-  skillName: Academy ninja
+  skillName: Chunin
   tree: 3
   tier: 0
-  pointCost: 0
-  requiredLevel: 0
-  parent: {fileID: 0}
-  effect: {fileID: 11400000, guid: 62b99cb341faeb44c9d86ac74b868956, type: 2}
+  pointCost: 2
+  requiredLevel: 3
+  parent: {fileID: 11400000, guid: 6ddb27b30c835a743a63af4eb062d92b, type: 2}
+  effect: {fileID: 11400000, guid: 69890a650f4834149afb7a9c789d9165, type: 2}
   icon: {fileID: 0}
-  description: Set Player 3 Hp slots
+  description: Set Player 4 Hp slots
