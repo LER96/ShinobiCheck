@@ -19,7 +19,7 @@ public class Constants
     
     public enum EnemyState { Patrol, Suspicion, Combat }
 
-    public enum SkillType { Radar, Sight, Energy, Mobility, Stealth, Control }
+    public enum SkillType { Radar, Sight, Energy, HP , Mobility, Stealth, Control }
 
     [System.Serializable]
     public struct PlayerXpPerLevel
@@ -40,4 +40,6 @@ public class Constants
     
     public const string GAME_PLAYER_TURN = "Player's Turn";
     public const string GAME_ENEMY_TURN="Enemy's Turn";
+    
+    public const string CAMERA_SET_TARGET= "Camera Target";
 }

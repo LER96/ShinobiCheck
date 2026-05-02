@@ -70,18 +70,19 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
     protected virtual void SetUIRatio()
     {
         float energyRatio = _currentEnergy / _maxEnergy;
-        GameManager.Instance.UI.EnergyBar.UpdateSlider(energyRatio);
+        GameManager.Instance.UI.EnergyBar.UpdateSlider(_currentEnergy);
 
         float hpRatio = _currentHp / _maxHP;
-        GameManager.Instance.UI.HPBar.UpdateSlider(hpRatio);
+        GameManager.Instance.UI.HPBar.UpdateSlider(_currentHp);
     }
 
     protected virtual void SetData()
     {
-        if (_animationHandler != null) _animationHandler.Character = this;
+        if (_animationHandler) _animationHandler.Character = this;
 
         //Variables
         _maxHP = _characterData.HP;
+        GameManager.Instance.UI.HPBar.SetSlots((int)_maxHP);
         _currentHp= _maxHP;
 
         _maxEnergy = _characterData.Energy;

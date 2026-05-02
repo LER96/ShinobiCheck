@@ -17,7 +17,7 @@ MonoBehaviour:
   tier: 3
   pointCost: 1
   requiredLevel: 3
-  parent: {fileID: 0}
+  parent: {fileID: 11400000, guid: 3241af09cc7cbc64387888872dd26109, type: 2}
   effect: {fileID: 11400000, guid: b88ce5c5577c7554f8cc3434c35e41f2, type: 2}
   icon: {fileID: 0}
   description: 5 max slots

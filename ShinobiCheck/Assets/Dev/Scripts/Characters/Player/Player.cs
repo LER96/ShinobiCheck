@@ -34,13 +34,13 @@ public class Player : Character
         PlayerManager.Instance.PlayerCharacter = this;
         base.Start();
         _maskPositionUpdater = GetComponent<MaskPositionUpdater>();
-        //SetData();
+        EventBus.Trigger(CAMERA_SET_TARGET, this);
     }
 
     protected override void SetData()
     {
         _data = (PlayerSO)_characterData;
-        if (_data == null) return;
+        if (!_data) return;
         _xps = _data.XpPerLevels;
         _xpToNextLevel = _xps[CurrentLevel-1].xp;
         _radarRadius = _data.RadarRadius;
@@ -48,7 +48,7 @@ public class Player : Character
 
         foreach (SkillNodeSO skill in _data.SkillsCollected)
         {
-            if (skill.effect != null)
+            if (skill.effect)
             {
                 skill.effect.Apply(this);
             }
