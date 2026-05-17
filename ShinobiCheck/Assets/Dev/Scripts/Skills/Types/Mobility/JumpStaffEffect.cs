@@ -1,66 +1,49 @@
-using MoreMountains.Feedbacks;
 using System.Collections.Generic;
 using UnityEngine;
 using static Constants;
 
-[CreateAssetMenu(fileName ="Staff Jump" ,menuName = "ScriptableObject/Effects/Mobility/JumpStaff")]
+[CreateAssetMenu(fileName = "Staff Jump", menuName = "ScriptableObject/Effects/Mobility/JumpStaff")]
 public class JumpStaffEffect : MobilityEffectSO
 {
-    private List<Vector2Int> dirrections= new List<Vector2Int> {Vector2Int.down, Vector2Int.up, Vector2Int.right, Vector2Int.left};
+    private static readonly List<Vector2Int> CardinalDirs = new()
+        { Vector2Int.down, Vector2Int.up, Vector2Int.right, Vector2Int.left };
+
     public override void Apply(Player player)
     {
         moveableTiles.Clear();
-        TileMap map = GameManager.Instance.Map;
-        Vector2Int playerPos = player.CharacterPosition;
+        var map       = ServiceLocator.Get<IMapService>();
+        var playerPos = player.CharacterPosition;
 
-        // Iterate through the player's base move directions (Up, Down, Left, Right)
-        foreach (Vector2Int offset in player.MoveableSteps)
+        foreach (var offset in player.MoveableSteps)
         {
-            Vector2Int targetPos = playerPos + offset;
-            GridTile targetTile = map.GetTile(targetPos);
-            if (targetTile == null) continue;
+            var targetPos  = playerPos + offset;
+            var targetTile = map.GetTile(targetPos);
+            if (!targetTile) continue;
 
             if (targetTile.TileType == TileType.Occupied || !targetTile.Walkable)
             {
                 if (targetTile.CharacterTile is BaseEnemy)
                 {
-                    Vector2Int jumpPos = targetPos + offset;
-                    GridTile jumpTile = map.GetTile(jumpPos);
-                    if (jumpTile == null) continue;
-
-                    // If the jump-to tile is valid (not a wall/block)
-                    if (jumpTile.TileType != Constants.TileType.Block)
+                    var jumpTile = map.GetTile(targetPos + offset);
+                    if (jumpTile && jumpTile.TileType != TileType.Block)
                     {
                         jumpTile.CharacterTile = targetTile.CharacterTile;
-
-                        if (!moveableTiles.Contains(jumpTile))
-                            moveableTiles.Add(jumpTile);
+                        if (!moveableTiles.Contains(jumpTile)) moveableTiles.Add(jumpTile);
                     }
                 }
-                else if(targetTile.TileType== TileType.Block)
+                else if (targetTile.TileType == TileType.Block && CardinalDirs.Contains(offset))
                 {
-                    if (!dirrections.Contains(offset)) continue;
-
-                    Vector2Int jumpPos = targetPos + offset;
-                    GridTile jumpTile = map.GetTile(jumpPos);
-                    if (jumpTile == null) continue;
-
-                    if (jumpTile.Walkable && jumpTile.TileType != TileType.Block)
+                    var jumpTile = map.GetTile(targetPos + offset);
+                    if (jumpTile && jumpTile.Walkable && jumpTile.TileType != TileType.Block)
                     {
-                        if (!moveableTiles.Contains(jumpTile))
-                        {
-                            jumpTile.JumpingOver = true;
-                            moveableTiles.Add(jumpTile);
-                        }
+                        jumpTile.JumpingOver = true;
+                        if (!moveableTiles.Contains(jumpTile)) moveableTiles.Add(jumpTile);
                     }
                 }
                 continue;
             }
-            if (!moveableTiles.Contains(targetTile))
-                moveableTiles.Add(targetTile);
+            if (!moveableTiles.Contains(targetTile)) moveableTiles.Add(targetTile);
         }
-
         player.MoveTiles = moveableTiles;
-
     }
 }

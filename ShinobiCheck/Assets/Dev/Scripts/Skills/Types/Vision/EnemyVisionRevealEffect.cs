@@ -5,51 +5,36 @@ using static Constants;
 [CreateAssetMenu(fileName = "EnemyVisionEffect", menuName = "ScriptableObject/Effects/Vision/RevealCone")]
 public class EnemyVisionRevealEffect : VisionEffectSO
 {
-    List<GridTile> _visibleTiles = new List<GridTile>();
-    public override void Apply(Player player) {  }
+    public override void Apply(Player player) { }
 
     public override void ApplyVisionLogic(BaseEnemy enemy)
     {
-        _visibleTiles.Clear();
-        TileMap map = GameManager.Instance.Map;
-        
-        if(!map) return;
+        var map = ServiceLocator.Get<IMapService>();
+        if (map == null) return;
 
-        int range = enemy.VisionRange;
+        var visibleTiles = new List<GridTile>();
+        int   range     = enemy.VisionRange;
         float halfAngle = enemy.ViewAngle / 2f;
-        Vector2 forward = enemy.FacingDirection;
 
         for (int x = -range; x <= range; x++)
+        for (int y = -range; y <= range; y++)
         {
-            for (int y = -range; y <= range; y++)
-            {
-                if(y==0 && x==0) continue;
-                Vector2Int offset = new Vector2Int(x, y);
-                GridTile tile = map.GetTile(enemy.CharacterPosition + offset);
-                if(!tile) continue;
-                float dist = Vector3.Distance(enemy.transform.position, tile.transform.position);  
+            if (x == 0 && y == 0) continue;
+            var tile = map.GetTile(enemy.CharacterPosition + new Vector2Int(x, y));
+            if (!tile || tile.TileType == TileType.Block) continue;
 
-                if (dist > 0 && dist <= range)
-                {
-                    Vector3 dir= (tile.transform.position- enemy.transform.position).normalized;
-                    float angle = Vector3.Angle(enemy.transform.forward, dir);
-                    if (angle <= halfAngle)
-                    {
-                        //GridTile tile = map.GetTile(enemy.CharacterPosition + offset);
-                        if (tile.TileType!= TileType.Block && tile.TileType!=TileType.Occupied)
-                        {
-                            _visibleTiles.Add(tile);
-                            tile.SetMat(TileType.Path);
-                        }
-                        else if(tile.TileType==TileType.Occupied)
-                        {
-                            _visibleTiles.Add(tile);
-                        }
-                    }
-                }
-            }
+            float dist  = Vector3.Distance(enemy.transform.position, tile.transform.position);
+            if (dist <= 0 || dist > range) continue;
+
+            float angle = Vector3.Angle(enemy.transform.forward,
+                (tile.transform.position - enemy.transform.position).normalized);
+            if (angle > halfAngle) continue;
+
+            visibleTiles.Add(tile);
+            if (tile.TileType != TileType.Occupied)
+                tile.SetMat(TileType.Path);
         }
-        
-        enemy.VisibleTiles = _visibleTiles;
+
+        enemy.VisibleTiles = visibleTiles;
     }
 }

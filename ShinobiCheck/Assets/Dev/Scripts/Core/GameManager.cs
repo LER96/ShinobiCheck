@@ -1,53 +1,45 @@
-using Unity;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Unity.VisualScripting;
+using static Constants;
 
-public class GameManager : MonoBehaviour
+public class GameManager : MonoBehaviour, IGameStateService
 {
-    public static GameManager Instance;
     public GameState CurrentGameState { get; private set; }
 
-    //Events
-    public static Action OnPlayerLeveledUp;
-    public static Action OnSkillChanged;
-    public static Action PlayerTurn;
-    public static Action NPCTurn;
-
-    public static Action<Character> OnCharacterJoin;
-    public static Action<Character> OnCharacterDie;
-
-    public static event Action<GameState> OnGameStateChanged;
-
-
-    [SerializeField] private List<Character> _characters = new List<Character>();
-    [SerializeField] private TileMap _map;
+    [SerializeField] private List<Character> _characters = new();
     [SerializeField] private UIHandler _uiHandler;
 
-    public UIHandler UI{get=> _uiHandler; set=> _uiHandler = value; }
-    public TileMap Map { get=> _map; set=> _map = value; }
-    public List<Character> Characters=> _characters;
+    public UIHandler UI { get => _uiHandler; set => _uiHandler = value; }
+    public List<Character> Characters => _characters;
 
     private void Awake()
     {
-        Instance = this;
-        OnCharacterJoin += AddCharacter;
-        OnCharacterDie += RemoveCharacter;
-        SetState(GameState.Start);
+        ServiceLocator.Register<IGameStateService>(this);
         _characters.Clear();
+        EventBus.Register<Character>(CHARACTER_JOIN, AddCharacter);
+        EventBus.Register<Character>(CHARACTER_DIE, RemoveCharacter);
+        SetState(GameState.Start);
+    }
+
+    private void OnDestroy()
+    {
+        ServiceLocator.Unregister<IGameStateService>();
+        //EventBus.Unregister<Character>(CHARACTER_JOIN, AddCharacter);
+        //EventBus.Unregister<Character>(CHARACTER_DIE, RemoveCharacter);
     }
 
     public void SetState(GameState state)
     {
         CurrentGameState = state;
-        OnGameStateChanged?.Invoke(state);
+        EventBus.Trigger(GAME_STATE_CHANGED, state);
     }
-
 
     private void AddCharacter(Character character)
     {
-        if(_characters.Contains(character)) return;
-        _characters.Add(character);
+        if (!_characters.Contains(character))
+            _characters.Add(character);
     }
 
     private void RemoveCharacter(Character character)
@@ -56,5 +48,4 @@ public class GameManager : MonoBehaviour
         _characters.Remove(character);
         character.gameObject.SetActive(false);
     }
-
 }

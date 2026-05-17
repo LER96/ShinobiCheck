@@ -1,52 +1,50 @@
 using UnityEngine;
-using UnityEngine.Rendering;
 using UnityEngine.UI;
+using static Constants;
+using Unity.VisualScripting;
 
 public class SkillButton : MonoBehaviour
 {
-    [SerializeField] SkillNodeSO _skillData;
-    [SerializeField] Button _btn;
-    [SerializeField] Image _btnImage;
+    [SerializeField] private SkillNodeSO _skillData;
+    [SerializeField] private Button _btn;
+    [SerializeField] private Image  _btnImage;
 
-    private bool collected;
+    private bool _collected;
 
     public SkillNodeSO SkillData { get => _skillData; set => SetData(value); }
 
-    void Start()
+    private void Start()
     {
-        GameManager.OnPlayerLeveledUp += ActivateBtn;
+        EventBus.Register<EmptyEventArgs>(PLAYER_LEVELED_UP, _=>ActivateBtn());
         _btn.onClick.AddListener(OnClicked);
     }
 
-    void SetData(SkillNodeSO data)
+    private void OnDestroy()
+    {
+        EventBus.Unregister(PLAYER_LEVELED_UP, (System.Action)ActivateBtn);
+    }
+
+    private void SetData(SkillNodeSO data)
     {
         _skillData = data;
-        if (_skillData == null) return;
-        _btnImage.sprite = _skillData.icon;
+        if (_skillData) _btnImage.sprite = _skillData.icon;
     }
 
-    void OnClicked()
+    private void OnClicked()
     {
-        if (_skillData == null) return;
-        bool success = SkillManager.Instance.TryUnlock(_skillData);
-        if (success)
+        if (!_skillData) return;
+        if (ServiceLocator.Get<ISkillService>().TryUnlock(_skillData))
         {
-            collected = true;
+            _collected        = true;
             _btn.interactable = false;
-            _btnImage.sprite = _skillData.icon;
+            _btnImage.sprite  = _skillData.icon;
         }
     }
 
-    void ActivateBtn()
+    private void ActivateBtn()
     {
-        if (collected || _skillData==null) return;
-
-        if(_skillData.requiredLevel >= PlayerManager.Instance.PlayerCharacter.CurrentLevel)
-        {
-            _btn.interactable = true;
-            return;
-        }
-        _btn.interactable = false;
-
+        if (_collected || !_skillData) return;
+        int level = ServiceLocator.Get<IPlayerService>().PlayerCharacter.CurrentLevel;
+        _btn.interactable = _skillData.requiredLevel <= level;
     }
 }

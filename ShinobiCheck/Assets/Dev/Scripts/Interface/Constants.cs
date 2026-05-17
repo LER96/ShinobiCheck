@@ -2,44 +2,37 @@ using UnityEngine;
 
 public class Constants
 {
-    public enum BehaviourState { Running, Success, Failure };
+    public enum BehaviourState { Running, Success, Failure }
     public enum TileType
     {
-        Active,
-        Inactive,
-        Hover,
-        Selected,
-        Path,
-        Occupied,
-        Walkable,
-        Block,
-        PlayerStart,
-        EnemyStart
+        Active, Inactive, Hover, Selected,
+        Path, Occupied, Walkable, Block, PlayerStart, EnemyStart
     }
-    
     public enum EnemyState { Patrol, Suspicion, Combat }
-
-    public enum SkillType { Radar, Sight, Energy, HP , Mobility, Stealth, Control }
-
-    [System.Serializable]
-    public struct PlayerXpPerLevel
-    {
-        public int level;
-        public int xp;
-    }
+    public enum SkillType { Radar, Sight, Energy, HP, Mobility, Stealth, Control }
 
     [System.Serializable]
-    public struct SkillTreeBtnPerLevel
-    {
-        public int Level;
-        public SkillNodeSO skill;
-    }
-    
-    
-    public const string PLAYER_GAIN_XP= "gain Xp";
-    
+    public struct PlayerXpPerLevel { public int level; public int xp; }
+
+    [System.Serializable]
+    public struct SkillTreeBtnPerLevel { public int Level; public SkillNodeSO skill; }
+
+    // Camera
+    public const string CAMERA_SET_TARGET = "Camera Target";
+
+    // Turns
     public const string GAME_PLAYER_TURN = "Player's Turn";
-    public const string GAME_ENEMY_TURN="Enemy's Turn";
-    
-    public const string CAMERA_SET_TARGET= "Camera Target";
+    public const string GAME_ENEMY_TURN  = "Enemy's Turn";
+
+    // Characters
+    public const string CHARACTER_JOIN = "Character Join";
+    public const string CHARACTER_DIE  = "Character Die";
+
+    // Player
+    public const string PLAYER_GAIN_XP       = "Gain XP";
+    public const string PLAYER_LEVELED_UP    = "Player Leveled Up";
+    public const string PLAYER_SKILL_CHANGED = "Skill Changed";
+
+    // Game state
+    public const string GAME_STATE_CHANGED = "Game State Changed";
 }

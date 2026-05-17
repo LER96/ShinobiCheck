@@ -1,101 +1,68 @@
-using NUnit.Framework;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using static Constants;
 
-public class PathFinding 
+public class PathFinding
 {
-    List<Position> _movementDirections;
-    List<GridTile> _path;
-
-    public PathFinding()
-    {
-        _movementDirections = new List<Position>();
-        _path = new List<GridTile>();
-    }
+    private List<Position> _movementDirections = new();
 
     public List<GridTile> FindPath(List<Vector2Int> moveable, GridTile start, GridTile target)
     {
-        List<PathNode> openList = new();
-        HashSet<GridTile> closedList = new();
+        if (!start || !target ) return null;
 
-        PathNode startNode = new PathNode(start);
-        openList.Add(startNode);
+        var openList   = new List<PathNode>();
+        var closedList = new HashSet<GridTile>();
+        var map        = ServiceLocator.Get<IMapService>();
 
         _movementDirections.Clear();
-        _path.Clear();
+        foreach (var m in moveable)
+            _movementDirections.Add(new Position(m.x, m.y));
 
-        for (int i = 0; i < moveable.Count; i++)
-        {
-            Position pos = new Position(moveable[i].x, moveable[i].y);
-            _movementDirections.Add(pos);
-        }
+        openList.Add(new PathNode(start));
 
         while (openList.Count > 0)
         {
-            PathNode currentNode = openList.OrderBy(n => n.FinalCost).First();
+            var current = openList.OrderBy(n => n.FinalCost).First();
+            if (current.Tile == target) return BuildPath(current);
 
-            if (currentNode.Tile == target)
+            openList.Remove(current);
+            closedList.Add(current.Tile);
+
+            foreach (var dir in _movementDirections)
             {
-                _path= BuildPath(currentNode);
-                return _path;
-            }
+                var neighbor = map.GetTile(current.Tile.TilePosition + dir);
+                if (!neighbor || neighbor.TileType == TileType.Block ||
+                    closedList.Contains(neighbor)) continue;
 
-            openList.Remove(currentNode);
-            closedList.Add(currentNode.Tile);
+                int newCost  = current.costFromStart + 1;
+                var existing = openList.FirstOrDefault(n => n.Tile == neighbor);
 
-            foreach (Position dir in _movementDirections)
-            {
-                Position neighborPos = currentNode.Tile.TilePosition + dir;
-                GridTile neighbor = GameManager.Instance.Map.GetTile(neighborPos);
-
-                if (!neighbor) continue;
-
-                if (neighbor.TileType== TileType.Block) continue;
-
-                if (closedList.Contains(neighbor)) continue;
-
-                int newCost = currentNode.costFromStart + 1;
-
-                PathNode existingNode = openList.FirstOrDefault(n => n.Tile == neighbor);
-
-                if (existingNode == null)
+                if (existing == null)
                 {
-                    PathNode newNode = new PathNode(neighbor);
-                    newNode.parent = currentNode;
-                    newNode.costFromStart = newCost;
-
-                    Position diff = neighbor.TilePosition - target.TilePosition;
-                    newNode.estimatedCostToTarget =Mathf.Abs(diff.X) + Mathf.Abs(diff.Y);
-
-                    openList.Add(newNode);
+                    var diff = neighbor.TilePosition - target.TilePosition;
+                    openList.Add(new PathNode(neighbor)
+                    {
+                        parent                = current,
+                        costFromStart         = newCost,
+                        estimatedCostToTarget = Mathf.Abs(diff.X) + Mathf.Abs(diff.Y)
+                    });
                 }
-                else if (newCost < existingNode.costFromStart)
+                else if (newCost < existing.costFromStart)
                 {
-                    existingNode.costFromStart = newCost;
-                    existingNode.parent = currentNode;
+                    existing.costFromStart = newCost;
+                    existing.parent        = current;
                 }
             }
         }
-        
         return null;
     }
 
-
-    static List<GridTile> BuildPath(PathNode node)
+    private static List<GridTile> BuildPath(PathNode node)
     {
-        List<GridTile> path = new List<GridTile>();
-
-        while (node != null)
-        {
-            path.Add(node.Tile);
-            node = node.parent;
-        }
-
+        var path = new List<GridTile>();
+        while (node != null) { path.Add(node.Tile); node = node.parent; }
         path.Reverse();
         return path;
     }
-
-
 }

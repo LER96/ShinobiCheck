@@ -9,7 +9,7 @@ public class CheckPlayerInVision : BehaviourNode
 
     public override BehaviourState Evalute()
     {
-        Player player = PlayerManager.Instance.PlayerCharacter;
+        Player player = ServiceLocator.Get<IPlayerService>().PlayerCharacter;
         if (!player) return BehaviourState.Failure;
 
         Vector3 toPlayer = player.transform.position - _enemy.transform.position;

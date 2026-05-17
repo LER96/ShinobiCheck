@@ -7,7 +7,7 @@ public class PatrolBehaviour: BehaviourNode
 
     public PatrolBehaviour()
     {
-        tileMap = GameManager.Instance.Map;
+        tileMap = ServiceLocator.Get<TileMap>();
     }
 
     public override BehaviourState Evalute()

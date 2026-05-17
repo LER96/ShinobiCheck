@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using static Constants;
+using Unity.VisualScripting;
 
 public class BaseEnemy : Character
 {
@@ -11,89 +12,83 @@ public class BaseEnemy : Character
 
     protected BaseEnemySO _enemyData;
     protected PathFinding _pathFinding;
-    protected List<GridTile> _path = new List<GridTile>();
-    [SerializeField] protected List<GridTile> _visibleTiles = new List<GridTile>();
+    protected List<GridTile> _path        = new();
+    [SerializeField] protected List<GridTile> _visibleTiles = new();
     protected GridTile _nextStep;
 
     protected string _id;
-    protected int _gainXP;
-    protected float _movementSpeed;
-    protected int _visionRange;
-    protected int _attackRange;
-    protected int _steps;
+    protected int    _gainXP;
+    protected float  _movementSpeed;
+    protected int    _visionRange;
+    protected int    _attackRange;
+    protected int    _steps;
 
-    protected List<Vector2Int> _patrolPath = new List<Vector2Int>();
+    protected List<Vector2Int> _patrolPath = new();
     protected int _currentPathIndex = 0;
-    
+
     [SerializeField] private Player _target;
-    private Vector2 _facingDirection = Vector2.up;
+    private Vector2    _facingDirection    = Vector2.up;
     private Vector2Int _targetPos;
     private Vector2Int _lastKnownPlayerPos;
-    private EnemyBT _bt;
+    private EnemyBT    _bt;
 
-    public float ViewAngle => _viewAngle;
-    public Vector2 FacingDirection => _facingDirection;
-    public Transform Eyes => _eyePosition;
-    public int VisionRange => _visionRange;
-    public int AttackRange => _attackRange;
-    public string EnemyID { get => _id; set => _id = value; }
-    public Vector2Int TargetPosition { get => _targetPos; set => _targetPos = value; }
+    public float     ViewAngle    => _viewAngle;
+    public Vector2   FacingDirection => _facingDirection;
+    public Transform Eyes         => _eyePosition;
+    public int       VisionRange  => _visionRange;
+    public int       AttackRange  => _attackRange;
+    public string    EnemyID      { get => _id;        set => _id = value; }
+    public Vector2Int TargetPosition     { get => _targetPos;          set => _targetPos = value; }
     public Vector2Int LastKnownPlayerPos => _lastKnownPlayerPos;
-    public List<GridTile> Path => _path;
-    public List<GridTile> VisibleTiles { get =>_visibleTiles; set => _visibleTiles = value; }
-
+    public List<GridTile> Path           => _path;
+    public List<GridTile> VisibleTiles   { get => _visibleTiles; set => _visibleTiles = value; }
     public GridTile NextTile => _nextStep;
-    public EnemyBT BT => _bt;
-    public Player Target => _target;
+    public EnemyBT  BT       => _bt;
+    public Player   Target   => _target;
 
     protected override void Start()
     {
         base.Start();
-        _bt = GetComponent<EnemyBT>();
+        _bt          = GetComponent<EnemyBT>();
         _pathFinding = new PathFinding();
-        GameManager.NPCTurn += StartEnemyAI;
-    }
-
-    private void Update()
-    {
-        CheckSight();
+        EventBus.Register<EmptyEventArgs>(GAME_ENEMY_TURN, _=>StartEnemyAI());
     }
 
     protected override void OnDisable()
     {
-        GameManager.NPCTurn -= StartEnemyAI;
+        EventBus.Unregister(GAME_ENEMY_TURN, (System.Action)StartEnemyAI);
     }
+
+    private void Update() => CheckSight();
 
     protected override void SetData()
     {
         _enemyData = (BaseEnemySO)_characterData;
         if (!_enemyData) return;
 
-        _steps = _enemyData.Steps;
-        _gainXP = _enemyData.XP;
+        _steps         = _enemyData.Steps;
+        _gainXP        = _enemyData.XP;
         _movementSpeed = _enemyData.MoveSpeed;
-        _visionRange = _enemyData.VisionRange;
-        _attackRange = _enemyData.AttackRange;
-        _viewAngle = _enemyData.VisionAngle;
+        _visionRange   = _enemyData.VisionRange;
+        _attackRange   = _enemyData.AttackRange;
+        _viewAngle     = _enemyData.VisionAngle;
 
-        if (string.IsNullOrEmpty(_id))
-            _id = _enemyData.ID;
-
+        if (string.IsNullOrEmpty(_id)) _id = _enemyData.ID;
         base.SetData();
     }
-    
+
+    // ─── Sight ────────────────────────────────────────────────────────────────
+
     public void CheckSight()
     {
         if (!_bt) return;
-
-        Player player = PlayerManager.Instance.PlayerCharacter;
+        var player = ServiceLocator.Get<IPlayerService>().PlayerCharacter;
         if (!player) return;
 
         if (IsPlayerVisible(player))
         {
             _lastKnownPlayerPos = player.CharacterPosition;
-            _targetPos = player.CharacterPosition;
-
+            _targetPos          = player.CharacterPosition;
             if (_bt.CurrentState != EnemyState.Combat)
             {
                 _bt.SetState(EnemyState.Combat);
@@ -110,106 +105,80 @@ public class BaseEnemy : Character
 
     private bool IsPlayerVisible(Player player)
     {
-        if(_visibleTiles.Count == 0) return false;
-        for (int i = 0; i < _visibleTiles.Count; i++)
+        if (_visibleTiles.Count == 0) return false;
+        foreach (var tile in _visibleTiles)
         {
-            GridTile tile = _visibleTiles[i];
-            if (tile.CharacterTile)
+            if (tile.CharacterTile == player)
             {
-                if (tile.CharacterTile == player)
-                {
-                    _target = player;
-                    return true;
-                }
+                _target = player;
+                return true;
             }
         }
-
-        if (_target)
-            _target = null;
+        _target = null;
         return false;
-        /*float distance = Vector3.Distance(player.Center.position , transform.position);
-        if (distance > _visionRange) return false;
-        
-        Vector3 dir= (player.Center.position - _eyePosition.position).normalized;
-        float angle = Vector3.Angle(_eyePosition.forward, dir);
-        if (angle > _viewAngle / 2f) return false; 
-
-        return HasLineOfSight(_eyePosition.position, player.Center.position, player);*/
     }
 
     private bool HasLineOfSight(Vector3 start, Vector3 end, Player target)
     {
         Vector3 dir = end - start;
         if (Physics.Raycast(start, dir.normalized, out RaycastHit hit, _visionRange))
-        {
-            if (hit.collider.gameObject == target.gameObject)
-            {
-                _target = target;
-                return true;
-            }
-        }
-
-        if (target)
-            _target = null;
+            if (hit.collider.gameObject == target.gameObject) { _target = target; return true; }
+        _target = null;
         return false;
     }
 
     private void AlertNearbyEnemies()
     {
-        foreach (Character c in GameManager.Instance.Characters)
-        {
-            if (c is BaseEnemy other && other)
+        foreach (var c in ServiceLocator.Get<IGameStateService>().Characters)
+            if (c is BaseEnemy other && other != this)
                 other.ReceiveAlert(_lastKnownPlayerPos);
-        }
     }
-    
+
     public void ReceiveAlert(Vector2Int knownPos)
     {
         if (_bt.CurrentState == EnemyState.Combat) return;
         _lastKnownPlayerPos = knownPos;
-        _targetPos = knownPos;
+        _targetPos          = knownPos;
         _bt.SetState(EnemyState.Suspicion);
     }
 
     public void UpdateFacing(Vector2 dir)
     {
-        if (dir != Vector2.zero)
-            _facingDirection = dir;
+        if (dir != Vector2.zero) _facingDirection = dir;
     }
 
-    private void StartEnemyAI()
-    {
-        _bt?.ExecuteTurn();
-    }
+    // ─── AI ───────────────────────────────────────────────────────────────────
+
+    private void StartEnemyAI() => _bt?.ExecuteTurn();
 
     public void PerformAttack()
     {
-        ApplyDamage(PlayerManager.Instance.PlayerCharacter);
-        GameManager.PlayerTurn?.Invoke();
+        ApplyDamage(ServiceLocator.Get<IPlayerService>().PlayerCharacter);
     }
 
     public override void ApplyDamage(Character character)
     {
         character.TakeDamage(_damage);
+        EventBus.Trigger(GAME_PLAYER_TURN);
     }
 
-    public override void TakeDamage(float damage)
-    {
-        base.TakeDamage(damage);
-    }
+    public override void TakeDamage(float damage) => base.TakeDamage(damage);
 
     public override void Death()
     {
-        PlayerManager.Instance.PlayerCharacter.AddXP(_gainXP);
-        GameManager.OnCharacterDie?.Invoke(this);
-        GameManager.PlayerTurn?.Invoke();
+        ServiceLocator.Get<IPlayerService>().PlayerCharacter.AddXP(_gainXP);
+        EventBus.Trigger(CHARACTER_DIE, (Character)this);
+        EventBus.Trigger(GAME_PLAYER_TURN);
     }
+
+    // ─── Movement ─────────────────────────────────────────────────────────────
 
     public void MoveTowards(Vector2Int targetPos)
     {
         _path.Clear();
-        GridTile target = GameManager.Instance.Map.GetTile(targetPos);
+        GridTile target = ServiceLocator.Get<IMapService>().GetTile(targetPos);
         _path = _pathFinding.FindPath(_moveableSteps, _currentTile, target);
+
         if (_path != null && _path.Count > 1)
         {
             _path.RemoveAt(0);
@@ -220,17 +189,15 @@ public class BaseEnemy : Character
         }
         else
         {
-            GameManager.PlayerTurn?.Invoke();
+            EventBus.Trigger(GAME_PLAYER_TURN);
         }
     }
-    
 
     protected override void RotateTowards()
     {
-        Vector3 dir = _nextStep.transform.position - transform.position;
-        float angle = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
-        Quaternion desired = Quaternion.Euler(0, angle, 0);
-        transform.DORotateQuaternion(desired, 0.3f)
+        Vector3 dir   = _nextStep.transform.position - transform.position;
+        float   angle = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
+        transform.DORotateQuaternion(Quaternion.Euler(0, angle, 0), 0.3f)
             .OnUpdate(() => UpdateFacing(new Vector2(transform.forward.x, transform.forward.z)));
     }
 
@@ -245,7 +212,7 @@ public class BaseEnemy : Character
     private void OnMoveComplete(GridTile tile)
     {
         _path.Remove(tile);
-        GameManager.PlayerTurn?.Invoke();
+        EventBus.Trigger(GAME_PLAYER_TURN);
     }
 
     private IEnumerator Delay(GridTile target)
@@ -254,10 +221,12 @@ public class BaseEnemy : Character
         MoveTo(target);
     }
 
+    // ─── Patrol ───────────────────────────────────────────────────────────────
+
     public GridTile GetNextPatrolPoint()
     {
         if (_patrolPath.Count == 0) return null;
-        return GameManager.Instance.Map.GetTile(_patrolPath[_currentPathIndex]);
+        return ServiceLocator.Get<IMapService>().GetTile(_patrolPath[_currentPathIndex]);
     }
 
     public void AdvancePatrol()
@@ -271,25 +240,20 @@ public class BaseEnemy : Character
         _patrolPath.Add(_startPos);
         if (_patrolPath.Count > 0)
         {
-            _targetPos = _patrolPath[0];
+            _targetPos        = _patrolPath[0];
             _currentPathIndex = 0;
         }
     }
-    
+
     private void OnDrawGizmosSelected()
     {
-        Vector3 pos = transform.position;
+        Vector3 pos     = transform.position;
         Vector3 forward = new Vector3(_facingDirection.x, 0, _facingDirection.y);
-        
-        Gizmos.color= Color.red;
+        Gizmos.color = Color.red;
         Gizmos.DrawRay(pos, forward * _visionRange);
         Gizmos.color = Color.yellow;
         Gizmos.DrawRay(pos, Quaternion.AngleAxis(-_viewAngle / 2, Vector3.up) * forward * _visionRange);
-        Gizmos.DrawRay(pos, Quaternion.AngleAxis(_viewAngle / 2, Vector3.up) * forward * _visionRange);
-
-        if (_target)
-        {
-            Gizmos.DrawLine(_eyePosition.position, _target.Center.position);
-        }
+        Gizmos.DrawRay(pos, Quaternion.AngleAxis( _viewAngle / 2, Vector3.up) * forward * _visionRange);
+        if (_target) Gizmos.DrawLine(_eyePosition.position, _target.Center.position);
     }
 }

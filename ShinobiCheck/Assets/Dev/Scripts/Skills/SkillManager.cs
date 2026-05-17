@@ -1,32 +1,36 @@
-using UnityEngine;
 using System.Collections.Generic;
+using UnityEngine;
 
-public class SkillManager : MonoBehaviour
+public class SkillManager : MonoBehaviour, ISkillService
 {
-    public static SkillManager Instance;
-
-    // Store which skill is chosen for each Tier (1-5)
-    private Dictionary<int, SkillNodeSO> _unlockedSkills = new Dictionary<int, SkillNodeSO>();
-
+    private Dictionary<int, SkillNodeSO> _unlockedSkills = new();
     public Dictionary<int, SkillNodeSO> UnlockedSkills => _unlockedSkills;
 
-    void Awake() => Instance = this;
+    private void Awake()
+    {
+        ServiceLocator.Register<ISkillService>(this);
+    }
 
-    public List<SkillNodeSO> GetUnlockedSkills() => new List<SkillNodeSO>(_unlockedSkills.Values);
+    private void OnDestroy()
+    {
+        ServiceLocator.Unregister<ISkillService>();
+    }
+
+    public List<SkillNodeSO> GetUnlockedSkills() => new(_unlockedSkills.Values);
 
     public bool TryUnlock(SkillNodeSO skill)
     {
-        Player player = PlayerManager.Instance.PlayerCharacter;
-        PlayerSO stats = (PlayerSO) player.Data;
+        var player = ServiceLocator.Get<IPlayerService>().PlayerCharacter;
+        var stats  = (PlayerSO)player.Data;
 
-        if (stats.SkillPoints >= skill.pointCost && stats.currentLevel >= skill.requiredLevel && !_unlockedSkills.ContainsKey(skill.tier))
-        {
-            stats.SkillPoints -= skill.pointCost;
-            _unlockedSkills.Add(skill.tier, skill);
-            stats.SkillsCollected.Add(skill);
-            player.Rebuild(); // Immediately update the player
-            return true;
-        }
-        return false;
+        if (stats.SkillPoints < skill.pointCost) return false;
+        if (stats.currentLevel < skill.requiredLevel) return false;
+        if (_unlockedSkills.ContainsKey(skill.tier)) return false;
+
+        stats.SkillPoints -= skill.pointCost;
+        _unlockedSkills.Add(skill.tier, skill);
+        stats.SkillsCollected.Add(skill);
+        player.Rebuild();
+        return true;
     }
 }
