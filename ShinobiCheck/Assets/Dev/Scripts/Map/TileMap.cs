@@ -24,6 +24,7 @@ public class TileMap : MonoBehaviour, IMapService
         _cam = Camera.main;
         EventBus.Register<EmptyEventArgs>(GAME_PLAYER_TURN, _=>EnablePress());
         EventBus.Register<EmptyEventArgs>(GAME_ENEMY_TURN,  _=>DisablePress());
+        ServiceLocator.Get<IGameStateService>().TileMap = this;
     }
 
     private void OnDestroy()

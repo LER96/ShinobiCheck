@@ -6,13 +6,15 @@ using static Constants;
 
 public class GameManager : MonoBehaviour, IGameStateService
 {
+    public TileMap Map { get; set; }
+    public TileMap TileMap { get; set; }
     public GameState CurrentGameState { get; private set; }
+    public UIHandler UI { get => _uiHandler; set => _uiHandler = value; }
+    public List<Character> Characters => _characters;
 
     [SerializeField] private List<Character> _characters = new();
     [SerializeField] private UIHandler _uiHandler;
 
-    public UIHandler UI { get => _uiHandler; set => _uiHandler = value; }
-    public List<Character> Characters => _characters;
 
     private void Awake()
     {

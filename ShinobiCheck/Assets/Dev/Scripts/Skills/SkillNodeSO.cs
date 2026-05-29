@@ -4,7 +4,8 @@ using static Constants;
 [CreateAssetMenu(fileName = "NewSkill", menuName = "ScriptableObject/SkillNode")]
 public class SkillNodeSO : ScriptableObject
 {
-    [Header("Skill Core")]
+    [Header("Skill Core")] 
+    public int id;
     public string skillName;
     public SkillType tree;
     public int tier; // 1-5

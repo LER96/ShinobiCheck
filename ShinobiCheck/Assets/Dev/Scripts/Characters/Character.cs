@@ -68,11 +68,11 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
     {
         if (_animationHandler) _animationHandler.Character = this;
 
-        _maxHP         = _characterData.HP;
+        _maxHP         = _characterData.Stats.HP; 
         _currentHp     = _maxHP;
-        _maxEnergy     = _characterData.Energy;
+        _maxEnergy     = _characterData.Stats.Energy;
         _currentEnergy = _maxEnergy;
-        _damage        = _characterData.Damage;
+        _damage        = _characterData.Stats.BaseDamage;
 
         if (ServiceLocator.TryGet<IUIService>(out var ui))
             ui.HPBar.SetSlots((int)_maxHP);

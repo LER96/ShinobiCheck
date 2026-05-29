@@ -12,7 +12,7 @@ public class CheckPlayerInAttackRange : BehaviourNode
         Player player = _enemy.Target;
         if (!player) return BehaviourState.Failure;
         
-        TileMap map = ServiceLocator.Get<TileMap>();
+        TileMap map = ServiceLocator.Get<IGameStateService>().TileMap;
         if(!map) return BehaviourState.Failure;
 
         int dist = map.GetDistance(_enemy.CharacterPosition, player.CharacterPosition);

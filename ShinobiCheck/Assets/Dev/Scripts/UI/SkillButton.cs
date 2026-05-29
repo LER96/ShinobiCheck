@@ -13,15 +13,19 @@ public class SkillButton : MonoBehaviour
 
     public SkillNodeSO SkillData { get => _skillData; set => SetData(value); }
 
+    private System.Action<EmptyEventArgs> _onPlayerLeveledUp;
+
     private void Start()
     {
-        EventBus.Register<EmptyEventArgs>(PLAYER_LEVELED_UP, _=>ActivateBtn());
+        _onPlayerLeveledUp = _ => ActivateBtn();
+        EventBus.Register(PLAYER_LEVELED_UP, _onPlayerLeveledUp);
         _btn.onClick.AddListener(OnClicked);
     }
 
     private void OnDestroy()
     {
-        EventBus.Unregister(PLAYER_LEVELED_UP, (System.Action)ActivateBtn);
+        EventBus.Unregister(PLAYER_LEVELED_UP, _onPlayerLeveledUp);
+        _btn.onClick.RemoveListener(OnClicked); // Clean up button references too!
     }
 
     private void SetData(SkillNodeSO data)

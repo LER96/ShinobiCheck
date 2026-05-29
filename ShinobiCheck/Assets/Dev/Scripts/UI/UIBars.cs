@@ -10,6 +10,8 @@ public class UIBars : MonoBehaviour
 
     protected int _maxActive;
     protected float _targetVisualValue;
+    
+    private Tween _currentFillTween;
 
     public virtual void SetSlots(int max)
     {
@@ -26,11 +28,8 @@ public class UIBars : MonoBehaviour
 
     public virtual void UpdateSlider(float ratio)
     {
-        // Calculate target total fill (e.g., if ratio is 0.8 and max is 5, target is 4.0)
-        float newTotalFill = ratio;
-
-        // Tween the total value, then distribute it to the bars every frame
-        DOTween.To(() => _targetVisualValue, x => _targetVisualValue = x, newTotalFill, _fillDuration)
+        _currentFillTween?.Kill();
+        _currentFillTween = DOTween.To(() => _targetVisualValue, x => _targetVisualValue = x, ratio, _fillDuration)
             .OnUpdate(RedrawBars);
     }
 

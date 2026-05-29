@@ -32,6 +32,8 @@ public class Constants
     public const string PLAYER_GAIN_XP       = "Gain XP";
     public const string PLAYER_LEVELED_UP    = "Player Leveled Up";
     public const string PLAYER_SKILL_CHANGED = "Skill Changed";
+    
+    public const string SKILL_UNLOCKED= "Skill Unlocked";
 
     // Game state
     public const string GAME_STATE_CHANGED = "Game State Changed";

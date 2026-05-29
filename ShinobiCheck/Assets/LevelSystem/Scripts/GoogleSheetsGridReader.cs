@@ -30,7 +30,7 @@ public class GoogleSheetsGridReader : MonoBehaviour
 
     void Start()
     {
-        if (_tilePrefab != null) _tileScaleCache = _tilePrefab.transform.localScale;
+        if (_tilePrefab) _tileScaleCache = _tilePrefab.transform.localScale;
         StartCoroutine(LoadSheetRoutine());
     }
 
@@ -56,9 +56,9 @@ public class GoogleSheetsGridReader : MonoBehaviour
     {
         JObject root = JObject.Parse(json);
         JArray rows = root["sheets"]?[0]?["data"]?[0]?["rowData"] as JArray;
-        GameManager manager= ServiceLocator.Get<GameManager>();
+        var manager= ServiceLocator.Get<IGameStateService>();
         
-        if(!manager) return;
+        if(manager==null) return;
         if (rows == null) return;
 
         int rowsCount = rows.Count;
@@ -118,8 +118,8 @@ public class GoogleSheetsGridReader : MonoBehaviour
         SortAndProcessPaths();
         AssignPatrolPathsToEnemies();
         
-        TileMap map = ServiceLocator.Get<TileMap>();
-        map.Mattrix = _matrix;
+        /*TileMap map =*/ ServiceLocator.Get<IMapService>().Matrix = _matrix;
+        //map.Mattrix = _matrix;
     }
 
     private void SortAndProcessPaths()
@@ -150,7 +150,7 @@ public class GoogleSheetsGridReader : MonoBehaviour
 
     private void AssignPatrolPathsToEnemies()
     {
-        foreach (Character character in ServiceLocator.Get<GameManager>().Characters)
+        foreach (Character character in ServiceLocator.Get<IGameStateService>().Characters)
         {
             if (character is BaseEnemy)
             {

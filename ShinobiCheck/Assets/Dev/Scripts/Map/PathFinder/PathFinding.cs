@@ -23,7 +23,16 @@ public class PathFinding
 
         while (openList.Count > 0)
         {
-            var current = openList.OrderBy(n => n.FinalCost).First();
+            PathNode current = openList[0];
+            for (int i = 1; i < openList.Count; i++)
+            {
+                if (openList[i].FinalCost < current.FinalCost || 
+                    (openList[i].FinalCost == current.FinalCost && openList[i].estimatedCostToTarget < current.estimatedCostToTarget))
+                {
+                    current = openList[i];
+                }
+            }
+            
             if (current.Tile == target) return BuildPath(current);
 
             openList.Remove(current);
