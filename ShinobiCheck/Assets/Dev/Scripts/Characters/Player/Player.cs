@@ -1,6 +1,7 @@
 using DG.Tweening;
 using System.Collections;
 using System.Collections.Generic;
+using UnityEngine.InputSystem;
 using UnityEngine;
 using Unity.VisualScripting;
 using static Constants;
@@ -34,7 +35,34 @@ public class Player : Character
         _maskPositionUpdater = GetComponent<MaskPositionUpdater>();
         EventBus.Trigger(CAMERA_SET_TARGET, transform);
     }
+    
+    private void Update()
+    {
+        HandleTurnInput();
+    }
 
+    private void HandleTurnInput()
+    {
+        if (Keyboard.current != null && Keyboard.current.qKey.wasPressedThisFrame)
+        {
+            RequestPassTurn();
+        }
+    }
+
+// Public gateway method for BOTH the button click and the keybind
+    public void RequestPassTurn()
+    {
+        if (_isMoving) 
+        {
+            Debug.LogWarning("[Player] Cannot pass turn while moving!");
+            return; 
+        }
+
+        Debug.Log("[Player] Manually passing turn...");
+        
+        PassTurn(); 
+    }
+    
     private void OnDestroy()
     {
         EventBus.Unregister(PLAYER_LEVELED_UP, (System.Action)SetData);
@@ -128,9 +156,24 @@ public class Player : Character
     public void Attack()
     {
         if (!_currentTile) return;
-        if (_currentTile.CharacterTile is BaseEnemy) _enemy = _currentTile.CharacterTile;
-        if (!_enemy) return;
-        ApplyDamage(_enemy);
+        if (_currentTile.CharacterTile is BaseEnemy enemy)
+        {
+            // Deal the map strike damage first
+            ApplyDamage(enemy);
+
+            // Check if the enemy survived the ambush strike
+            if (enemy.gameObject.activeInHierarchy)
+            {
+                Debug.Log("[Combat Trigger] Enemy survived! Entering structured Battle Mode.");
+                ServiceLocator.Get<ICombatService>().StartCombat(this, enemy);
+            }
+            else
+            {
+                Debug.Log("[Combat Trigger] Stealth Instant Kill! No battle mode entered.");
+                // Continue exploration mode normally
+                ReachedDestination(); 
+            }
+        }
     }
 
     public override void ApplyDamage(Character character)

@@ -30,33 +30,38 @@ public class BaseEnemy : Character
     private Vector2    _facingDirection    = Vector2.up;
     private Vector2Int _targetPos;
     private Vector2Int _lastKnownPlayerPos;
-    private EnemyBT    _bt;
+    private EnemyBT _bt;
+    private System.Action<EmptyEventArgs> _enemyTurnAction;
 
-    public float     ViewAngle    => _viewAngle;
-    public Vector2   FacingDirection => _facingDirection;
-    public Transform Eyes         => _eyePosition;
-    public int       VisionRange  => _visionRange;
-    public int       AttackRange  => _attackRange;
-    public string    EnemyID      { get => _id;        set => _id = value; }
-    public Vector2Int TargetPosition     { get => _targetPos;          set => _targetPos = value; }
+    public float ViewAngle => _viewAngle;
+    public Vector2 FacingDirection => _facingDirection;
+    public Transform Eyes => _eyePosition;
+    public int VisionRange  => _visionRange;
+    public int AttackRange  => _attackRange;
+    public string EnemyID  { get => _id; set => _id = value; }
+    public Vector2Int TargetPosition { get => _targetPos; set => _targetPos = value; }
     public Vector2Int LastKnownPlayerPos => _lastKnownPlayerPos;
-    public List<GridTile> Path           => _path;
+    public List<GridTile> Path=> _path;
     public List<GridTile> VisibleTiles   { get => _visibleTiles; set => _visibleTiles = value; }
     public GridTile NextTile => _nextStep;
-    public EnemyBT  BT       => _bt;
-    public Player   Target   => _target;
+    public EnemyBT BT=> _bt;
+    public Player Target=> _target;
 
     protected override void Start()
     {
         base.Start();
-        _bt          = GetComponent<EnemyBT>();
+        _bt= GetComponent<EnemyBT>();
         _pathFinding = new PathFinding();
-        EventBus.Register<EmptyEventArgs>(GAME_ENEMY_TURN, _=>StartEnemyAI());
+        _enemyTurnAction = _ => StartEnemyAI();
+        EventBus.Register(GAME_ENEMY_TURN, _enemyTurnAction);
     }
-
+    
     protected override void OnDisable()
     {
-        EventBus.Unregister(GAME_ENEMY_TURN, (System.Action)StartEnemyAI);
+        if (_enemyTurnAction != null)
+        {
+            EventBus.Unregister(GAME_ENEMY_TURN, _enemyTurnAction);
+        }
     }
 
     private void Update() => CheckSight();
@@ -146,14 +151,18 @@ public class BaseEnemy : Character
     {
         if (dir != Vector2.zero) _facingDirection = dir;
     }
+    
 
-    // ─── AI ───────────────────────────────────────────────────────────────────
-
-    private void StartEnemyAI() => _bt?.ExecuteTurn();
+    private void StartEnemyAI()
+    {
+        if (!gameObject.activeInHierarchy) return;
+        _bt?.ExecuteTurn();
+    }
 
     public void PerformAttack()
     {
-        ApplyDamage(ServiceLocator.Get<IPlayerService>().PlayerCharacter);
+        Debug.Log($"[Combat Trigger] {gameObject.name} ambushed the player!");
+        ServiceLocator.Get<ICombatService>().StartCombat(this, ServiceLocator.Get<IPlayerService>().PlayerCharacter);
     }
 
     public override void ApplyDamage(Character character)
@@ -170,11 +179,10 @@ public class BaseEnemy : Character
         EventBus.Trigger(CHARACTER_DIE, (Character)this);
         EventBus.Trigger(GAME_PLAYER_TURN);
     }
-
-    // ─── Movement ─────────────────────────────────────────────────────────────
-
+    
     public void MoveTowards(Vector2Int targetPos)
     {
+
         _path.Clear();
         GridTile target = ServiceLocator.Get<IMapService>().GetTile(targetPos);
         _path = _pathFinding.FindPath(_moveableSteps, _currentTile, target);
@@ -221,8 +229,8 @@ public class BaseEnemy : Character
         MoveTo(target);
     }
 
-    // ─── Patrol ───────────────────────────────────────────────────────────────
-
+    #region Patrol
+    
     public GridTile GetNextPatrolPoint()
     {
         if (_patrolPath.Count == 0) return null;
@@ -244,6 +252,7 @@ public class BaseEnemy : Character
             _currentPathIndex = 0;
         }
     }
+    #endregion
 
     private void OnDrawGizmosSelected()
     {
