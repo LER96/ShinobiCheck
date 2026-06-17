@@ -2,7 +2,6 @@ using DG.Tweening;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using Unity.VisualScripting;
 using static Constants;
 
 public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable

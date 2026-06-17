@@ -56,9 +56,9 @@ public class GoogleSheetsGridReader : MonoBehaviour
     {
         JObject root = JObject.Parse(json);
         JArray rows = root["sheets"]?[0]?["data"]?[0]?["rowData"] as JArray;
-        var manager= ServiceLocator.Get<IGameStateService>();
-        
-        if(manager==null) return;
+        var manager = ServiceLocator.Get<IGameStateService>();
+
+        if (manager == null) return;
         if (rows == null) return;
 
         int rowsCount = rows.Count;
@@ -117,9 +117,18 @@ public class GoogleSheetsGridReader : MonoBehaviour
 
         SortAndProcessPaths();
         AssignPatrolPathsToEnemies();
-        
-        /*TileMap map =*/ ServiceLocator.Get<IMapService>().Matrix = _matrix;
-        //map.Mattrix = _matrix;
+
+        // Publish the grid, then announce the map is ready so the game flow can start the first turn.
+        if (ServiceLocator.TryGet<IMapService>(out var mapService))
+        {
+            mapService.Matrix = _matrix;
+            EventBus.Trigger(MAP_READY);
+        }
+        else
+        {
+            Debug.LogError("[GridReader] No IMapService registered — grid could not be published. " +
+                           "Is a TileMap present in the scene?");
+        }
     }
 
     private void SortAndProcessPaths()
@@ -127,7 +136,7 @@ public class GoogleSheetsGridReader : MonoBehaviour
         foreach (var kvp in _rawPatrolPoints)
         {
             string fullId = kvp.Key;
-            string baseId = fullId.Split('_')[0]; 
+            string baseId = fullId.Split('_')[0];
 
             if (!_finalPatrolPaths.ContainsKey(baseId))
             {
@@ -138,7 +147,7 @@ public class GoogleSheetsGridReader : MonoBehaviour
         foreach (string baseId in _finalPatrolPaths.Keys.ToList())
         {
             _finalPatrolPaths[baseId] = _rawPatrolPoints.Where(x => x.Key.StartsWith(baseId + "_"))
-                .OrderBy(x => 
+                .OrderBy(x =>
                 {
                     string[] parts = x.Key.Split('_');
                     return parts.Length > 1 && int.TryParse(parts[1], out int val) ? val : 0;
@@ -152,12 +161,12 @@ public class GoogleSheetsGridReader : MonoBehaviour
     {
         foreach (Character character in ServiceLocator.Get<IGameStateService>().Characters)
         {
-            if (character is BaseEnemy)
+            if (character is BaseEnemy enemy)
             {
-                BaseEnemy enemy = (BaseEnemy)character;
                 if (!string.IsNullOrEmpty(enemy.EnemyID) && _finalPatrolPaths.ContainsKey(enemy.EnemyID))
                 {
-                    enemy.SetPatrolPath(_finalPatrolPaths[enemy.EnemyID]);
+                    // Copy so SetPatrolPath's "_patrolPath.Add(startPos)" can't mutate the stored dictionary list.
+                    enemy.SetPatrolPath(new List<Vector2Int>(_finalPatrolPaths[enemy.EnemyID]));
                 }
             }
         }
@@ -182,6 +191,9 @@ public class GoogleSheetsGridReader : MonoBehaviour
                 return;
             }
         }
+
+        Debug.LogWarning($"[GridReader] {tile.TileType} tile at {tile.TilePosition} (id '{characterId}') " +
+                         "had no unassigned character to place. Check character count vs. start tiles.");
     }
 
     private Color ReadColor(JToken cell)

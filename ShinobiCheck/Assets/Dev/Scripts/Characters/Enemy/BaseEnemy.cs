@@ -3,7 +3,6 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using static Constants;
-using Unity.VisualScripting;
 
 public class BaseEnemy : Character
 {
@@ -55,7 +54,7 @@ public class BaseEnemy : Character
         _enemyTurnAction = _ => StartEnemyAI();
         EventBus.Register(GAME_ENEMY_TURN, _enemyTurnAction);
     }
-    
+
     protected override void OnDisable()
     {
         if (_enemyTurnAction != null)
@@ -151,7 +150,7 @@ public class BaseEnemy : Character
     {
         if (dir != Vector2.zero) _facingDirection = dir;
     }
-    
+
 
     private void StartEnemyAI()
     {
@@ -161,8 +160,15 @@ public class BaseEnemy : Character
 
     public void PerformAttack()
     {
+        var combat = ServiceLocator.Get<ICombatService>();
+        if (combat.InCombat)
+        {
+            // Combat already running — join the roster instead of trying to restart it.
+            combat.JoinCombat(this);
+            return;
+        }
         Debug.Log($"[Combat Trigger] {gameObject.name} ambushed the player!");
-        ServiceLocator.Get<ICombatService>().StartCombat(this, ServiceLocator.Get<IPlayerService>().PlayerCharacter);
+        combat.StartCombat(this, ServiceLocator.Get<IPlayerService>().PlayerCharacter);
     }
 
     public override void ApplyDamage(Character character)
@@ -175,30 +181,134 @@ public class BaseEnemy : Character
 
     public override void Death()
     {
+        TileReservations.ReleaseFor(this);   // free any tile this enemy had claimed
         ServiceLocator.Get<IPlayerService>().PlayerCharacter.AddXP(_gainXP);
         EventBus.Trigger(CHARACTER_DIE, (Character)this);
         EventBus.Trigger(GAME_PLAYER_TURN);
     }
-    
+
+    // ─── Movement (exploration turns) ───────────────────────────────────────────
+    // Used by the patrol/suspicion/combat behaviour tree during GAME_ENEMY_TURN.
+    // Fires GAME_PLAYER_TURN when finished, because it IS an exploration turn.
+
     public void MoveTowards(Vector2Int targetPos)
     {
+        TileReservations.ReleaseFor(this);            // drop any stale claim from an interrupted move
 
         _path.Clear();
-        GridTile target = ServiceLocator.Get<IMapService>().GetTile(targetPos);
+        var map = ServiceLocator.Get<IMapService>();
+        GridTile target = map.GetTile(targetPos);
         _path = _pathFinding.FindPath(_moveableSteps, _currentTile, target);
 
-        if (_path != null && _path.Count > 1)
+        if (_path == null || _path.Count <= 1)
         {
-            _path.RemoveAt(0);
-            _nextStep = _path[0];
-            RotateTowards();
-            if (!_nextStep.CharacterTile)
-                StartCoroutine(Delay(_nextStep));
+            EndTurnWithoutMoving();
+            return;
         }
-        else
+
+        _path.RemoveAt(0);                            // remove the current tile
+
+        GridTile step = ChooseStep(_path[0], target, map);
+        if (step == null)                             // preferred + alternatives all taken → wait this turn
         {
-            EventBus.Trigger(GAME_PLAYER_TURN);
+            EndTurnWithoutMoving();
+            return;
         }
+
+        _nextStep = step;
+        TileReservations.TryReserve(step, this);      // claim it so other enemies this turn avoid it
+        RotateTowards();
+        StartCoroutine(Delay(step));
+    }
+
+    // Decides which tile to step onto, resolving same-tile conflicts between enemies.
+    private GridTile ChooseStep(GridTile preferred, GridTile target, IMapService map)
+    {
+        if (IsStepFree(preferred)) return preferred;
+
+        // Preferred tile is taken — pick the best free neighbour that still gets us closer.
+        GridTile best = null;
+        int bestDist = int.MaxValue;
+        foreach (var offset in _moveableSteps)
+        {
+            GridTile candidate = map.GetTile(_currentTile.TilePositionInt + offset);
+            if (!IsStepFree(candidate)) continue;
+
+            int d = map.GetDistance(candidate.TilePositionInt, target.TilePositionInt);
+            if (d < bestDist) { bestDist = d; best = candidate; }
+        }
+
+        int stayDist = map.GetDistance(_currentTile.TilePositionInt, target.TilePositionInt);
+        // Only detour if it gets STRICTLY closer; otherwise wait (no shuffling between equal-distance tiles).
+        return (best != null && bestDist < stayDist) ? best : null;   // null → stay put
+    }
+
+    private bool IsStepFree(GridTile tile)
+    {
+        if (tile == null || !tile.Walkable || tile.TileType == TileType.Block) return false;
+        if (tile.CharacterTile != null && tile.CharacterTile != this) return false; // someone standing there
+        if (TileReservations.IsReserved(tile, this)) return false;                  // claimed by another enemy this turn
+        return true;
+    }
+
+    // Same hand-off the original code used when no path was available.
+    private void EndTurnWithoutMoving()
+    {
+        EventBus.Trigger(GAME_PLAYER_TURN);
+    }
+
+    // ─── Movement (combat reinforcement) ────────────────────────────────────────
+    // Steps ONE tile toward a target and reports back via onComplete.
+    // Does NOT fire GAME_PLAYER_TURN — combat owns its own turn loop.
+
+    public void ApproachInCombat(Vector2Int targetPos, System.Action onComplete)
+    {
+        TileReservations.ReleaseFor(this);
+
+        _path.Clear();
+        var map = ServiceLocator.Get<IMapService>();
+        GridTile target = map.GetTile(targetPos);
+        _path = _pathFinding.FindPath(_moveableSteps, _currentTile, target);
+
+        if (_path == null || _path.Count <= 1)
+        {
+            onComplete?.Invoke();          // nowhere to go — report done
+            return;
+        }
+
+        _path.RemoveAt(0);
+
+        GridTile step = ChooseStep(_path[0], target, map);
+        if (step == null)
+        {
+            onComplete?.Invoke();          // blocked this round — report done
+            return;
+        }
+
+        _nextStep = step;
+        TileReservations.TryReserve(step, this);
+        RotateTowards();
+        StartCoroutine(CombatStepRoutine(step, onComplete));
+    }
+
+    private IEnumerator CombatStepRoutine(GridTile target, System.Action onComplete)
+    {
+        yield return new WaitForSeconds(_turnDelay);
+
+        _currentTile  = target;
+        _characterPos = new Vector2Int(target.TilePosition.X, target.TilePosition.Y);
+
+        bool moved = false;
+        transform.DOMove(target.transform.position, _movementSpeed)
+            .OnComplete(() =>
+            {
+                TileReservations.Release(target);
+                _path.Remove(target);
+                moved = true;
+            });
+
+        yield return new WaitUntil(() => moved);
+        onComplete?.Invoke();              // hand control back to CombatManager — NO turn event
     }
 
     protected override void RotateTowards()
@@ -219,6 +329,7 @@ public class BaseEnemy : Character
 
     private void OnMoveComplete(GridTile tile)
     {
+        TileReservations.Release(tile);   // claim fulfilled — let it go
         _path.Remove(tile);
         EventBus.Trigger(GAME_PLAYER_TURN);
     }
@@ -230,7 +341,7 @@ public class BaseEnemy : Character
     }
 
     #region Patrol
-    
+
     public GridTile GetNextPatrolPoint()
     {
         if (_patrolPath.Count == 0) return null;

@@ -1,7 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
 using static Constants;
-using Unity.VisualScripting;
 
 public class SkillButton : MonoBehaviour
 {

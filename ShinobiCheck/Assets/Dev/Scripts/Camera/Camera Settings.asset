@@ -13,8 +13,14 @@ MonoBehaviour:
   m_Name: Camera Settings
   m_EditorClassIdentifier: Assembly-CSharp::CameraSO
   startingDistance: 28
-  minDistance: 10
+  minDistance: 5
   maxDistance: 50
   zoomSpeed: 10
   zoomSmoothTime: 0.1
   rotateSpeed: 10
+  combatBackDistance: 3.5
+  combatShoulderOffset: 0.9
+  combatHeight: 1.8
+  combatLookHeight: 1.2
+  combatTransitionTime: 0.6
+  combatRightShoulder: 1

@@ -3,7 +3,6 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine.InputSystem;
 using UnityEngine;
-using Unity.VisualScripting;
 using static Constants;
 
 public class Player : Character
@@ -30,12 +29,12 @@ public class Player : Character
     protected override void Start()
     {
         ServiceLocator.Get<IPlayerService>().PlayerCharacter = this;
-        EventBus.Register<EmptyEventArgs>(PLAYER_LEVELED_UP, _=>SetData());
+        EventBus.Register(PLAYER_LEVELED_UP, SetData);     // signal subscription — same method used to unregister
         base.Start();
         _maskPositionUpdater = GetComponent<MaskPositionUpdater>();
         EventBus.Trigger(CAMERA_SET_TARGET, transform);
     }
-    
+
     private void Update()
     {
         HandleTurnInput();
@@ -49,23 +48,23 @@ public class Player : Character
         }
     }
 
-// Public gateway method for BOTH the button click and the keybind
+    // Public gateway method for BOTH the button click and the keybind
     public void RequestPassTurn()
     {
-        if (_isMoving) 
+        if (_isMoving)
         {
             Debug.LogWarning("[Player] Cannot pass turn while moving!");
-            return; 
+            return;
         }
 
         Debug.Log("[Player] Manually passing turn...");
-        
-        PassTurn(); 
+
+        PassTurn();
     }
-    
+
     private void OnDestroy()
     {
-        EventBus.Unregister(PLAYER_LEVELED_UP, (System.Action)SetData);
+        EventBus.Unregister(PLAYER_LEVELED_UP, SetData);   // removes the exact handler registered in Start
     }
 
     protected override void SetData()
@@ -171,7 +170,7 @@ public class Player : Character
             {
                 Debug.Log("[Combat Trigger] Stealth Instant Kill! No battle mode entered.");
                 // Continue exploration mode normally
-                ReachedDestination(); 
+                ReachedDestination();
             }
         }
     }

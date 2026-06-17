@@ -19,4 +19,8 @@ public class SkillNodeSO : ScriptableObject
     [Header("Visual")]
     public Sprite icon;
     [TextArea] public string description;
+    
+    [Header("Combat Data")]
+    public int staminaCost; // How much energy/stamina this attack consumes
+    public float combatDamageModifier = 1.0f;
 }

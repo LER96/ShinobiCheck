@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using System.Collections.Generic;
 using static Constants;
-using Unity.VisualScripting;
+
 public class TileMap : MonoBehaviour, IMapService
 {
     private Vector2Int _gridSize;
@@ -22,20 +22,23 @@ public class TileMap : MonoBehaviour, IMapService
     private void Start()
     {
         _cam = Camera.main;
-        EventBus.Register<EmptyEventArgs>(GAME_PLAYER_TURN, _=>EnablePress());
-        EventBus.Register<EmptyEventArgs>(GAME_ENEMY_TURN,  _=>DisablePress());
+        EventBus.Register(GAME_PLAYER_TURN, EnablePress);
+        EventBus.Register(GAME_ENEMY_TURN,  DisablePress);
         ServiceLocator.Get<IGameStateService>().TileMap = this;
     }
 
     private void OnDestroy()
     {
         ServiceLocator.Unregister<IMapService>();
-        EventBus.Unregister(GAME_PLAYER_TURN, (System.Action)EnablePress);
-        EventBus.Unregister(GAME_ENEMY_TURN,  (System.Action)DisablePress);
+        EventBus.Unregister(GAME_PLAYER_TURN, EnablePress);
+        EventBus.Unregister(GAME_ENEMY_TURN,  DisablePress);
     }
 
     private void Update()
     {
+        var gameState = ServiceLocator.Get<IGameStateService>().CurrentGameState;
+        if (gameState == GameState.Battle) return;
+
         if (_canPress && _matrix != null)
             MouseOverMap();
     }

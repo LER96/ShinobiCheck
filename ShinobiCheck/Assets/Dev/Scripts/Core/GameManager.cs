@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using Unity.VisualScripting;
 using static Constants;
 
 public class GameManager : MonoBehaviour, IGameStateService
@@ -22,20 +21,28 @@ public class GameManager : MonoBehaviour, IGameStateService
         _characters.Clear();
         EventBus.Register<Character>(CHARACTER_JOIN, AddCharacter);
         EventBus.Register<Character>(CHARACTER_DIE, RemoveCharacter);
+        EventBus.Register(MAP_READY, OnMapReady);
         SetState(GameState.Start);
     }
 
     private void OnDestroy()
     {
         ServiceLocator.Unregister<IGameStateService>();
-        //EventBus.Unregister<Character>(CHARACTER_JOIN, AddCharacter);
-        //EventBus.Unregister<Character>(CHARACTER_DIE, RemoveCharacter);
+        EventBus.Unregister<Character>(CHARACTER_JOIN, AddCharacter);
+        EventBus.Unregister<Character>(CHARACTER_DIE, RemoveCharacter);
+        EventBus.Unregister(MAP_READY, OnMapReady);
     }
 
     public void SetState(GameState state)
     {
         CurrentGameState = state;
         EventBus.Trigger(GAME_STATE_CHANGED, state);
+    }
+    
+    private void OnMapReady()
+    {
+        SetState(GameState.Play);
+        EventBus.Trigger(GAME_PLAYER_TURN); 
     }
 
     private void AddCharacter(Character character)

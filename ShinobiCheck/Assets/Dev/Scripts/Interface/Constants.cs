@@ -9,7 +9,7 @@ public class Constants
         Path, Occupied, Walkable, Block, PlayerStart, EnemyStart
     }
     public enum EnemyState { Patrol, Suspicion, Combat }
-    public enum SkillType { Radar, Sight, Energy, HP, Mobility, Stealth, Control }
+    public enum SkillType { Radar, Sight, Energy, HP, Mobility, Stealth, Control, Attack }
 
     [System.Serializable]
     public struct PlayerXpPerLevel { public int level; public int xp; }
@@ -18,7 +18,8 @@ public class Constants
     public struct SkillTreeBtnPerLevel { public int Level; public SkillNodeSO skill; }
 
     // Camera
-    public const string CAMERA_SET_TARGET = "Camera Target";
+    public const string CAMERA_SET_TARGET   = "Camera Target";
+    public const string COMBAT_FRAME_TARGET = "Combat Frame Target";
 
     // Turns
     public const string GAME_PLAYER_TURN = "Player's Turn";
@@ -32,8 +33,11 @@ public class Constants
     public const string PLAYER_GAIN_XP       = "Gain XP";
     public const string PLAYER_LEVELED_UP    = "Player Leveled Up";
     public const string PLAYER_SKILL_CHANGED = "Skill Changed";
-    
+
     public const string SKILL_UNLOCKED= "Skill Unlocked";
+
+    // Map
+    public const string MAP_READY = "Map Ready";
 
     // Game state
     public const string GAME_STATE_CHANGED = "Game State Changed";

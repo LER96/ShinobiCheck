@@ -10,6 +10,7 @@ public class PlayerSO : CharacterSO
     public int SkillPoints;
     public int currentXP;
     public int currentLevel;
+    public int SmokeBombs;
     [SerializeField] List<PlayerXpPerLevel> levelXPRequire= new List<PlayerXpPerLevel>();
     [SerializeField] List<SkillNodeSO> _skillCollected= new List<SkillNodeSO>();
 
