@@ -137,7 +137,10 @@ public class CombatManager : MonoBehaviour, ICombatService
         if (skill.effect != null)
             skill.effect.Apply(_player);
 
-        _player.ApplyDamage(targetEnemy);
+        // Per-weapon/skill damage: base damage scaled by the action's modifier.
+        float damage = _player.Data.Damage * Mathf.Max(0f, skill.combatDamageModifier);
+        targetEnemy.TakeDamage(damage);
+        Debug.Log($"[Battle] {skill.skillName} dealt {damage} (x{skill.combatDamageModifier}).");
         CleanDeadEnemies();
 
         if (_combatEnemies.Count == 0)
