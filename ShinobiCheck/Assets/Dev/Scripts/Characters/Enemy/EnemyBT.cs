@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using static EnumHandler;
 
 public class EnemyBT : BehaviourTree
 {
@@ -11,7 +12,8 @@ public class EnemyBT : BehaviourTree
         _root = SetupTree();
     }
 
-    public void ExecuteTurn() => _root.Evalute();
+    // Returns the result so the caller can end the turn if no branch acted.
+    public BehaviourState ExecuteTurn() => _root.Evalute();
 
     protected override BehaviourNode SetupTree()
     {

@@ -22,6 +22,10 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
     protected float _currentHp,_maxHP;
     protected float _damage;
     protected float _currentEnergy, _maxEnergy;
+    protected float _speed, _stealth;
+
+    // Active status effects -> remaining turns.
+    private readonly Dictionary<EnumHandler.StatusType, int> _statuses = new Dictionary<EnumHandler.StatusType, int>();
 
     protected List<Vector2Int> _moveableSteps= new List<Vector2Int>();
     protected List<GridTile> _moveableTile = new List<GridTile>();
@@ -39,6 +43,13 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
     public List<GridTile> MoveTiles { get => _moveableTile; set => SetMoveable(value); }
     public GridTile CharacterTile { get => _currentTile; set => SetCharacterPos(value); }
     public Position PlayerPos => _currentTile.TilePosition;
+
+    // Combat helpers
+    public float Initiative => _speed;
+    public float Stealth => _stealth;
+    public float AttackPower => _damage;
+    public float CurrentHP => _currentHp;
+    public float HealthRatio => _maxHP > 0f ? _currentHp / _maxHP : 0f;
     #endregion
 
     protected virtual void OnEnable() 
@@ -85,6 +96,8 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
         _currentEnergy= _maxEnergy;
 
         _damage = _characterData.Damage;
+        _speed = _characterData.Speed;
+        _stealth = _characterData.Stealth;
 
         //Create moveable dirrection List
         _moveableSteps.Clear();
@@ -164,4 +177,33 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
     public virtual void ApplyDamage(Character character)
     {
     }
+
+    #region Status Effects
+    // Apply (or refresh) a status for a number of turns. Longest duration wins.
+    public void ApplyStatus(EnumHandler.StatusType status, int turns)
+    {
+        if (status == EnumHandler.StatusType.None || turns <= 0) return;
+
+        if (_statuses.TryGetValue(status, out int current))
+            _statuses[status] = Mathf.Max(current, turns);
+        else
+            _statuses.Add(status, turns);
+    }
+
+    public bool HasStatus(EnumHandler.StatusType status)
+        => _statuses.TryGetValue(status, out int turns) && turns > 0;
+
+    // Call once at the end of this character's turn to count statuses down.
+    public void TickStatuses()
+    {
+        if (_statuses.Count == 0) return;
+
+        List<EnumHandler.StatusType> keys = new List<EnumHandler.StatusType>(_statuses.Keys);
+        foreach (EnumHandler.StatusType key in keys)
+        {
+            _statuses[key]--;
+            if (_statuses[key] <= 0) _statuses.Remove(key);
+        }
+    }
+    #endregion
 }

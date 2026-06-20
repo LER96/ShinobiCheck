@@ -37,7 +37,7 @@ public class BaseEnemy : Character
         base.Start();
         _bt = GetComponent<EnemyBT>();
         _pathFinding = new PathFinding();
-        GameManager.NPCTurn += StartEnemyAI;
+        // Turns are now driven per-enemy by CombatManager (see TakeTurn), not the shared NPCTurn event.
     }
 
     protected override void SetData()
@@ -57,18 +57,32 @@ public class BaseEnemy : Character
         base.SetData();
     }
 
-    private void StartEnemyAI()
+    /// <summary>Called by CombatManager when this enemy's initiative slot comes up.</summary>
+    public void TakeTurn()
     {
-        // When it's the NPC turn, tell the Behavior Tree to Evaluate
+        // A blinded enemy can't find its target this turn - it just fumbles and passes.
+        if (HasStatus(EnumHandler.StatusType.Blind))
+        {
+            CombatManager.Instance.EndTurn();
+            return;
+        }
+
         if (_bt != null)
         {
-            _bt.ExecuteTurn();
+            // If no branch acted (Failure), the enemy did nothing - end its turn so combat doesn't stall.
+            EnumHandler.BehaviourState result = _bt.ExecuteTurn();
+            if (result == EnumHandler.BehaviourState.Failure)
+                CombatManager.Instance.EndTurn();
+        }
+        else
+        {
+            CombatManager.Instance.EndTurn();
         }
     }
 
     protected override void OnDisable()
     {
-        GameManager.NPCTurn -= StartEnemyAI;
+        base.OnDisable();
     }
 
     // --- Actions called by the Behavior Tree Nodes ---
@@ -92,15 +106,19 @@ public class BaseEnemy : Character
         else
         {
             // If no path is found or we are already there, end turn
-            GameManager.PlayerTurn?.Invoke();
+            CombatManager.Instance.EndTurn();
         }
     }
 
     public void PerformAttack()
     {
         Debug.Log($"{gameObject.name} attacks the player!");
-        GameManager.PlayerTurn?.Invoke();
         // Play animation, deal damage to PlayerManager.Instance.PlayerCharacter
+        Player target = PlayerManager.Instance.PlayerCharacter;
+        if (target != null)
+            target.TakeDamage(_damage);
+
+        CombatManager.Instance.EndTurn();
     }
 
     public GridTile GetNextPatrolPoint()
@@ -132,7 +150,7 @@ public class BaseEnemy : Character
     protected void OnComplete(GridTile tile)
     {
         _path.Remove(tile);
-        GameManager.PlayerTurn?.Invoke();
+        CombatManager.Instance.EndTurn();
     }
 
     public void SetPatrolPath(List<Vector2Int> path)
@@ -154,8 +172,9 @@ public class BaseEnemy : Character
     public override void Death()
     {
         PlayerManager.Instance.PlayerCharacter.AddXP(_gainXP);
+        // CombatManager removes this enemy from the turn order via OnCharacterDie.
+        // No turn change here: an enemy usually dies during the player's turn.
         GameManager.OnCharacterDie?.Invoke(this);
-        GameManager.PlayerTurn?.Invoke();
     }
 }
 

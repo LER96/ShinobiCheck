@@ -18,10 +18,12 @@ public class Player : Character
     [SerializeField] private MaskPositionUpdater _maskPositionUpdater;
     private bool _isMoving;
     private Character _enemy;
+    private PlayerLoadout _loadout;
     private List<PlayerXpPerLevel> _xps= new List<PlayerXpPerLevel>();
 
     public bool IsMoving=> _isMoving;
     public PlayerSO PlayerData => _data;
+    public PlayerLoadout Loadout => _loadout != null ? _loadout : (_loadout = GetComponent<PlayerLoadout>());
     public int RadarRadius { get => _radarRadius; set => SetRadius(value); }// _radarRadius = value; }
     public int CurrentLevel { get => _data.currentLevel; set=> _data.currentLevel=value; }
     public int CurrentXP { get => _data.currentXP; set=> _data.currentXP=value; }
@@ -194,20 +196,9 @@ public class Player : Character
     {
         yield return new WaitForSeconds(_turnDelay);
         UseEnergy(1);
-        if (CheckEnemies())
-            GameManager.NPCTurn?.Invoke();
-        else
-            GameManager.PlayerTurn?.Invoke();
-    }
-
-    private bool CheckEnemies()
-    {
-        foreach (Character character in GameManager.Instance.Characters)
-        {
-            if (character is BaseEnemy)
-                return true;
-        }
-        return false;
+        Loadout?.TickCooldowns();
+        // Hand off to the next entity in the initiative order.
+        CombatManager.Instance.EndTurn();
     }
 
 }
