@@ -11,6 +11,9 @@ public class Constants
     public enum EnemyState { Patrol, Suspicion, Combat }
     public enum SkillType { Radar, Sight, Energy, HP, Mobility, Stealth, Control, Attack }
 
+    // Visual/logical state of a node in the skill tree.
+    public enum SkillNodeState { Owned, Available, NeedsParent, NeedsLevel, NeedsPoints }
+
     [System.Serializable]
     public struct PlayerXpPerLevel { public int level; public int xp; }
 
@@ -34,7 +37,8 @@ public class Constants
     public const string PLAYER_LEVELED_UP    = "Player Leveled Up";
     public const string PLAYER_SKILL_CHANGED = "Skill Changed";
 
-    public const string SKILL_UNLOCKED= "Skill Unlocked";
+    public const string SKILL_UNLOCKED= "Skill Unlocked";        // signal
+    public const string SKILL_FOCUSED = "Skill Focused";         // Action<SkillNodeSO>
 
     // Map
     public const string MAP_READY = "Map Ready";
