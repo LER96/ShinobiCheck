@@ -143,6 +143,15 @@ public class CombatManager : MonoBehaviour, ICombatService
         Debug.Log($"[Battle] {skill.skillName} dealt {damage} (x{skill.combatDamageModifier}).");
         CleanDeadEnemies();
 
+        // Crowd-control skills (Sand Blind, Flash Bang) hit every surviving enemy.
+        if (skill.appliesStatus != StatusType.None && skill.statusTurns > 0)
+        {
+            foreach (BaseEnemy enemy in _combatEnemies)
+                if (enemy && enemy.gameObject.activeInHierarchy)
+                    enemy.ApplyStatus(skill.appliesStatus, skill.statusTurns);
+            Debug.Log($"[Battle] {skill.skillName} inflicted {skill.appliesStatus} ({skill.statusTurns} turns) on all enemies.");
+        }
+
         if (_combatEnemies.Count == 0)
             EndCombat();
         else
@@ -253,6 +262,22 @@ public class CombatManager : MonoBehaviour, ICombatService
 
             FrameEnemy(currentEnemy);
             EventBus.Trigger(COMBAT_ACTIVE_COMBATANT, (Character)currentEnemy);
+
+            // Crowd control: a stunned enemy loses its turn; a blinded one whiffs.
+            if (currentEnemy.HasStatus(StatusType.Stun))
+            {
+                Debug.Log($"[Battle] {currentEnemy.name} is stunned and loses its turn!");
+                currentEnemy.TickStatuses();
+                yield return new WaitForSeconds(0.8f);
+                continue;
+            }
+            if (currentEnemy.HasStatus(StatusType.Blind))
+            {
+                Debug.Log($"[Battle] {currentEnemy.name} is blinded — its attack misses!");
+                currentEnemy.TickStatuses();
+                yield return new WaitForSeconds(0.8f);
+                continue;
+            }
 
             if (_playerIsDodging)
             {

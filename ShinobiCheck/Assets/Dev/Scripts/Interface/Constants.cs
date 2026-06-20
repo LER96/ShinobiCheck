@@ -14,6 +14,9 @@ public class Constants
     // Visual/logical state of a node in the skill tree.
     public enum SkillNodeState { Owned, Available, NeedsParent, NeedsLevel, NeedsPoints }
 
+    // Combat crowd-control statuses.
+    public enum StatusType { None, Blind, Stun }
+
     [System.Serializable]
     public struct PlayerXpPerLevel { public int level; public int xp; }
 

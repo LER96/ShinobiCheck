@@ -125,4 +125,30 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
     public virtual void MoveTo(GridTile tile) { }
     public virtual void ApplyDamage(Character character) => character.TakeDamage(_damage);
     protected virtual IEnumerator TurnDelay() { yield return new WaitForSeconds(_turnDelay); }
+
+    #region Status Effects
+    private readonly Dictionary<StatusType, int> _statuses = new();
+
+    // Apply (or refresh) a status for a number of turns; longest duration wins.
+    public void ApplyStatus(StatusType status, int turns)
+    {
+        if (status == StatusType.None || turns <= 0) return;
+        if (_statuses.TryGetValue(status, out int current)) _statuses[status] = Mathf.Max(current, turns);
+        else _statuses.Add(status, turns);
+    }
+
+    public bool HasStatus(StatusType status) => _statuses.TryGetValue(status, out int turns) && turns > 0;
+
+    // Count every active status down by one (call once per the character's turn).
+    public void TickStatuses()
+    {
+        if (_statuses.Count == 0) return;
+        List<StatusType> keys = new(_statuses.Keys);
+        foreach (StatusType key in keys)
+        {
+            _statuses[key]--;
+            if (_statuses[key] <= 0) _statuses.Remove(key);
+        }
+    }
+    #endregion
 }

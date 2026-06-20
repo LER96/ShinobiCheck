@@ -25,4 +25,10 @@ public class SkillNodeSO : ScriptableObject
     public float combatDamageModifier = 1.0f;
     [Tooltip("True = a weapon (Wakizashi, Katana, Kunai...). False = a skill (Lightning Slash, Fire Bomb...). Used to group the combat ability bar.")]
     public bool isWeapon;
+
+    [Header("Status Effect (crowd control)")]
+    [Tooltip("Status inflicted on enemies. Blind = their next attacks miss; Stun = they skip their turn.")]
+    public StatusType appliesStatus = StatusType.None;
+    [Tooltip("How many enemy phases the status lasts.")]
+    public int statusTurns;
 }
