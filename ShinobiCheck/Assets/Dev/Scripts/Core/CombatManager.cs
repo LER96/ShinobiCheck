@@ -10,8 +10,14 @@ public class CombatManager : MonoBehaviour, ICombatService
     [Header("Presentation")]
     [SerializeField] private bool _faceOpponents = true;
 
-    [Header("Run Away")]
-    [SerializeField] [Range(0f, 1f)] private float _runSuccessChance = 0.5f;
+    [Header("Escape (Stealth-based)")]
+    [Tooltip("Base chance to escape with a plain run, before stealth.")]
+    [SerializeField] [Range(0f, 1f)] private float _runBaseChance = 0.35f;
+    [Tooltip("Extra escape chance per point of the player's Stealth stat.")]
+    [SerializeField] private float _stealthEscapeScale = 0.05f;
+    [Tooltip("Bonus escape chance added on top when a smoke bomb is thrown.")]
+    [SerializeField] [Range(0f, 1f)] private float _smokeEscapeBonus = 0.4f;
+    [SerializeField] [Range(0f, 1f)] private float _maxEscapeChance = 0.95f;
 
     private Player _player;
     [SerializeField] private List<BaseEnemy> _combatEnemies = new();
@@ -52,6 +58,8 @@ public class CombatManager : MonoBehaviour, ICombatService
             var enemy = (BaseEnemy)target;
             _combatEnemies.Add(enemy);
             FrameEnemy(enemy);
+            NotifyTurnOrderChanged();
+            EventBus.Trigger(COMBAT_STARTED);
             StartPlayerTurn();
         }
         else
@@ -59,9 +67,23 @@ public class CombatManager : MonoBehaviour, ICombatService
             var enemy = (BaseEnemy)initiator;
             _combatEnemies.Add(enemy);
             FrameEnemy(enemy);
+            NotifyTurnOrderChanged();
+            EventBus.Trigger(COMBAT_STARTED);
             StartEnemyTurnPhase();
         }
     }
+
+    // The combat HUD shows the player plus every active enemy, in this order.
+    public List<Character> BuildTurnOrder()
+    {
+        var order = new List<Character>();
+        if (_player != null) order.Add(_player);
+        foreach (var enemy in _combatEnemies)
+            if (enemy && enemy.gameObject.activeInHierarchy) order.Add(enemy);
+        return order;
+    }
+
+    private void NotifyTurnOrderChanged() => EventBus.Trigger(COMBAT_TURN_ORDER_CHANGED);
 
     // ─── COMBAT FRAMING ───────────────────────────────────────────────────────
     private void FrameEnemy(BaseEnemy enemy)
@@ -93,6 +115,7 @@ public class CombatManager : MonoBehaviour, ICombatService
         _playerIsDodging = false;
         _playerIsDeflecting = false;
         Debug.Log("[Battle] Player Turn!");
+        EventBus.Trigger(COMBAT_ACTIVE_COMBATANT, (Character)_player);
         BattleUIHandler.Instance.SetupPlayerTurnMenu(_player);
     }
 
@@ -143,25 +166,34 @@ public class CombatManager : MonoBehaviour, ICombatService
         AdvanceToEnemyPhase();
     }
 
-    // Dice roll escape. On failure the player loses their turn.
+    // Escape chance for the current player, optionally boosted by throwing a smoke bomb.
+    public float EscapeChance(bool withSmoke)
+    {
+        float stealth = _player != null && _player.PlayerData != null ? _player.PlayerData.Stealth : 0f;
+        float chance = _runBaseChance + stealth * _stealthEscapeScale + (withSmoke ? _smokeEscapeBonus : 0f);
+        return Mathf.Clamp(chance, 0f, _maxEscapeChance);
+    }
+
+    // Stealth-scaled escape. On failure the player loses their turn.
     public void ExecutePlayerRun()
     {
         if (!_isPlayerTurn) return;
         _isPlayerTurn = false;
 
-        if (Random.value <= _runSuccessChance)
+        float chance = EscapeChance(false);
+        if (Random.value <= chance)
         {
-            Debug.Log("[Battle] Escape successful!");
+            Debug.Log($"[Battle] Escape successful! (chance {chance:P0})");
             EndCombat();
         }
         else
         {
-            Debug.Log("[Battle] Escape failed — enemy phase begins.");
+            Debug.Log($"[Battle] Escape failed (chance {chance:P0}) — enemy phase begins.");
             AdvanceToEnemyPhase();
         }
     }
 
-    // Guaranteed escape, costs one smoke bomb.
+    // Throw a smoke bomb to escape. Consumes a bomb; evade chance scales with Stealth.
     public void ExecutePlayerSmokeBomb()
     {
         if (!_isPlayerTurn) return;
@@ -172,8 +204,18 @@ public class CombatManager : MonoBehaviour, ICombatService
         }
         _isPlayerTurn = false;
         _player.PlayerData.SmokeBombs--;
-        Debug.Log($"[Battle] Smoke bomb used! ({_player.PlayerData.SmokeBombs} remaining)");
-        EndCombat();
+
+        float chance = EscapeChance(true);
+        if (Random.value <= chance)
+        {
+            Debug.Log($"[Battle] Smoke bomb escape! (chance {chance:P0}, {_player.PlayerData.SmokeBombs} left)");
+            EndCombat();
+        }
+        else
+        {
+            Debug.Log($"[Battle] Smoke bomb failed (chance {chance:P0}) — enemy phase begins.");
+            AdvanceToEnemyPhase();
+        }
     }
 
     private void AdvanceToEnemyPhase()
@@ -207,6 +249,7 @@ public class CombatManager : MonoBehaviour, ICombatService
             if (!currentEnemy || !currentEnemy.gameObject.activeInHierarchy) continue;
 
             FrameEnemy(currentEnemy);
+            EventBus.Trigger(COMBAT_ACTIVE_COMBATANT, (Character)currentEnemy);
 
             if (_playerIsDodging)
             {
@@ -319,15 +362,21 @@ public class CombatManager : MonoBehaviour, ICombatService
         _combatEnemies.Add(enemy);
         FrameEnemy(enemy);  // face the player immediately on joining
         Debug.Log($"[Battle Reinforcements] {enemy.gameObject.name} joined the fight!");
+        NotifyTurnOrderChanged();
     }
 
     private void CleanDeadEnemies()
     {
+        bool removed = false;
         for (int i = _combatEnemies.Count - 1; i >= 0; i--)
         {
             if (!_combatEnemies[i] || !_combatEnemies[i].gameObject.activeInHierarchy)
+            {
                 _combatEnemies.RemoveAt(i);
+                removed = true;
+            }
         }
+        if (removed) NotifyTurnOrderChanged();
     }
 
     public void EndCombat()
@@ -337,6 +386,7 @@ public class CombatManager : MonoBehaviour, ICombatService
         _playerIsDodging = false;
         _playerIsDeflecting = false;
         Debug.Log("[Battle Resolved] Returning to map movement.");
+        EventBus.Trigger(COMBAT_ENDED);
         ServiceLocator.Get<IGameStateService>().SetState(GameState.Play);
         EventBus.Trigger(Constants.GAME_PLAYER_TURN);
     }

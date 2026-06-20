@@ -24,6 +24,8 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
 
     public float   MaxEnergy  { get => _maxEnergy; set => SetEnergy(value); }
     public float   MaxHP      { get => _maxHP;     set => _maxHP = value; }
+    public float   CurrentHP   => _currentHp;
+    public float   HealthRatio => _maxHP > 0f ? _currentHp / _maxHP : 0f;
     public CharacterAnimationHandler AnimationHandler => _animationHandler;
     public GameObject  Body          => _characterBody;
     public CharacterSO Data          => _characterData;

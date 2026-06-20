@@ -41,4 +41,10 @@ public class Constants
 
     // Game state
     public const string GAME_STATE_CHANGED = "Game State Changed";
+
+    // Combat HUD (turn order)
+    public const string COMBAT_STARTED            = "Combat Started";            // signal
+    public const string COMBAT_ENDED              = "Combat Ended";              // signal
+    public const string COMBAT_TURN_ORDER_CHANGED = "Combat Turn Order Changed"; // signal
+    public const string COMBAT_ACTIVE_COMBATANT   = "Combat Active Combatant";   // Action<Character>
 }

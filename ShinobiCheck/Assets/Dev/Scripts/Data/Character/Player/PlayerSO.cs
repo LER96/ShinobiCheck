@@ -11,6 +11,8 @@ public class PlayerSO : CharacterSO
     public int currentXP;
     public int currentLevel;
     public int SmokeBombs;
+    [Tooltip("Higher stealth = better chance to evade when escaping combat.")]
+    public int Stealth;
     [SerializeField] List<PlayerXpPerLevel> levelXPRequire= new List<PlayerXpPerLevel>();
     [SerializeField] List<SkillNodeSO> _skillCollected= new List<SkillNodeSO>();
 
