@@ -2,350 +2,130 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using static Constants;
+using static EnumHandler;
 
 public class BaseEnemy : Character
 {
-    [SerializeField] private Transform _eyePosition;
-    [SerializeField] private float _viewAngle = 90f;
-
-    protected BaseEnemySO _enemyData;
+    [Header("Movement Settings")]
+    protected int _steps;
+    protected Vector2Int _targetPos;
+    protected GridTile _target, _end;
     protected PathFinding _pathFinding;
-    protected List<GridTile> _path        = new();
-    [SerializeField] protected List<GridTile> _visibleTiles = new();
-    protected GridTile _nextStep;
+    protected List<GridTile> _path = new List<GridTile>();
 
+    [Header("Enemy Data")]
+    [SerializeField] private EnemyBT _bt;
+    protected BaseEnemySO _enemyData;
     protected string _id;
-    protected int    _gainXP;
-    protected float  _movementSpeed;
-    protected int    _visionRange;
-    protected int    _attackRange;
-    protected int    _steps;
+    protected int _gainXP;
+    protected float _movementSpeed;
+    protected int _visionRange;
+    protected int _attackRange;
 
-    protected List<Vector2Int> _patrolPath = new();
+    protected List<Vector2Int> _patrolPath = new List<Vector2Int>();
     protected int _currentPathIndex = 0;
+    protected bool _returningToStart = false;
 
-    [SerializeField] private Player _target;
-    private Vector2    _facingDirection    = Vector2.up;
-    private Vector2Int _targetPos;
-    private Vector2Int _lastKnownPlayerPos;
-    private EnemyBT _bt;
-    private System.Action<EmptyEventArgs> _enemyTurnAction;
-
-    public float ViewAngle => _viewAngle;
-    public Vector2 FacingDirection => _facingDirection;
-    public Transform Eyes => _eyePosition;
-    public int VisionRange  => _visionRange;
-    public int AttackRange  => _attackRange;
-    public string EnemyID  { get => _id; set => _id = value; }
+    public int VisionRange => _visionRange;
+    public int AttackRange => _attackRange;
+    public string EnemyID { get => _id; set => _id = value; }
     public Vector2Int TargetPosition { get => _targetPos; set => _targetPos = value; }
-    public Vector2Int LastKnownPlayerPos => _lastKnownPlayerPos;
-    public List<GridTile> Path=> _path;
-    public List<GridTile> VisibleTiles   { get => _visibleTiles; set => _visibleTiles = value; }
-    public GridTile NextTile => _nextStep;
-    public EnemyBT BT=> _bt;
-    public Player Target=> _target;
+    public List<GridTile> Path => _path;
 
     protected override void Start()
     {
         base.Start();
-        _bt= GetComponent<EnemyBT>();
+        _bt = GetComponent<EnemyBT>();
         _pathFinding = new PathFinding();
-        _enemyTurnAction = _ => StartEnemyAI();
-        EventBus.Register(GAME_ENEMY_TURN, _enemyTurnAction);
+        // Turns are now driven per-enemy by CombatManager (see TakeTurn), not the shared NPCTurn event.
     }
-
-    protected override void OnDisable()
-    {
-        if (_enemyTurnAction != null)
-        {
-            EventBus.Unregister(GAME_ENEMY_TURN, _enemyTurnAction);
-        }
-    }
-
-    private void Update() => CheckSight();
 
     protected override void SetData()
     {
         _enemyData = (BaseEnemySO)_characterData;
-        if (!_enemyData) return;
+        if (_enemyData == null) return;
 
-        _steps         = _enemyData.Steps;
-        _gainXP        = _enemyData.XP;
+        _steps = _enemyData.Steps;
+        _gainXP = _enemyData.XP;
         _movementSpeed = _enemyData.MoveSpeed;
-        _visionRange   = _enemyData.VisionRange;
-        _attackRange   = _enemyData.AttackRange;
-        _viewAngle     = _enemyData.VisionAngle;
+        _visionRange = _enemyData.VisionRange;
+        _attackRange = _enemyData.AttackRange;
 
-        if (string.IsNullOrEmpty(_id)) _id = _enemyData.ID;
+        if (string.IsNullOrEmpty(_id))
+            _id = _enemyData.ID;
+
         base.SetData();
     }
 
-    // ─── Sight ────────────────────────────────────────────────────────────────
-
-    public void CheckSight()
+    /// <summary>Called by CombatManager when this enemy's initiative slot comes up.</summary>
+    public void TakeTurn()
     {
-        if (!_bt) return;
-        var player = ServiceLocator.Get<IPlayerService>().PlayerCharacter;
-        if (!player) return;
-
-        if (IsPlayerVisible(player))
+        // A blinded enemy can't find its target this turn - it just fumbles and passes.
+        if (HasStatus(EnumHandler.StatusType.Blind))
         {
-            _lastKnownPlayerPos = player.CharacterPosition;
-            _targetPos          = player.CharacterPosition;
-            if (_bt.CurrentState != EnemyState.Combat)
-            {
-                _bt.SetState(EnemyState.Combat);
-                AlertNearbyEnemies();
-            }
+            CombatManager.Instance.EndTurn();
+            return;
+        }
+
+        if (_bt != null)
+        {
+            // If no branch acted (Failure), the enemy did nothing - end its turn so combat doesn't stall.
+            EnumHandler.BehaviourState result = _bt.ExecuteTurn();
+            if (result == EnumHandler.BehaviourState.Failure)
+                CombatManager.Instance.EndTurn();
         }
         else
         {
-            _target = null;
-            if (_bt.CurrentState == EnemyState.Combat)
-                _bt.SetState(EnemyState.Suspicion);
+            CombatManager.Instance.EndTurn();
         }
     }
 
-    private bool IsPlayerVisible(Player player)
+    protected override void OnDisable()
     {
-        if (_visibleTiles.Count == 0) return false;
-        foreach (var tile in _visibleTiles)
+        base.OnDisable();
+    }
+
+    // --- Actions called by the Behavior Tree Nodes ---
+
+    public void MoveTowards(Vector2Int targetPos)
+    {
+        _path.Clear();
+        GridTile target = GameManager.Instance.Map.GetTile(targetPos);
+        _path = _pathFinding.FindPath(_moveableSteps, _currentTile, target);
+
+        if (_path != null && _path.Count > 0)
         {
-            if (tile.CharacterTile == player)
-            {
-                _target = player;
-                return true;
-            }
+            // Path[0] is current tile, Path[1] is the next step
+            _path.RemoveAt(0);
+            GridTile nextStep = _path[0];
+
+            StartCoroutine(Delay(nextStep));
+            // 2. Perform the actual movement (using your existing MoveTo logic)
+            //MoveTo(nextStep);
         }
-        _target = null;
-        return false;
-    }
-
-    private bool HasLineOfSight(Vector3 start, Vector3 end, Player target)
-    {
-        Vector3 dir = end - start;
-        if (Physics.Raycast(start, dir.normalized, out RaycastHit hit, _visionRange))
-            if (hit.collider.gameObject == target.gameObject) { _target = target; return true; }
-        _target = null;
-        return false;
-    }
-
-    private void AlertNearbyEnemies()
-    {
-        foreach (var c in ServiceLocator.Get<IGameStateService>().Characters)
-            if (c is BaseEnemy other && other != this)
-                other.ReceiveAlert(_lastKnownPlayerPos);
-    }
-
-    public void ReceiveAlert(Vector2Int knownPos)
-    {
-        if (_bt.CurrentState == EnemyState.Combat) return;
-        _lastKnownPlayerPos = knownPos;
-        _targetPos          = knownPos;
-        _bt.SetState(EnemyState.Suspicion);
-    }
-
-    public void UpdateFacing(Vector2 dir)
-    {
-        if (dir != Vector2.zero) _facingDirection = dir;
-    }
-
-
-    private void StartEnemyAI()
-    {
-        if (!gameObject.activeInHierarchy) return;
-        _bt?.ExecuteTurn();
+        else
+        {
+            // If no path is found or we are already there, end turn
+            CombatManager.Instance.EndTurn();
+        }
     }
 
     public void PerformAttack()
     {
-        var combat = ServiceLocator.Get<ICombatService>();
-        if (combat.InCombat)
-        {
-            // Combat already running — join the roster instead of trying to restart it.
-            combat.JoinCombat(this);
-            return;
-        }
-        Debug.Log($"[Combat Trigger] {gameObject.name} ambushed the player!");
-        combat.StartCombat(this, ServiceLocator.Get<IPlayerService>().PlayerCharacter);
+        Debug.Log($"{gameObject.name} attacks the player!");
+        // Play animation, deal damage to PlayerManager.Instance.PlayerCharacter
+        Player target = PlayerManager.Instance.PlayerCharacter;
+        if (target != null)
+            target.TakeDamage(_damage);
+
+        CombatManager.Instance.EndTurn();
     }
-
-    public override void ApplyDamage(Character character)
-    {
-        character.TakeDamage(_damage);
-        EventBus.Trigger(GAME_PLAYER_TURN);
-    }
-
-    public override void TakeDamage(float damage) => base.TakeDamage(damage);
-
-    public override void Death()
-    {
-        TileReservations.ReleaseFor(this);   // free any tile this enemy had claimed
-        ServiceLocator.Get<IPlayerService>().PlayerCharacter.AddXP(_gainXP);
-        EventBus.Trigger(CHARACTER_DIE, (Character)this);
-        EventBus.Trigger(GAME_PLAYER_TURN);
-    }
-
-    // ─── Movement (exploration turns) ───────────────────────────────────────────
-    // Used by the patrol/suspicion/combat behaviour tree during GAME_ENEMY_TURN.
-    // Fires GAME_PLAYER_TURN when finished, because it IS an exploration turn.
-
-    public void MoveTowards(Vector2Int targetPos)
-    {
-        TileReservations.ReleaseFor(this);            // drop any stale claim from an interrupted move
-
-        _path.Clear();
-        var map = ServiceLocator.Get<IMapService>();
-        GridTile target = map.GetTile(targetPos);
-        _path = _pathFinding.FindPath(_moveableSteps, _currentTile, target);
-
-        if (_path == null || _path.Count <= 1)
-        {
-            EndTurnWithoutMoving();
-            return;
-        }
-
-        _path.RemoveAt(0);                            // remove the current tile
-
-        GridTile step = ChooseStep(_path[0], target, map);
-        if (step == null)                             // preferred + alternatives all taken → wait this turn
-        {
-            EndTurnWithoutMoving();
-            return;
-        }
-
-        _nextStep = step;
-        TileReservations.TryReserve(step, this);      // claim it so other enemies this turn avoid it
-        RotateTowards();
-        StartCoroutine(Delay(step));
-    }
-
-    // Decides which tile to step onto, resolving same-tile conflicts between enemies.
-    private GridTile ChooseStep(GridTile preferred, GridTile target, IMapService map)
-    {
-        if (IsStepFree(preferred)) return preferred;
-
-        // Preferred tile is taken — pick the best free neighbour that still gets us closer.
-        GridTile best = null;
-        int bestDist = int.MaxValue;
-        foreach (var offset in _moveableSteps)
-        {
-            GridTile candidate = map.GetTile(_currentTile.TilePositionInt + offset);
-            if (!IsStepFree(candidate)) continue;
-
-            int d = map.GetDistance(candidate.TilePositionInt, target.TilePositionInt);
-            if (d < bestDist) { bestDist = d; best = candidate; }
-        }
-
-        int stayDist = map.GetDistance(_currentTile.TilePositionInt, target.TilePositionInt);
-        // Only detour if it gets STRICTLY closer; otherwise wait (no shuffling between equal-distance tiles).
-        return (best != null && bestDist < stayDist) ? best : null;   // null → stay put
-    }
-
-    private bool IsStepFree(GridTile tile)
-    {
-        if (tile == null || !tile.Walkable || tile.TileType == TileType.Block) return false;
-        if (tile.CharacterTile != null && tile.CharacterTile != this) return false; // someone standing there
-        if (TileReservations.IsReserved(tile, this)) return false;                  // claimed by another enemy this turn
-        return true;
-    }
-
-    // Same hand-off the original code used when no path was available.
-    private void EndTurnWithoutMoving()
-    {
-        EventBus.Trigger(GAME_PLAYER_TURN);
-    }
-
-    // ─── Movement (combat reinforcement) ────────────────────────────────────────
-    // Steps ONE tile toward a target and reports back via onComplete.
-    // Does NOT fire GAME_PLAYER_TURN — combat owns its own turn loop.
-
-    public void ApproachInCombat(Vector2Int targetPos, System.Action onComplete)
-    {
-        TileReservations.ReleaseFor(this);
-
-        _path.Clear();
-        var map = ServiceLocator.Get<IMapService>();
-        GridTile target = map.GetTile(targetPos);
-        _path = _pathFinding.FindPath(_moveableSteps, _currentTile, target);
-
-        if (_path == null || _path.Count <= 1)
-        {
-            onComplete?.Invoke();          // nowhere to go — report done
-            return;
-        }
-
-        _path.RemoveAt(0);
-
-        GridTile step = ChooseStep(_path[0], target, map);
-        if (step == null)
-        {
-            onComplete?.Invoke();          // blocked this round — report done
-            return;
-        }
-
-        _nextStep = step;
-        TileReservations.TryReserve(step, this);
-        RotateTowards();
-        StartCoroutine(CombatStepRoutine(step, onComplete));
-    }
-
-    private IEnumerator CombatStepRoutine(GridTile target, System.Action onComplete)
-    {
-        yield return new WaitForSeconds(_turnDelay);
-
-        _currentTile  = target;
-        _characterPos = new Vector2Int(target.TilePosition.X, target.TilePosition.Y);
-
-        bool moved = false;
-        transform.DOMove(target.transform.position, _movementSpeed)
-            .OnComplete(() =>
-            {
-                TileReservations.Release(target);
-                _path.Remove(target);
-                moved = true;
-            });
-
-        yield return new WaitUntil(() => moved);
-        onComplete?.Invoke();              // hand control back to CombatManager — NO turn event
-    }
-
-    protected override void RotateTowards()
-    {
-        Vector3 dir   = _nextStep.transform.position - transform.position;
-        float   angle = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
-        transform.DORotateQuaternion(Quaternion.Euler(0, angle, 0), 0.3f)
-            .OnUpdate(() => UpdateFacing(new Vector2(transform.forward.x, transform.forward.z)));
-    }
-
-    public override void MoveTo(GridTile tile)
-    {
-        _currentTile  = tile;
-        _characterPos = new Vector2Int(tile.TilePosition.X, tile.TilePosition.Y);
-        transform.DOMove(_currentTile.transform.position, _movementSpeed)
-            .OnComplete(() => OnMoveComplete(tile));
-    }
-
-    private void OnMoveComplete(GridTile tile)
-    {
-        TileReservations.Release(tile);   // claim fulfilled — let it go
-        _path.Remove(tile);
-        EventBus.Trigger(GAME_PLAYER_TURN);
-    }
-
-    private IEnumerator Delay(GridTile target)
-    {
-        yield return new WaitForSeconds(_turnDelay);
-        MoveTo(target);
-    }
-
-    #region Patrol
 
     public GridTile GetNextPatrolPoint()
     {
         if (_patrolPath.Count == 0) return null;
-        return ServiceLocator.Get<IMapService>().GetTile(_patrolPath[_currentPathIndex]);
+        GridTile nextTarget = GameManager.Instance.Map.GetTile(_patrolPath[_currentPathIndex]);
+        return nextTarget;
     }
 
     public void AdvancePatrol()
@@ -353,27 +133,208 @@ public class BaseEnemy : Character
         _currentPathIndex = (_currentPathIndex + 1) % _patrolPath.Count;
     }
 
+    protected IEnumerator Delay(GridTile target)
+    {
+        yield return new WaitForSeconds(_turnDelay);
+        MoveTo(target);
+    }
+
+    public override void MoveTo(GridTile tile)
+    {
+        _currentTile = tile;
+        _characterPos = new Vector2Int(tile.TilePosition.X, tile.TilePosition.Y);
+
+        transform.DOMove(_currentTile.transform.position, _movementSpeed).OnComplete(() => OnComplete(tile));
+    }
+
+    protected void OnComplete(GridTile tile)
+    {
+        _path.Remove(tile);
+        CombatManager.Instance.EndTurn();
+    }
+
     public void SetPatrolPath(List<Vector2Int> path)
     {
         _patrolPath = path;
-        _patrolPath.Add(_startPos);
-        if (_patrolPath.Count > 0)
+        if (_patrolPath != null && _patrolPath.Count > 0)
         {
-            _targetPos        = _patrolPath[0];
+            _targetPos = _patrolPath[0];
             _currentPathIndex = 0;
+            _returningToStart = false;
         }
     }
-    #endregion
 
-    private void OnDrawGizmosSelected()
+    public override void TakeDamage(float takeDamage)
     {
-        Vector3 pos     = transform.position;
-        Vector3 forward = new Vector3(_facingDirection.x, 0, _facingDirection.y);
-        Gizmos.color = Color.red;
-        Gizmos.DrawRay(pos, forward * _visionRange);
-        Gizmos.color = Color.yellow;
-        Gizmos.DrawRay(pos, Quaternion.AngleAxis(-_viewAngle / 2, Vector3.up) * forward * _visionRange);
-        Gizmos.DrawRay(pos, Quaternion.AngleAxis( _viewAngle / 2, Vector3.up) * forward * _visionRange);
-        if (_target) Gizmos.DrawLine(_eyePosition.position, _target.Center.position);
+        base.TakeDamage(takeDamage);
+    }
+
+    public override void Death()
+    {
+        PlayerManager.Instance.PlayerCharacter.AddXP(_gainXP);
+        // CombatManager removes this enemy from the turn order via OnCharacterDie.
+        // No turn change here: an enemy usually dies during the player's turn.
+        GameManager.OnCharacterDie?.Invoke(this);
     }
 }
+
+//protected override void Start()
+//{
+//    GameManager.NPCTurn += OnEnemyTurn;
+//    base.Start();
+//    _pathFinding = new PathFinding();
+//}
+
+//protected override void OnDisable()
+//{
+//    GameManager.NPCTurn -= OnEnemyTurn;
+//}
+
+//public override void TakeDamage(float takeDamage)
+//{
+//    base.TakeDamage(takeDamage);
+//}
+
+//public override void Death()
+//{
+//    PlayerManager.Instance.PlayerCharacter.AddXP(_gainXP);
+//    GameManager.OnCharacterDie?.Invoke(this);
+//}
+
+//public void SetPatrolPath(List<Vector2Int> path)
+//{
+//    _patrolPath = path;
+//    if (_patrolPath != null && _patrolPath.Count > 0)
+//    {
+//        _targetPos = _patrolPath[0];
+//        _currentPathIndex = 0;
+//        _returningToStart = false;
+//    }
+//}
+
+//protected override void SetData()
+//{
+//    _enemyData = (BaseEnemySO)_characterData;
+//    if (_enemyData == null) return;
+
+//    _steps = _enemyData.Steps;
+//    _gainXP = _enemyData.XP;
+//    _movementSpeed = _enemyData.MoveSpeed;
+//    _visionRange = _enemyData.VisionRange;
+//    _attackRange = _enemyData.AttackRange;
+
+//    if (string.IsNullOrEmpty(_id))
+//        _id = _enemyData.ID;
+
+//    base.SetData();
+//}
+
+//protected void OnEnemyTurn()
+//{
+//    StartCoroutine(TurnDelay());
+//}
+
+//protected override IEnumerator TurnDelay()
+//{
+//    yield return new WaitForSeconds(_turnDelay);
+//    DecideMovement();
+//}
+
+//protected virtual void DecideMovement()
+//{
+//    //if (_root != null)
+//    //    _root.Evalute();
+
+//    // 1. If we don't have a path, we need to calculate one to the current targetPos
+//    if (_path == null || _path.Count == 0)
+//    {
+
+//        if (_currentTile.ComapreTile(_targetPos))
+//        {
+//            UpdateNextPatrolTarget();
+//        }
+
+//        _end = GameManager.Instance.Map.GetTile(_targetPos);
+//        _path = _pathFinding.FindPath(_moveableSteps, _currentTile, _end);
+
+//        if (_path == null || _path.Count <= 1)
+//        {
+//            GameManager.PlayerTurn?.Invoke();
+//            return;
+//        }
+
+//        _path.RemoveAt(0);
+//    }
+
+//    // 2. Identify the next tile in the path
+//    _target = _path[0];
+
+//    // 3. Attack Check: Is the Player on the next tile?
+//    if (_target.CharacterTile is Player)
+//    {
+//        Debug.Log($"{_target.CharacterTile} attacked by {_id}");
+//        _target.CharacterTile.TakeDamage(0); // Using 0 as per your previous code
+//        _path.Clear(); // End movement after attack
+//        return;
+//    }
+
+//    // 4. Obstacle Check: Is the tile occupied by another enemy or selected?
+//    if (_target.TileType == TileType.Occupied || _target.TileType == TileType.Selected)
+//    {
+//        _path.Clear();
+//        DecideMovement(); // Re-evaluate path
+//        return;
+//    }
+
+//    // 5. Move Execution
+//    _target.SetMat(TileType.Selected);
+//    MoveTo(_target);
+//}
+
+//private void UpdateNextPatrolTarget()
+//{
+//    if (_patrolPath == null || _patrolPath.Count == 0)
+//    {
+//        _targetPos = _startPos;
+//        return;
+//    }
+
+//    if (!_returningToStart)
+//    {
+//        _currentPathIndex++;
+
+//        // If we've finished all yellow points, head back to the original Red tile
+//        if (_currentPathIndex >= _patrolPath.Count)
+//        {
+//            _targetPos = _startPos;
+//            _returningToStart = true;
+//        }
+//        else
+//        {
+//            _targetPos = _patrolPath[_currentPathIndex];
+//        }
+//    }
+//    else
+//    {
+//        // We reached the Red tile, now restart the yellow waypoint loop
+//        _returningToStart = false;
+//        _currentPathIndex = 0;
+//        _targetPos = _patrolPath[0];
+//    }
+//}
+
+//public override void MoveTo(GridTile tile)
+//{
+//    _currentTile = tile;
+//    _characterPos = new Vector2Int(tile.TilePosition.X, tile.TilePosition.Y);
+
+//    transform.DOMove(_currentTile.transform.position, _movementSpeed).OnComplete(() => OnComplete(tile));
+//}
+
+//protected void OnComplete(GridTile tile)
+//{
+//    _path.Remove(tile);
+//    GameManager.PlayerTurn?.Invoke();
+//}
+
+//}

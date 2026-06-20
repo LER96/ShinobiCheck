@@ -1,85 +1,40 @@
 using System.Collections.Generic;
 using UnityEngine;
-using static Constants;
+using static EnumHandler;
 
 public class EnemyBT : BehaviourTree
 {
     private BaseEnemy _enemy;
-    private BehaviourNode _patrolTree;
-    private BehaviourNode _suspicionTree;
-    private BehaviourNode _combatTree;
-
-    private EnemyState _currentState = EnemyState.Patrol;
-    public EnemyState CurrentState => _currentState;
 
     protected override void Start()
     {
         _enemy = GetComponent<BaseEnemy>();
-        _patrolTree    = BuildPatrolTree();
-        _suspicionTree = BuildSuspicionTree();
-        _combatTree    = BuildCombatTree();
-        _root = _patrolTree;
+        _root = SetupTree();
     }
 
-    public void ExecuteTurn() => _root?.Evalute();
+    // Returns the result so the caller can end the turn if no branch acted.
+    public BehaviourState ExecuteTurn() => _root.Evalute();
 
-    public void SetState(EnemyState state)
+    protected override BehaviourNode SetupTree()
     {
-        if (_currentState == state) return;
-        _currentState = state;
-
-        _root = state switch
-        {
-            EnemyState.Patrol    => _patrolTree,
-            EnemyState.Suspicion => _suspicionTree,
-            EnemyState.Combat    => _combatTree,
-            _                    => _patrolTree
-        };
-
-        Debug.Log($"[BT] {_enemy.gameObject.name} → {state}");
-    }
-    
-    protected override BehaviourNode SetupTree() => BuildPatrolTree();
-
-    private BehaviourNode BuildPatrolTree()
-    {
-        return new Selector(new List<BehaviourNode>
-        {
-            new Sequence(new List<BehaviourNode>
-            {
-                new TaskPatrol(_enemy)
-            })
+        // 1. ATTACK BRANCH: If in range, attack.
+        Sequence attackSeq = new Sequence(new List<BehaviourNode> {
+            new CheckPlayerInAttackRange(_enemy), // Create this similarly to VisionCheck
+            new TaskAttackPlayer(_enemy)          // Calls _enemy.PerformAttack()
         });
-    }
 
-    private BehaviourNode BuildSuspicionTree()
-    {
-        return new Selector(new List<BehaviourNode>
-        {
-            new Sequence(new List<BehaviourNode>
-            {
-                new TaskMoveToLastKnown(_enemy),
-            }),
-            new Sequence(new List<BehaviourNode>
-            {
-                new TaskWaitAtLastKnown(_enemy),
-            })
+        // 2. CHASE BRANCH: If seen, move closer.
+        Sequence chaseSeq = new Sequence(new List<BehaviourNode> {
+            new CheckPlayerInVision(_enemy),
+            new TaskMoveToTarget(_enemy)         // Uses GetData("targetPos")
         });
-    }
 
-    private BehaviourNode BuildCombatTree()
-    {
-        return new Selector(new List<BehaviourNode>
-        {
-            new Sequence(new List<BehaviourNode>
-            {
-                new CheckPlayerInAttackRange(_enemy),
-                new TaskAttackPlayer(_enemy)
-            }),
-            new Sequence(new List<BehaviourNode>
-            {
-                new TaskMoveToTarget(_enemy)
-            })
+        // 3. PATROL BRANCH: Otherwise, walk waypoints.
+        Sequence patrolSeq = new Sequence(new List<BehaviourNode> {
+            new TaskPatrol(_enemy)
         });
+
+        // ROOT: Prioritize Attack > Chase > Patrol
+        return new Selector(new List<BehaviourNode> { attackSeq, chaseSeq, patrolSeq });
     }
 }

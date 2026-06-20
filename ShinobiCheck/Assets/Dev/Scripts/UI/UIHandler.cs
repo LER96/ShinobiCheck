@@ -1,37 +1,19 @@
 using UnityEngine;
-using UnityEngine.UI;
 
-public class UIHandler : MonoBehaviour, IUIService
+public class UIHandler : MonoBehaviour
 {
-    [SerializeField] private Button _passTurnButton;
     [SerializeField] private EnergybarUI _energyBar;
-    [SerializeField] private HPBarUI _hpBar;
+    [SerializeField] private CombatHUD _combatHUD;
+    [SerializeField] private AbilityBarUI _abilityBar;
 
     public EnergybarUI EnergyBar => _energyBar;
-    public HPBarUI HPBar => _hpBar;
+    public CombatHUD CombatHUD => _combatHUD;
+    public AbilityBarUI AbilityBar => _abilityBar;
 
-    private void Awake()
-    {
-        ServiceLocator.Register<IUIService>(this);
-    }
-    
     private void Start()
-    {
-        _passTurnButton.onClick.AddListener(OnPassTurnClicked);
+    { 
+        GameManager.Instance.UI = this;
     }
 
-    private void OnPassTurnClicked()
-    {
-        var player = ServiceLocator.Get<IPlayerService>().PlayerCharacter;
-        if (player != null)
-        {
-            player.RequestPassTurn();
-        }
-    }
 
-    private void OnDestroy()
-    {
-        ServiceLocator.Unregister<IUIService>();
-        _passTurnButton.onClick.RemoveListener(OnPassTurnClicked);
-    }
 }
