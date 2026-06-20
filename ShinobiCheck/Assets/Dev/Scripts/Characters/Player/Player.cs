@@ -1,74 +1,94 @@
 using DG.Tweening;
-using NUnit.Framework;
 using System.Collections;
 using System.Collections.Generic;
-using Unity.Mathematics;
-using Unity.VisualScripting;
+using UnityEngine.InputSystem;
 using UnityEngine;
-using UnityEngine.TextCore.Text;
-using static EnumHandler;
+using static Constants;
 
 public class Player : Character
 {
     private PlayerSO _data;
 
-    //Leveling
+    [SerializeField] private Transform _centerBody;
     [SerializeField] private int _radarRadius;
     [SerializeField] private int _xpToNextLevel;
     [SerializeField] private MaskPositionUpdater _maskPositionUpdater;
-    private bool _isMoving;
-    private Character _enemy;
-    private PlayerLoadout _loadout;
-    private List<PlayerXpPerLevel> _xps= new List<PlayerXpPerLevel>();
 
-    public bool IsMoving=> _isMoving;
-    public PlayerSO PlayerData => _data;
-    public PlayerLoadout Loadout => _loadout != null ? _loadout : (_loadout = GetComponent<PlayerLoadout>());
-    public int RadarRadius { get => _radarRadius; set => SetRadius(value); }// _radarRadius = value; }
-    public int CurrentLevel { get => _data.currentLevel; set=> _data.currentLevel=value; }
-    public int CurrentXP { get => _data.currentXP; set=> _data.currentXP=value; }
-    public int SkillPoints {get=> _data.SkillPoints; set=> _data.SkillPoints=value; }
+    private bool      _isMoving;
+    private Character _enemy;
+    private List<PlayerXpPerLevel> _xps = new();
+
+    public bool      IsMoving     => _isMoving;
+    public PlayerSO  PlayerData   => _data;
+    public Transform Center       => _centerBody;
+    public int RadarRadius  { get => _radarRadius;        set => SetRadius(value); }
+    public int CurrentLevel { get => _data.currentLevel;  set => _data.currentLevel = value; }
+    public int CurrentXP    { get => _data.currentXP;     set => _data.currentXP = value; }
+    public int SkillPoints  { get => _data.SkillPoints;   set => _data.SkillPoints = value; }
 
     protected override void Start()
     {
-        GameManager.OnPlayerLeveledUp += SetData;
-        PlayerManager.Instance.PlayerCharacter = this;
+        ServiceLocator.Get<IPlayerService>().PlayerCharacter = this;
+        EventBus.Register(PLAYER_LEVELED_UP, SetData);     // signal subscription — same method used to unregister
         base.Start();
         _maskPositionUpdater = GetComponent<MaskPositionUpdater>();
-        //SetData();
+        EventBus.Trigger(CAMERA_SET_TARGET, transform);
+    }
+
+    private void Update()
+    {
+        HandleTurnInput();
+    }
+
+    private void HandleTurnInput()
+    {
+        if (Keyboard.current != null && Keyboard.current.qKey.wasPressedThisFrame)
+        {
+            RequestPassTurn();
+        }
+    }
+
+    // Public gateway method for BOTH the button click and the keybind
+    public void RequestPassTurn()
+    {
+        if (_isMoving)
+        {
+            Debug.LogWarning("[Player] Cannot pass turn while moving!");
+            return;
+        }
+
+        Debug.Log("[Player] Manually passing turn...");
+
+        PassTurn();
+    }
+
+    private void OnDestroy()
+    {
+        EventBus.Unregister(PLAYER_LEVELED_UP, SetData);   // removes the exact handler registered in Start
     }
 
     protected override void SetData()
     {
         _data = (PlayerSO)_characterData;
-        if (_data == null) return;
-        _xps = _data.XpPerLevels;
-        _xpToNextLevel = _xps[CurrentLevel-1].xp;
-        _radarRadius = _data.RadarRadius;
+        if (!_data) return;
+        _xps           = _data.XpPerLevels;
+        _xpToNextLevel = _xps[CurrentLevel - 1].xp;
+        _radarRadius   = _data.RadarRadius;
         base.SetData();
-
-        foreach (SkillNodeSO skill in _data.SkillsCollected)
-        {
-            if (skill.effect != null)
-            {
-                skill.effect.Apply(this);
-            }
-        }
+        foreach (var skill in _data.SkillsCollected)
+            if (skill.effect) skill.effect.Apply(this);
     }
 
     public void AddXP(int amount)
     {
         CurrentXP += amount;
-        if (CurrentXP >= _xpToNextLevel)
-        {
-            LevelUp();
-        }
+        if (CurrentXP >= _xpToNextLevel) LevelUp();
     }
 
     private void SetRadius(int range)
     {
         _radarRadius = range;
-        _maskPositionUpdater.Radius= _radarRadius;
+        _maskPositionUpdater.Radius = _radarRadius;
     }
 
     private void LevelUp()
@@ -76,40 +96,26 @@ public class Player : Character
         CurrentLevel++;
         CurrentXP -= _xpToNextLevel;
         SkillPoints++;
-
-        GameManager.OnPlayerLeveledUp?.Invoke();
+        EventBus.Trigger(PLAYER_LEVELED_UP);
     }
 
-    public void Rebuild()
-    {
-        SetData();
-    }
-
-    public void PassTurn()
-    {
-        StartCoroutine(TurnDelay());
-    }
+    public void Rebuild() => SetData();
+    public void PassTurn() => StartCoroutine(TurnDelay());
 
     public void ActivateMoveableSkils()
     {
-        foreach(SkillNodeSO skill in _data.SkillsCollected)
-        {
-            if(skill.effect is MobilityEffectSO)
-            {
-                MobilityEffectSO mobility= (MobilityEffectSO)skill.effect;
-                if (mobility != null)
-                    mobility.Apply(this);
-            }
-        }
+        foreach (var skill in _data.SkillsCollected)
+            if (skill.effect is MobilityEffectSO mobility)
+                mobility.Apply(this);
     }
 
     protected override void SetMoveable(List<GridTile> tiles)
     {
         _moveableTile.Clear();
-        for (int i = 0; i < tiles.Count; i++)
+        foreach (var tile in tiles)
         {
-            _moveableTile.Add(tiles[i]);
-            tiles[i].SetMat(TileType.Active);
+            _moveableTile.Add(tile);
+            tile.SetMat(TileType.Active);
         }
     }
 
@@ -117,13 +123,11 @@ public class Player : Character
     {
         if (UseEnergy(-1))
         {
-            _isMoving = true;
-            _currentTile = tile;
+            _isMoving     = true;
+            _currentTile  = tile;
             _characterPos = new Vector2Int(tile.TilePosition.X, tile.TilePosition.Y);
             RotateTowards();
             SetAnimation();
-            //transform.DOMove(_currentTile.transform.position, 1f).OnComplete(() => ReachedDestination());
-            //transform.DOJump(tile.transform.position, 3, 1, .5f).OnComplete(() => ReachedDestination());
         }
         else
         {
@@ -135,71 +139,88 @@ public class Player : Character
     protected override void SetAnimation()
     {
         if (_currentTile.CharacterTile is BaseEnemy)
-        {
             _animationHandler.PlayAnimation("Attack");
-        }
         else if (_currentTile.JumpingOver)
-        {
             _animationHandler.PlayAnimation("JumpOver");
-        }
         else
             _animationHandler.PlayAnimation("Roll");
     }
 
     public void MoveToTile(float duration)
     {
-        transform.DOMove(_currentTile.transform.position, duration).OnComplete(() => ReachedDestination());
+        transform.DOMove(_currentTile.transform.position, duration)
+            .OnComplete(ReachedDestination);
     }
 
     public void Attack()
     {
-        if (_currentTile == null) return;
+        if (!_currentTile) return;
+        if (_currentTile.CharacterTile is BaseEnemy enemy)
+        {
+            // Deal the map strike damage first
+            ApplyDamage(enemy);
 
-        if (_currentTile.CharacterTile is BaseEnemy)
-            _enemy = _currentTile.CharacterTile;
-
-        if (_enemy == null) return;
-        ApplyDamage(_enemy);
+            // Check if the enemy survived the ambush strike
+            if (enemy.gameObject.activeInHierarchy)
+            {
+                Debug.Log("[Combat Trigger] Enemy survived! Entering structured Battle Mode.");
+                ServiceLocator.Get<ICombatService>().StartCombat(this, enemy);
+            }
+            else
+            {
+                Debug.Log("[Combat Trigger] Stealth Instant Kill! No battle mode entered.");
+                // Continue exploration mode normally
+                ReachedDestination();
+            }
+        }
     }
 
     public override void ApplyDamage(Character character)
     {
-        if (character == null) return;
+        if (!character) return;
         character.TakeDamage(_damage);
+    }
+
+    public override void TakeDamage(float damage)
+    {
+        _currentHp -= damage;
+        SetUIRatio();
+        if (_currentHp <= 0) { _currentHp = 0; Death(); }
     }
 
     private void ReachedDestination()
     {
         _isMoving = false;
         Attack();
-
-        if (_currentEnergy == 0)
-            PassTurn();
-        else
-        {
-            GameManager.Instance.Map.SetBoard();
-        }
+        if (_currentEnergy == 0) PassTurn();
+        else ServiceLocator.Get<IMapService>().SetBoard();
     }
 
     protected override void SetCharacterPos(GridTile tile)
     {
         base.SetCharacterPos(tile);
-        //GameManager.Instance.Map.UpdateVisibility(_currentTile.TilePositionInt, _data.RadarRadius);
+        if (_data != null)
+            ServiceLocator.Get<IMapService>()
+                .UpdateVisibility(_currentTile.TilePositionInt, _data.RadarRadius);
     }
 
     public void UpdateVisible()
     {
-        GameManager.Instance.Map.UpdateVisibility(_currentTile.TilePositionInt, _radarRadius);
+        if (!_currentTile) return;
+        if (!ServiceLocator.TryGet<IMapService>(out var map)) return;
+        map.UpdateVisibility(_currentTile.TilePositionInt, _radarRadius);
     }
 
     protected override IEnumerator TurnDelay()
     {
         yield return new WaitForSeconds(_turnDelay);
         UseEnergy(1);
-        Loadout?.TickCooldowns();
-        // Hand off to the next entity in the initiative order.
-        CombatManager.Instance.EndTurn();
+
+        bool hasEnemies = false;
+        foreach (var c in ServiceLocator.Get<IGameStateService>().Characters)
+            if (c is BaseEnemy) { hasEnemies = true; break; }
+
+        if (hasEnemies) EventBus.Trigger(GAME_ENEMY_TURN);
+        else            EventBus.Trigger(GAME_PLAYER_TURN);
     }
-
 }
-
