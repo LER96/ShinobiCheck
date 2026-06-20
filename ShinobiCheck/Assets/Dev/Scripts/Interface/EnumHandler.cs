@@ -19,6 +19,15 @@ public class EnumHandler
 
     public enum SkillType { Radar, Sight, Energy, Mobility, Stealth, Control }
 
+    // --- Combat ---
+    public enum CombatActionType { Weapon, Skill }
+
+    // How an action picks its target tile.
+    public enum TargetType { SingleEnemy, Tile, AreaAroundTarget, AreaAroundSelf, Self }
+
+    // Status effects an action can inflict.
+    public enum StatusType { None, Blind, Stun }
+
     [System.Serializable]
     public struct PlayerXpPerLevel
     {

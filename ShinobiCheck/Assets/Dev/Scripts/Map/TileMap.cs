@@ -114,6 +114,16 @@ public class TileMap : MonoBehaviour
             //On Cliked Mouse
             if (Mouse.current.leftButton.wasPressedThisFrame && !_ismoving)
             {
+                // Combat targeting: if a non-default weapon/skill is selected, use it on this tile
+                // (instead of moving). The default weapon (Wakizashi) keeps the normal move/attack path.
+                PlayerLoadout loadout = PlayerManager.Instance.PlayerCharacter.Loadout;
+                if (loadout != null && loadout.RequiresTargeting(loadout.Selected))
+                {
+                    if (loadout.UseSelectedOn(_tile))
+                        SetBoard();
+                    return;
+                }
+
                 if (_tile.Walkable == false || _tile.TileType == TileType.Occupied || _tile.TileType == TileType.Block) return;
                 _tile.SetMat(TileType.Selected);
                 if (_selected != null && _selected != _previous)
