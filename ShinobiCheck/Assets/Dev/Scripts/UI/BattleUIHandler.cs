@@ -24,6 +24,8 @@ public class BattleUIHandler : MonoBehaviour
     [Header("Result Feedback")]
     [SerializeField] private GameObject _dodgeResultPanel;
     [SerializeField] private GameObject _deflectResultPanel;
+    [SerializeField] private GameObject _feedbackPanel;        // generic popup (Stunned!, Missed!, ...)
+    [SerializeField] private TextMeshProUGUI _feedbackLabel;
     [SerializeField] private float _resultDisplayDuration = 0.6f;
 
     [Header("Prefab References")]
@@ -150,6 +152,18 @@ public class BattleUIHandler : MonoBehaviour
         DOVirtual.DelayedCall(_resultDisplayDuration, () =>
         {
             if (_deflectResultPanel) _deflectResultPanel.SetActive(false);
+        });
+    }
+
+    // Generic floating popup used for status feedback (Stunned!, Blinded — missed!, ...).
+    public void ShowFeedback(string message)
+    {
+        if (!_feedbackPanel) return;
+        if (_feedbackLabel) _feedbackLabel.text = message;
+        _feedbackPanel.SetActive(true);
+        DOVirtual.DelayedCall(_resultDisplayDuration, () =>
+        {
+            if (_feedbackPanel) _feedbackPanel.SetActive(false);
         });
     }
 

@@ -267,6 +267,7 @@ public class CombatManager : MonoBehaviour, ICombatService
             if (currentEnemy.HasStatus(StatusType.Stun))
             {
                 Debug.Log($"[Battle] {currentEnemy.name} is stunned and loses its turn!");
+                BattleUIHandler.Instance.ShowFeedback("Stunned!");
                 currentEnemy.TickStatuses();
                 yield return new WaitForSeconds(0.8f);
                 continue;
@@ -274,6 +275,7 @@ public class CombatManager : MonoBehaviour, ICombatService
             if (currentEnemy.HasStatus(StatusType.Blind))
             {
                 Debug.Log($"[Battle] {currentEnemy.name} is blinded — its attack misses!");
+                BattleUIHandler.Instance.ShowFeedback("Blinded — missed!");
                 currentEnemy.TickStatuses();
                 yield return new WaitForSeconds(0.8f);
                 continue;
