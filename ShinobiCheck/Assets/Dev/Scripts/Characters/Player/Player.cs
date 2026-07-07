@@ -157,10 +157,8 @@ public class Player : Character
         if (!_currentTile) return;
         if (_currentTile.CharacterTile is BaseEnemy enemy)
         {
-            // Deal the map strike damage first
             ApplyDamage(enemy);
-
-            // Check if the enemy survived the ambush strike
+            
             if (enemy.gameObject.activeInHierarchy)
             {
                 Debug.Log("[Combat Trigger] Enemy survived! Entering structured Battle Mode.");
@@ -169,7 +167,6 @@ public class Player : Character
             else
             {
                 Debug.Log("[Combat Trigger] Stealth Instant Kill! No battle mode entered.");
-                // Continue exploration mode normally
                 ReachedDestination();
             }
         }
