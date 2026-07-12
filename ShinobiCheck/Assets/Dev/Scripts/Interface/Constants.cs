@@ -1,0 +1,57 @@
+using UnityEngine;
+
+public class Constants
+{
+    public enum BehaviourState { Running, Success, Failure }
+    public enum TileType
+    {
+        Active, Inactive, Hover, Selected,
+        Path, Occupied, Walkable, Block, PlayerStart, EnemyStart
+    }
+    public enum EnemyState { Patrol, Suspicion, Combat }
+    public enum SkillType { Radar, Sight, Energy, HP, Mobility, Stealth, Control, Attack }
+
+    // Visual/logical state of a node in the skill tree.
+    public enum SkillNodeState { Owned, Available, NeedsParent, NeedsLevel, NeedsPoints }
+
+    // Combat crowd-control statuses.
+    public enum StatusType { None, Blind, Stun }
+
+    [System.Serializable]
+    public struct PlayerXpPerLevel { public int level; public int xp; }
+
+    [System.Serializable]
+    public struct SkillTreeBtnPerLevel { public int Level; public SkillNodeSO skill; }
+
+    // Camera
+    public const string CAMERA_SET_TARGET   = "Camera Target";
+    public const string COMBAT_FRAME_TARGET = "Combat Frame Target";
+
+    // Turns
+    public const string GAME_PLAYER_TURN = "Player's Turn";
+    public const string GAME_ENEMY_TURN  = "Enemy's Turn";
+
+    // Characters
+    public const string CHARACTER_JOIN = "Character Join";
+    public const string CHARACTER_DIE  = "Character Die";
+
+    // Player
+    public const string PLAYER_GAIN_XP       = "Gain XP";
+    public const string PLAYER_LEVELED_UP    = "Player Leveled Up";
+    public const string PLAYER_SKILL_CHANGED = "Skill Changed";
+
+    public const string SKILL_UNLOCKED= "Skill Unlocked";        // signal
+    public const string SKILL_FOCUSED = "Skill Focused";         // Action<SkillNodeSO>
+
+    // Map
+    public const string MAP_READY = "Map Ready";
+
+    // Game state
+    public const string GAME_STATE_CHANGED = "Game State Changed";
+
+    // Combat HUD (turn order)
+    public const string COMBAT_STARTED            = "Combat Started";            // signal
+    public const string COMBAT_ENDED              = "Combat Ended";              // signal
+    public const string COMBAT_TURN_ORDER_CHANGED = "Combat Turn Order Changed"; // signal
+    public const string COMBAT_ACTIVE_COMBATANT   = "Combat Active Combatant";   // Action<Character>
+}

@@ -1,27 +1,21 @@
-using NUnit.Framework;
 using System;
 using System.Collections.Generic;
+using Unity;
 using UnityEngine;
-using static EnumHandler;
+using static Constants;
 
-public class PlayerManager : MonoBehaviour
+public class PlayerManager : MonoBehaviour, IPlayerService
 {
-    public static PlayerManager Instance;
-
-    public static Action PlayerStartTurn;
-    public static Action PlayerEndTurn;
-
-    [SerializeField] Player _handler;
-
-    private List<PlayerXpPerLevel> _xps = new List<PlayerXpPerLevel>();
-
-    public Player PlayerCharacter {get=> _handler; set=> _handler=value; }
+    [SerializeField] private Player _handler;
+    public Player PlayerCharacter { get => _handler; set => _handler = value; }
 
     private void Awake()
     {
-        Instance = this;
+        ServiceLocator.Register<IPlayerService>(this);
     }
 
-    
-
+    private void OnDestroy()
+    {
+        ServiceLocator.Unregister<IPlayerService>();
+    }
 }

@@ -1,7 +1,7 @@
 using NUnit.Framework;
 using System.Collections.Generic;
 using UnityEngine;
-using static EnumHandler;
+using static Constants;
 
 [CreateAssetMenu (fileName ="Skill Tree", menuName ="ScriptableObject/Skill/Tree")]
 public class SkillTreeSO : ScriptableObject

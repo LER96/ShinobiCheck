@@ -3,12 +3,12 @@ using UnityEngine.UI;
 using TMPro;
 
 /// <summary>
-/// One portrait in the combat turn-order bar. Bound by CombatHUD.
+/// One portrait in the combat turn-order bar. Bound by CombatTurnOrderHUD.
 /// </summary>
 public class TurnOrderSlotUI : MonoBehaviour
 {
     [SerializeField] private Image _portrait;
-    [SerializeField] private Image _activeFrame;   // shown only on the acting character
+    [SerializeField] private Image _activeFrame;   // shown only on the acting combatant
     [SerializeField] private Image _healthFill;    // optional Filled image (fillAmount 0..1)
     [SerializeField] private TMP_Text _nameLabel;
 

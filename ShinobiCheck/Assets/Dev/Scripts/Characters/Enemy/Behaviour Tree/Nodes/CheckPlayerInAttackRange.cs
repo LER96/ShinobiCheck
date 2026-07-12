@@ -1,30 +1,22 @@
 using UnityEngine;
-using static EnumHandler;
+using static Constants;
+
 public class CheckPlayerInAttackRange : BehaviourNode
 {
     private BaseEnemy _enemy;
 
-    public CheckPlayerInAttackRange(BaseEnemy enemy) : base()
-    {
-        _enemy = enemy;
-    }
+    public CheckPlayerInAttackRange(BaseEnemy enemy) : base() => _enemy = enemy;
 
     public override BehaviourState Evalute()
     {
-        Player player = PlayerManager.Instance.PlayerCharacter;
-        if (player == null) return BehaviourState.Failure;
+        Player player = _enemy.Target;
+        if (!player) return BehaviourState.Failure;
+        
+        TileMap map = ServiceLocator.Get<IGameStateService>().TileMap;
+        if(!map) return BehaviourState.Failure;
 
-        // Manhattan distance (Grid steps)
-        int dist = Mathf.Abs(_enemy.CharacterPosition.x - player.CharacterPosition.x) +
-                   Mathf.Abs(_enemy.CharacterPosition.y - player.CharacterPosition.y);
+        int dist = map.GetDistance(_enemy.CharacterPosition, player.CharacterPosition);
 
-        if (dist <= _enemy.AttackRange)
-        {
-            _state = BehaviourState.Success;
-            return _state;
-        }
-
-        _state = BehaviourState.Failure;
-        return _state;
+        return dist <= _enemy.AttackRange ? BehaviourState.Success : BehaviourState.Failure;
     }
 }

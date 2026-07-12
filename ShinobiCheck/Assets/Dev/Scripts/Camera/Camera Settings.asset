@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1984c12fd50c444185724792721febc, type: 3}
+  m_Name: Camera Settings
+  m_EditorClassIdentifier: Assembly-CSharp::CameraSO
+  startingDistance: 28
+  minDistance: 5
+  maxDistance: 50
+  zoomSpeed: 10
+  zoomSmoothTime: 0.1
+  rotateSpeed: 10
+  combatBackDistance: 3.5
+  combatShoulderOffset: 0.9
+  combatHeight: 1.8
+  combatLookHeight: 1.2
+  combatTransitionTime: 0.6
+  combatRightShoulder: 1

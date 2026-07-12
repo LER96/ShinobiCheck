@@ -14,10 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   skillName: Expert Vision
   tree: 1
-  tier: 0
+  tier: 2
   pointCost: 1
   requiredLevel: 1
-  parent: {fileID: 0}
+  parent: {fileID: 11400000, guid: 8498046db1a644e4a9badc2bad498084, type: 2}
   effect: {fileID: 11400000, guid: 4d7bff0c4556432429a762aa8c0be7f9, type: 2}
   icon: {fileID: 0}
   description: Shows Enemy Full Path

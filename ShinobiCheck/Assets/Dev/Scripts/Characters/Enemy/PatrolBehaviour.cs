@@ -1,4 +1,5 @@
 using UnityEngine;
+using static Constants;
 
 public class PatrolBehaviour: BehaviourNode
 {
@@ -6,8 +7,11 @@ public class PatrolBehaviour: BehaviourNode
 
     public PatrolBehaviour()
     {
-        tileMap = GameManager.Instance.Map;
+        tileMap = ServiceLocator.Get<TileMap>();
     }
 
-    //public void 
+    public override BehaviourState Evalute()
+    {
+        throw new System.NotImplementedException();
+    }
 }

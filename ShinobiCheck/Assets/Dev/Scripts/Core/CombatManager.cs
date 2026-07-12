@@ -1,0 +1,423 @@
+// Inside Assets/Dev/Scripts/Core/CombatManager.cs
+using System.Collections;
+using System.Collections.Generic;
+using DG.Tweening;
+using UnityEngine;
+using static Constants;
+
+public class CombatManager : MonoBehaviour, ICombatService
+{
+    [Header("Presentation")]
+    [SerializeField] private bool _faceOpponents = true;
+
+    [Header("Escape (Stealth-based)")]
+    [Tooltip("Base chance to escape with a plain run, before stealth.")]
+    [SerializeField] [Range(0f, 1f)] private float _runBaseChance = 0.35f;
+    [Tooltip("Extra escape chance per point of the player's Stealth stat.")]
+    [SerializeField] private float _stealthEscapeScale = 0.05f;
+    [Tooltip("Bonus escape chance added on top when a smoke bomb is thrown.")]
+    [SerializeField] [Range(0f, 1f)] private float _smokeEscapeBonus = 0.4f;
+    [SerializeField] [Range(0f, 1f)] private float _maxEscapeChance = 0.95f;
+
+    private Player _player;
+    [SerializeField] private List<BaseEnemy> _combatEnemies = new();
+    private bool _inCombat;
+    private bool _isPlayerTurn;
+    private DefenseChoice _currentDefenseChoice;
+    private bool _waitingForPlayerDefense;
+    
+    private bool _playerIsDodging;
+    private bool _playerIsDeflecting;
+
+    public List<BaseEnemy> CombatEnemies => _combatEnemies;
+    public enum DefenseChoice { None, Block, DeflectSuccess, DeflectFailure }
+    public bool InCombat => _inCombat;
+
+    private void Awake()
+    {
+        ServiceLocator.Register<ICombatService>(this);
+    }
+
+    private void OnDestroy()
+    {
+        ServiceLocator.Unregister<ICombatService>();
+    }
+
+    public void StartCombat(Character initiator, Character target)
+    {
+        if (_inCombat) return;
+
+        _inCombat = true;
+        _combatEnemies.Clear();
+
+        _player = ServiceLocator.Get<IPlayerService>().PlayerCharacter;
+        ServiceLocator.Get<IGameStateService>().SetState(GameState.Battle);
+
+        if (initiator is Player)
+        {
+            var enemy = (BaseEnemy)target;
+            _combatEnemies.Add(enemy);
+            FrameEnemy(enemy);
+            NotifyTurnOrderChanged();
+            EventBus.Trigger(COMBAT_STARTED);
+            StartPlayerTurn();
+        }
+        else
+        {
+            var enemy = (BaseEnemy)initiator;
+            _combatEnemies.Add(enemy);
+            FrameEnemy(enemy);
+            NotifyTurnOrderChanged();
+            EventBus.Trigger(COMBAT_STARTED);
+            StartEnemyTurnPhase();
+        }
+    }
+
+    // The combat HUD shows the player plus every active enemy, in this order.
+    public List<Character> BuildTurnOrder()
+    {
+        var order = new List<Character>();
+        if (_player != null) order.Add(_player);
+        foreach (var enemy in _combatEnemies)
+            if (enemy && enemy.gameObject.activeInHierarchy) order.Add(enemy);
+        return order;
+    }
+
+    private void NotifyTurnOrderChanged() => EventBus.Trigger(COMBAT_TURN_ORDER_CHANGED);
+
+    // ─── COMBAT FRAMING ───────────────────────────────────────────────────────
+    private void FrameEnemy(BaseEnemy enemy)
+    {
+        if (!enemy) return;
+        EventBus.Trigger(COMBAT_FRAME_TARGET, enemy.transform);
+        if (_faceOpponents) FaceEachOther(_player, enemy);
+    }
+
+    private void FaceEachOther(Character a, Character b)
+    {
+        if (!a || !b) return;
+        FaceTowards(a.Body ? a.Body.transform : a.transform, b.transform.position);
+        FaceTowards(b.Body ? b.Body.transform : b.transform, a.transform.position);
+    }
+
+    private void FaceTowards(Transform body, Vector3 worldTarget)
+    {
+        Vector3 dir = worldTarget - body.position;
+        dir.y = 0f;
+        if (dir.sqrMagnitude < 0.0001f) return;
+        body.DORotateQuaternion(Quaternion.LookRotation(dir.normalized, Vector3.up), 0.3f);
+    }
+
+    // ─── PLAYER TURN ──────────────────────────────────────────────────────────
+    private void StartPlayerTurn()
+    {
+        _isPlayerTurn = true;
+        _playerIsDodging = false;
+        _playerIsDeflecting = false;
+        Debug.Log("[Battle] Player Turn!");
+        EventBus.Trigger(COMBAT_ACTIVE_COMBATANT, (Character)_player);
+        BattleUIHandler.Instance.SetupPlayerTurnMenu(_player);
+    }
+
+    public void SetPlayerDefenseChoice(DefenseChoice choice)
+    {
+        _currentDefenseChoice = choice;
+        _waitingForPlayerDefense = false;
+    }
+
+    // ─── PLAYER COMBAT ACTIONS ────────────────────────────────────────────────
+
+    public void ExecutePlayerCombatAction(SkillNodeSO skill, BaseEnemy targetEnemy)
+    {
+        if (!_isPlayerTurn || !targetEnemy) return;
+
+        FrameEnemy(targetEnemy);
+        Debug.Log($"[Battle] Player uses {skill.skillName} on {targetEnemy.name}");
+
+        if (skill.effect != null)
+            skill.effect.Apply(_player);
+
+        // Per-weapon/skill damage: base damage scaled by the action's modifier.
+        float damage = _player.Data.Damage * Mathf.Max(0f, skill.combatDamageModifier);
+        targetEnemy.TakeDamage(damage);
+        Debug.Log($"[Battle] {skill.skillName} dealt {damage} (x{skill.combatDamageModifier}).");
+        CleanDeadEnemies();
+
+        // Crowd-control skills (Sand Blind, Flash Bang) hit every surviving enemy.
+        if (skill.appliesStatus != StatusType.None && skill.statusTurns > 0)
+        {
+            foreach (BaseEnemy enemy in _combatEnemies)
+                if (enemy && enemy.gameObject.activeInHierarchy)
+                    enemy.ApplyStatus(skill.appliesStatus, skill.statusTurns);
+            Debug.Log($"[Battle] {skill.skillName} inflicted {skill.appliesStatus} ({skill.statusTurns} turns) on all enemies.");
+        }
+
+        if (_combatEnemies.Count == 0)
+            EndCombat();
+        else
+            AdvanceToEnemyPhase();
+    }
+
+    // Player spends their turn in a full dodge stance — next enemy phase all attacks miss.
+    public void ExecutePlayerDodge()
+    {
+        if (!_isPlayerTurn) return;
+        _isPlayerTurn = false;
+        _playerIsDodging = true;
+        Debug.Log("[Battle] Player is dodging — all attacks this round will miss!");
+        AdvanceToEnemyPhase();
+    }
+
+    // Player enters a deflect stance — next enemy phase each attack is auto-countered.
+    public void ExecutePlayerDeflectStance()
+    {
+        if (!_isPlayerTurn) return;
+        _isPlayerTurn = false;
+        _playerIsDeflecting = true;
+        Debug.Log("[Battle] Player braces for a deflect — will auto-counter each incoming attack!");
+        AdvanceToEnemyPhase();
+    }
+
+    // Escape chance for the current player, optionally boosted by throwing a smoke bomb.
+    public float EscapeChance(bool withSmoke)
+    {
+        float stealth = _player != null && _player.PlayerData != null ? _player.PlayerData.Stealth : 0f;
+        float chance = _runBaseChance + stealth * _stealthEscapeScale + (withSmoke ? _smokeEscapeBonus : 0f);
+        return Mathf.Clamp(chance, 0f, _maxEscapeChance);
+    }
+
+    // Stealth-scaled escape. On failure the player loses their turn.
+    public void ExecutePlayerRun()
+    {
+        if (!_isPlayerTurn) return;
+        _isPlayerTurn = false;
+
+        float chance = EscapeChance(false);
+        if (Random.value <= chance)
+        {
+            Debug.Log($"[Battle] Escape successful! (chance {chance:P0})");
+            EndCombat();
+        }
+        else
+        {
+            Debug.Log($"[Battle] Escape failed (chance {chance:P0}) — enemy phase begins.");
+            AdvanceToEnemyPhase();
+        }
+    }
+
+    // Throw a smoke bomb to escape. Consumes a bomb; evade chance scales with Stealth.
+    public void ExecutePlayerSmokeBomb()
+    {
+        if (!_isPlayerTurn) return;
+        if (_player.PlayerData.SmokeBombs <= 0)
+        {
+            Debug.Log("[Battle] No smoke bombs left!");
+            return;
+        }
+        _isPlayerTurn = false;
+        _player.PlayerData.SmokeBombs--;
+
+        float chance = EscapeChance(true);
+        if (Random.value <= chance)
+        {
+            Debug.Log($"[Battle] Smoke bomb escape! (chance {chance:P0}, {_player.PlayerData.SmokeBombs} left)");
+            EndCombat();
+        }
+        else
+        {
+            Debug.Log($"[Battle] Smoke bomb failed (chance {chance:P0}) — enemy phase begins.");
+            AdvanceToEnemyPhase();
+        }
+    }
+
+    private void AdvanceToEnemyPhase()
+    {
+        _isPlayerTurn = false;
+        StartEnemyTurnPhase();
+    }
+
+    // ─── ENEMY TURN SEQUENCE (1vX) ────────────────────────────────────────────
+    private void StartEnemyTurnPhase()
+    {
+        StartCoroutine(EnemyPhaseRoutine());
+    }
+
+    private IEnumerator EnemyPhaseRoutine()
+    {
+        yield return ProcessMapReinforcements();
+        yield return ExecuteEnemyTurnsSequential();
+    }
+
+    private IEnumerator ExecuteEnemyTurnsSequential()
+    {
+        Debug.Log($"[Battle] Enemy Turn Phase! {_combatEnemies.Count} threats ready.");
+
+        // Snapshot so joining enemies mid-phase don't attack this round.
+        var attackers = new List<BaseEnemy>(_combatEnemies);
+
+        for (int i = 0; i < attackers.Count; i++)
+        {
+            BaseEnemy currentEnemy = attackers[i];
+            if (!currentEnemy || !currentEnemy.gameObject.activeInHierarchy) continue;
+
+            FrameEnemy(currentEnemy);
+            EventBus.Trigger(COMBAT_ACTIVE_COMBATANT, (Character)currentEnemy);
+
+            // Crowd control: a stunned enemy loses its turn; a blinded one whiffs.
+            if (currentEnemy.HasStatus(StatusType.Stun))
+            {
+                Debug.Log($"[Battle] {currentEnemy.name} is stunned and loses its turn!");
+                BattleUIHandler.Instance.ShowFeedback("Stunned!");
+                currentEnemy.TickStatuses();
+                yield return new WaitForSeconds(0.8f);
+                continue;
+            }
+            if (currentEnemy.HasStatus(StatusType.Blind))
+            {
+                Debug.Log($"[Battle] {currentEnemy.name} is blinded — its attack misses!");
+                BattleUIHandler.Instance.ShowFeedback("Blinded — missed!");
+                currentEnemy.TickStatuses();
+                yield return new WaitForSeconds(0.8f);
+                continue;
+            }
+
+            if (_playerIsDodging)
+            {
+                Debug.Log($"[Battle] {currentEnemy.name} attacks but the player dodges!");
+                BattleUIHandler.Instance.ShowDodgeResult();
+                yield return new WaitForSeconds(0.8f);
+                continue;
+            }
+
+            if (_playerIsDeflecting)
+            {
+                Debug.Log($"[Battle] {currentEnemy.name} attacks — DEFLECT! Counter-striking.");
+                currentEnemy.TakeDamage(_player.Data.Damage * 0.5f);
+                BattleUIHandler.Instance.ShowDeflectResult();
+                CleanDeadEnemies();
+                yield return new WaitForSeconds(0.8f);
+                continue;
+            }
+
+            // Normal QTE defense window.
+            _waitingForPlayerDefense = true;
+            _currentDefenseChoice = DefenseChoice.None;
+            BattleUIHandler.Instance.ShowDefensePrompt(currentEnemy);
+
+            float timer = 3.0f;
+            while (_waitingForPlayerDefense && timer > 0)
+            {
+                timer -= Time.deltaTime;
+                BattleUIHandler.Instance.UpdateQTETimer(timer / 3.0f);
+                yield return null;
+            }
+
+            BattleUIHandler.Instance.HideDefensePrompt();
+            ResolveEnemyAttack(currentEnemy, _currentDefenseChoice);
+            yield return new WaitForSeconds(0.8f);
+        }
+
+        if (_player.gameObject.activeInHierarchy) StartPlayerTurn();
+    }
+
+    private void ResolveEnemyAttack(BaseEnemy enemy, DefenseChoice defense)
+    {
+        float baseDamage = enemy.Data.Damage;
+
+        switch (defense)
+        {
+            case DefenseChoice.Block:
+                Debug.Log("[Combat] Attack Blocked! Reduced damage taken.");
+                _player.TakeDamage(Mathf.Max(0, baseDamage * 0.5f));
+                break;
+
+            case DefenseChoice.DeflectSuccess:
+                Debug.Log("[Combat] PERFECT DEFLECT! Counter-striking enemy.");
+                enemy.TakeDamage(_player.Data.Damage * 0.5f);
+                CleanDeadEnemies();
+                break;
+
+            default:
+                Debug.Log("[Combat] Defense failed or timed out! Full damage taken.");
+                _player.TakeDamage(baseDamage);
+                break;
+        }
+    }
+
+    // ─── REINFORCEMENTS & CLEANUP ─────────────────────────────────────────────
+    private IEnumerator ProcessMapReinforcements()
+    {
+        var allCharacters = ServiceLocator.Get<IGameStateService>().Characters;
+        var mapService    = ServiceLocator.Get<IMapService>();
+
+        List<BaseEnemy> alerted = new List<BaseEnemy>();
+        foreach (var character in allCharacters)
+        {
+            if (character is BaseEnemy enemy && !_combatEnemies.Contains(enemy) && enemy.BT)
+            {
+                if (enemy.BT.CurrentState == EnemyState.Combat ||
+                    enemy.BT.CurrentState == EnemyState.Suspicion)
+                {
+                    alerted.Add(enemy);
+                }
+            }
+        }
+
+        foreach (var reinforcement in alerted)
+        {
+            if (!_inCombat) yield break;
+            if (!reinforcement || !reinforcement.gameObject.activeInHierarchy) continue;
+
+            int dist = mapService.GetDistance(reinforcement.CharacterPosition, _player.CharacterPosition);
+
+            if (dist <= reinforcement.AttackRange)
+            {
+                JoinCombat(reinforcement);
+                continue;
+            }
+
+            bool done = false;
+            reinforcement.ApproachInCombat(_player.CharacterPosition, () => done = true);
+            yield return new WaitUntil(() => done);
+
+            int newDist = mapService.GetDistance(reinforcement.CharacterPosition, _player.CharacterPosition);
+            if (newDist <= reinforcement.AttackRange)
+                JoinCombat(reinforcement);
+        }
+    }
+
+    public void JoinCombat(BaseEnemy enemy)
+    {
+        if (_combatEnemies.Contains(enemy)) return;
+        _combatEnemies.Add(enemy);
+        FrameEnemy(enemy);  // face the player immediately on joining
+        Debug.Log($"[Battle Reinforcements] {enemy.gameObject.name} joined the fight!");
+        NotifyTurnOrderChanged();
+    }
+
+    private void CleanDeadEnemies()
+    {
+        bool removed = false;
+        for (int i = _combatEnemies.Count - 1; i >= 0; i--)
+        {
+            if (!_combatEnemies[i] || !_combatEnemies[i].gameObject.activeInHierarchy)
+            {
+                _combatEnemies.RemoveAt(i);
+                removed = true;
+            }
+        }
+        if (removed) NotifyTurnOrderChanged();
+    }
+
+    public void EndCombat()
+    {
+        _inCombat = false;
+        _isPlayerTurn = false;
+        _playerIsDodging = false;
+        _playerIsDeflecting = false;
+        Debug.Log("[Battle Resolved] Returning to map movement.");
+        EventBus.Trigger(COMBAT_ENDED);
+        ServiceLocator.Get<IGameStateService>().SetState(GameState.Play);
+        EventBus.Trigger(Constants.GAME_PLAYER_TURN);
+    }
+}

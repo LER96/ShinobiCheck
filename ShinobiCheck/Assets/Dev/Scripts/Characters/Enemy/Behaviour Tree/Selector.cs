@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
-using static EnumHandler;
+using static Constants;
 
 public class Selector : BehaviourNode
 {

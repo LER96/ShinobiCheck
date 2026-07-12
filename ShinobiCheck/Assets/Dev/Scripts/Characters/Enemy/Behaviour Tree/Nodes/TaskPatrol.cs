@@ -1,32 +1,24 @@
-using UnityEngine;
-using static EnumHandler;
+using static Constants;
 
 public class TaskPatrol : BehaviourNode
 {
     private BaseEnemy _enemy;
 
-    public TaskPatrol(BaseEnemy enemy) : base()
-    {
-        _enemy = enemy;
-    }
+    public TaskPatrol(BaseEnemy enemy) : base() => _enemy = enemy;
 
     public override BehaviourState Evalute()
     {
-        GridTile targetTile = _enemy.GetNextPatrolPoint();
+        GridTile target = _enemy.GetNextPatrolPoint();
+        if (!target) return BehaviourState.Failure;
 
-        if (targetTile == null) return BehaviourState.Failure;
-
-        // Check if we have arrived at the waypoint
-        if (_enemy.CharacterPosition == targetTile.TilePositionInt)
+        if (_enemy.CharacterPosition == target.TilePositionInt)
         {
-            _enemy.AdvancePatrol(); // Switch to next waypoint
-            targetTile = _enemy.GetNextPatrolPoint();
+            _enemy.AdvancePatrol();
+            target = _enemy.GetNextPatrolPoint();
+            if (!target) return BehaviourState.Failure;
         }
 
-        // Move one step toward the waypoint
-        _enemy.MoveTowards(targetTile.TilePositionInt);
-
-        _state = BehaviourState.Success;
-        return _state;
+        _enemy.MoveTowards(target.TilePositionInt);
+        return BehaviourState.Success;
     }
 }

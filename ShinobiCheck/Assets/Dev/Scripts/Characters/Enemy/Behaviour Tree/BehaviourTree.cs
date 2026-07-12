@@ -1,6 +1,6 @@
 using UnityEngine;
 using System.Collections.Generic;
-using static EnumHandler;
+using static Constants;
 using static BehaviourNode;
 public abstract class BehaviourTree : MonoBehaviour
 {

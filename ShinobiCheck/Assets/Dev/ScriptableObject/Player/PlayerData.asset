@@ -13,6 +13,8 @@ MonoBehaviour:
   m_Name: PlayerData
   m_EditorClassIdentifier: 
   _stats: {fileID: 11400000, guid: 9562877d31c52a846956ed50ce5fca20, type: 2}
+  _displayName: Shinobi Ren
+  _portrait: {fileID: 0}
   _moveablePositions:
   - {x: -1, y: -1}
   - {x: -1, y: 0}
@@ -23,9 +25,11 @@ MonoBehaviour:
   - {x: 1, y: -1}
   - {x: -1, y: 1}
   RadarRadius: 3
-  SkillPoints: 0
+  SkillPoints: 4
   currentXP: 0
   currentLevel: 1
+  SmokeBombs: 0
+  Stealth: 0
   levelXPRequire:
   - level: 1
     xp: 100
@@ -48,5 +52,8 @@ MonoBehaviour:
   - level: 10
     xp: 6500
   _skillCollected:
+  - {fileID: 11400000, guid: bf7598abd6f1c144a837642aa62aad25, type: 2}
+  - {fileID: 11400000, guid: 3241af09cc7cbc64387888872dd26109, type: 2}
   - {fileID: 11400000, guid: 580da35a13518ce4494fe7e7b5cedfe7, type: 2}
-  - {fileID: 11400000, guid: ecb2802ec009fa040aba11cd2203c905, type: 2}
+  - {fileID: 11400000, guid: 9b4544fd7f231d942a52a41ffb3ee374, type: 2}
+  - {fileID: 11400000, guid: 15104696df7d513478343238391e6aed, type: 2}

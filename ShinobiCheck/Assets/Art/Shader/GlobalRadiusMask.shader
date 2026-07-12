@@ -10,7 +10,6 @@ Shader "Custom/GlobalRadiusMask"
         Tags { "RenderType"="Transparent" "Queue"="Transparent" }
         LOD 100
         ZWrite on
-
         Blend SrcAlpha OneMinusSrcAlpha
 
         Pass
@@ -36,10 +35,31 @@ Shader "Custom/GlobalRadiusMask"
             sampler2D _MainTex;
             float4 _BaseColor;
 
-            // These are set globally by your C# script
             float3 _GlobalMaskCenter;
             float _GlobalMaskRadius;
             float _GlobalMaskSoftness;
+
+            float _WobbleStrength;
+            float _WobbleSpeed;
+            float _WobbleScale;
+
+            float hash(float3 p) 
+            {
+                p = frac(p * 0.3183099 + 0.1);
+                p *= 17.0;
+                return frac(p.x * p.y * p.z * (p.x + p.y + p.z));
+            }
+
+            float noise(float3 x) 
+            {
+                float3 i = floor(x);
+                float3 f = frac(x);
+                f = f * f * (3.0 - 2.0 * f);
+                return lerp(lerp(lerp(hash(i + float3(0, 0, 0)), hash(i + float3(1, 0, 0)), f.x),
+                                 lerp(hash(i + float3(0, 1, 0)), hash(i + float3(1, 1, 0)), f.x), f.y),
+                            lerp(lerp(hash(i + float3(0, 0, 1)), hash(i + float3(1, 0, 1)), f.x),
+                                 lerp(hash(i + float3(0, 1, 1)), hash(i + float3(1, 1, 1)), f.x), f.y), f.z);
+            }
 
             Varyings vert (Attributes input)
             {
@@ -52,23 +72,21 @@ Shader "Custom/GlobalRadiusMask"
 
             half4 frag (Varyings input) : SV_Target
             {
-                // 1. Sample the texture color
                 half4 col = tex2D(_MainTex, input.uv) * _BaseColor;
 
-                // 2. Calculate distance from this pixel to the mask center
-                float dist = distance(input.positionWS, _GlobalMaskCenter);
+                float3 noisePos = input.positionWS * _WobbleScale + (float3)_Time.y * _WobbleSpeed;
+                float wobble = noise(noisePos) * _WobbleStrength;
 
-                // 3. Create the mask alpha using smoothstep
-                // This returns 1 inside the radius and 0 outside
+                float dist = distance(input.positionWS, _GlobalMaskCenter);
+                
+                float animatedDist = dist + wobble;
+
                 float edge1 = _GlobalMaskRadius;
                 float edge0 = _GlobalMaskRadius - _GlobalMaskSoftness;
-                float mask = 1.0 - smoothstep(edge0, edge1, dist);
+                
+                float mask = 1.0 - smoothstep(edge0, edge1, animatedDist);
 
-                // 4. Apply mask to the alpha channel
                 col.a *= mask;
-
-                // Optional: Use 'clip' to discard pixels entirely (better for performance on Opaque)
-                // clip(mask - 0.001);
 
                 return col;
             }

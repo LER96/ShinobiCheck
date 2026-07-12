@@ -1,5 +1,5 @@
 using UnityEngine;
-using static EnumHandler;
+using static Constants;
 
 [CreateAssetMenu(menuName = "ScriptableObject/Effects/Vision/NextStep")]
 public class NextStepEffect : VisionEffectSO

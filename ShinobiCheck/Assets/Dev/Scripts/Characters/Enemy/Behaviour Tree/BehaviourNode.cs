@@ -1,28 +1,21 @@
-using NUnit.Framework;
 using System.Collections.Generic;
-using UnityEngine;
-using static EnumHandler;
-using static UnityEngine.Rendering.DebugUI;
+using static Constants;
 
-public abstract class BehaviourNode 
+public abstract class BehaviourNode
 {
-    public BehaviourNode parent;
     protected BehaviourState _state;
-    protected List<BehaviourNode> children= new List<BehaviourNode>();
+    protected List<BehaviourNode> children = new List<BehaviourNode>();
+    public BehaviourNode parent;
 
-    private Dictionary<string, object> _dataContext= new Dictionary<string, object>();
+    private Dictionary<string, object> _data = new Dictionary<string, object>();
 
-    public BehaviourNode()
-    {
-        parent = null;
-    }
+    public BehaviourNode() { }
 
     public BehaviourNode(List<BehaviourNode> children)
     {
-        foreach(BehaviourNode child in children)
+        foreach (var child in children)
             Attach(child);
     }
-    
 
     private void Attach(BehaviourNode node)
     {
@@ -30,45 +23,27 @@ public abstract class BehaviourNode
         children.Add(node);
     }
 
-    public virtual BehaviourState Evalute() => BehaviourState.Failure;
+    public abstract BehaviourState Evalute();
 
     public void SetData(string key, object value)
     {
-        _dataContext[key] = value;
+        BehaviourNode root = this;
+        while (root.parent != null) root = root.parent;
+        root._data[key] = value;
     }
 
     public object GetData(string key)
     {
-        object value = null;
-
-        if(_dataContext.TryGetValue(key,out value))
-            return value;
-
-        BehaviourNode node = parent;
-        while (node != null)
-        {
-            value= node.GetData(key);
-            if(value != null) return value;
-            node = node.parent;
-        }
-        return null;
+        BehaviourNode root = this;
+        while (root.parent != null) root = root.parent;
+        root._data.TryGetValue(key, out var value);
+        return value;
     }
 
-    public bool ClearData(string key)
+    public void ClearData(string key)
     {
-        if(_dataContext.ContainsKey(key))
-        {
-            _dataContext.Remove(key);
-            return true;
-        }
-
-        BehaviourNode node = parent;
-        while (node != null)
-        {
-            bool cleared = node.ClearData(key);
-            if (cleared) return true;
-            node = node.parent;
-        }
-        return false;
+        BehaviourNode root = this;
+        while (root.parent != null) root = root.parent;
+        root._data.Remove(key);
     }
 }
