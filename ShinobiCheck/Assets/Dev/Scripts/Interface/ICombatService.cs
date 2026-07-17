@@ -12,7 +12,6 @@ public interface ICombatService
     // Player turn actions
     void ExecutePlayerCombatAction(SkillNodeSO skill, BaseEnemy targetEnemy);
     void ExecutePlayerDodge();
-    void ExecutePlayerDeflectStance();
     void ExecutePlayerRun();
     void ExecutePlayerSmokeBomb();
 }

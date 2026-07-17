@@ -1,55 +1,56 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
 using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.InputSystem.Controls;
+using Random = UnityEngine.Random;
 
 /// <summary>
-/// Button-sequence deflect mini-game. Shows a random sequence of inputs; the player
-/// must press them in order (keyboard or gamepad) before the defense window closes.
-/// Completing the sequence = a successful deflect; a wrong press fails immediately.
-/// The time limit itself is enforced by CombatManager's defense window.
+/// Helldivers-style directional deflect. Shows a random sequence of arrows (↑ ↓ ← →);
+/// the player must input them in order (arrow keys / WASD / D-pad / left stick) before
+/// the timer runs out. Completing it = a successful deflect; a wrong arrow or a timeout
+/// fails. Launched deliberately when the player chooses Deflect — it is never random.
 /// </summary>
 public class DeflectSequenceQTE : MonoBehaviour
 {
-    [Serializable]
-    public struct QTEButton
-    {
-        public Key key;            // keyboard key
-        public GamepadButton pad;  // matching gamepad button
-        public Sprite icon;        // glyph shown to the player (optional)
-        public string label;       // fallback text, e.g. "A"
-    }
-
-    [Header("Input Pool")]
-    [Tooltip("Possible inputs the sequence is built from. Set a keyboard key + gamepad button (+ icon/label) per entry.")]
-    [SerializeField] private QTEButton[] _pool;
+    public enum Direction { Up, Down, Left, Right }
 
     [Header("Display")]
     [SerializeField] private QTEStepIcon _stepPrefab;
     [SerializeField] private Transform _iconContainer;
+    [Tooltip("Optional arrow sprites, indexed Up, Down, Left, Right. If empty, the text glyphs ↑ ↓ ← → are used.")]
+    [SerializeField] private Sprite[] _arrowSprites = new Sprite[4];
 
-    [Header("Length")]
-    [SerializeField] private int _minSteps = 3;
-    [SerializeField] private int _maxSteps = 5;
+    [Header("Length & Timing")]
+    [SerializeField] private int _minSteps = 4;
+    [SerializeField] private int _maxSteps = 6;
+    [Tooltip("Seconds to complete the whole sequence.")]
+    [SerializeField] private float _timeLimit = 3f;
+    [SerializeField] private Image _timerBar;   // Image, Type = Filled
 
-    private readonly List<int> _sequence = new();       // indices into _pool
+    private static readonly string[] Glyphs = { "↑", "↓", "←", "→" }; // ↑ ↓ ← →
+
+    private readonly List<Direction> _sequence = new();
     private readonly List<QTEStepIcon> _icons = new();
     private int _index;
+    private float _timer;
     private bool _active;
-    private Action<bool> _onComplete;                   // true = deflect succeeded
+    private Action<bool> _onComplete;
 
-    /// <summary>Start a fresh random sequence. <paramref name="onComplete"/> fires on success/fail.</summary>
+    /// <summary>Start a fresh random arrow sequence. <paramref name="onComplete"/> fires true on success.</summary>
     public void Begin(Action<bool> onComplete)
     {
         _onComplete = onComplete;
         BuildSequence();
         _index = 0;
+        _timer = _timeLimit;
         _active = _sequence.Count > 0;
+        if (_timerBar) _timerBar.fillAmount = 1f;
         gameObject.SetActive(true);
     }
 
-    /// <summary>Stop listening without reporting a result (e.g. the window timed out).</summary>
+    /// <summary>Stop without reporting a result.</summary>
     public void Cancel()
     {
         _active = false;
@@ -59,22 +60,21 @@ public class DeflectSequenceQTE : MonoBehaviour
     private void BuildSequence()
     {
         foreach (QTEStepIcon icon in _icons)
-            if (icon != null) Destroy(icon.gameObject);
+            if (icon) Destroy(icon.gameObject);
         _icons.Clear();
         _sequence.Clear();
-
-        if (_pool == null || _pool.Length == 0) return;
 
         int steps = Random.Range(_minSteps, _maxSteps + 1);
         for (int i = 0; i < steps; i++)
         {
-            int idx = Random.Range(0, _pool.Length);
-            _sequence.Add(idx);
+            Direction d = (Direction)Random.Range(0, 4);
+            _sequence.Add(d);
 
-            if (_stepPrefab != null && _iconContainer != null)
+            if (_stepPrefab && _iconContainer)
             {
                 QTEStepIcon icon = Instantiate(_stepPrefab, _iconContainer);
-                icon.Set(_pool[idx].icon, _pool[idx].label, false);
+                Sprite sprite = (int)d < _arrowSprites.Length ? _arrowSprites[(int)d] : null;
+                icon.Set(sprite, Glyphs[(int)d], false);
                 _icons.Add(icon);
             }
         }
@@ -84,35 +84,44 @@ public class DeflectSequenceQTE : MonoBehaviour
     {
         if (!_active) return;
 
-        int pressed = ReadPressedPoolButton();
-        if (pressed < 0) return; // nothing relevant pressed this frame
+        _timer -= Time.deltaTime;
+        if (_timerBar) _timerBar.fillAmount = Mathf.Clamp01(_timer / _timeLimit);
+        if (_timer <= 0f) { Finish(false); return; } // timed out
+
+        if (!TryReadDirection(out Direction pressed)) return;
 
         if (pressed == _sequence[_index])
         {
             if (_index < _icons.Count) _icons[_index].SetDone(true);
             _index++;
-            if (_index >= _sequence.Count) Finish(true);   // whole sequence hit
+            if (_index >= _sequence.Count) Finish(true);
         }
         else
         {
-            Finish(false); // wrong button -> deflect failed (change to `return;` for a lenient version)
+            Finish(false); // wrong arrow (change to `return;` for a lenient version)
         }
     }
 
-    // Returns the pool index pressed this frame, or -1. Non-pool keys are ignored.
-    private int ReadPressedPoolButton()
+    // Returns the direction pressed this frame, if any (arrows / WASD / D-pad / left stick).
+    private bool TryReadDirection(out Direction dir)
     {
-        for (int i = 0; i < _pool.Length; i++)
-        {
-            if (Keyboard.current != null && _pool[i].key != Key.None &&
-                Keyboard.current[_pool[i].key].wasPressedThisFrame)
-                return i;
+        Keyboard kb = Keyboard.current;
+        Gamepad gp = Gamepad.current;
 
-            if (Gamepad.current != null &&
-                Gamepad.current[_pool[i].pad].wasPressedThisFrame)
-                return i;
-        }
-        return -1;
+        if (Pressed(kb?.upArrowKey,    kb?.wKey, gp?.dpad.up,    gp?.leftStick.up))    { dir = Direction.Up;    return true; }
+        if (Pressed(kb?.downArrowKey,  kb?.sKey, gp?.dpad.down,  gp?.leftStick.down))  { dir = Direction.Down;  return true; }
+        if (Pressed(kb?.leftArrowKey,  kb?.aKey, gp?.dpad.left,  gp?.leftStick.left))  { dir = Direction.Left;  return true; }
+        if (Pressed(kb?.rightArrowKey, kb?.dKey, gp?.dpad.right, gp?.leftStick.right)) { dir = Direction.Right; return true; }
+
+        dir = Direction.Up;
+        return false;
+    }
+
+    private static bool Pressed(params ButtonControl[] controls)
+    {
+        foreach (ButtonControl c in controls)
+            if (c != null && c.wasPressedThisFrame) return true;
+        return false;
     }
 
     private void Finish(bool success)

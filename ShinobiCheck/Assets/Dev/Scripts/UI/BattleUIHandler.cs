@@ -101,11 +101,20 @@ public class BattleUIHandler : MonoBehaviour
         ServiceLocator.Get<ICombatService>().ExecutePlayerDodge();
     }
 
-    // Player braces for a deflect — auto-counters each incoming attack this round.
+    // Player chooses to deflect -> play the timed arrow sequence. Nail it to counter this round.
     public void OnDeflectPressed()
     {
         _mainMenuPanel.SetActive(false);
-        ServiceLocator.Get<ICombatService>().ExecutePlayerDeflectStance();
+        if (_deflectSequence != null)
+            _deflectSequence.Begin(OnDeflectResolved);
+        else
+            ((CombatManager)ServiceLocator.Get<ICombatService>()).ExecutePlayerDeflect(true);
+    }
+
+    private void OnDeflectResolved(bool success)
+    {
+        if (_deflectSequence != null) _deflectSequence.gameObject.SetActive(false);
+        ((CombatManager)ServiceLocator.Get<ICombatService>()).ExecutePlayerDeflect(success);
     }
 
     // Chance-based escape.
@@ -177,16 +186,12 @@ public class BattleUIHandler : MonoBehaviour
         _defensePanel.SetActive(true);
 
         if (Random.value > 0.5f) SetupQuickButtonGame();
-        else SetupSequenceGame();
+        else SetupDragPointsGame();
     }
 
     public void UpdateQTETimer(float ratio) => _qteProgressBar.fillAmount = ratio;
 
-    public void HideDefensePrompt()
-    {
-        if (_deflectSequence != null) _deflectSequence.Cancel();
-        _defensePanel.SetActive(false);
-    }
+    public void HideDefensePrompt() => _defensePanel.SetActive(false);
 
     public void SelectPassiveBlock() =>
         ((CombatManager)ServiceLocator.Get<ICombatService>()).SetPlayerDefenseChoice(CombatManager.DefenseChoice.Block);
@@ -201,21 +206,6 @@ public class BattleUIHandler : MonoBehaviour
 
     public void OnQuickButtonClickSuccess() =>
         ((CombatManager)ServiceLocator.Get<ICombatService>()).SetPlayerDefenseChoice(CombatManager.DefenseChoice.DeflectSuccess);
-
-    // Button-sequence deflect: show a random input sequence; completing it deflects.
-    private void SetupSequenceGame()
-    {
-        _quickButtonObj.SetActive(false);
-        _dragGameObj.SetActive(false);
-        if (_deflectSequence != null) _deflectSequence.Begin(OnSequenceComplete);
-    }
-
-    private void OnSequenceComplete(bool success)
-    {
-        if (_deflectSequence != null) _deflectSequence.gameObject.SetActive(false);
-        ((CombatManager)ServiceLocator.Get<ICombatService>()).SetPlayerDefenseChoice(
-            success ? CombatManager.DefenseChoice.DeflectSuccess : CombatManager.DefenseChoice.DeflectFailure);
-    }
 
     private void SetupDragPointsGame()
     {

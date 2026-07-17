@@ -172,13 +172,15 @@ public class CombatManager : MonoBehaviour, ICombatService
         AdvanceToEnemyPhase();
     }
 
-    // Player enters a deflect stance — next enemy phase each attack is auto-countered.
-    public void ExecutePlayerDeflectStance()
+    // Result of the player's deflect arrow-QTE. Success -> auto-counter every attack this phase.
+    public void ExecutePlayerDeflect(bool success)
     {
         if (!_isPlayerTurn) return;
         _isPlayerTurn = false;
-        _playerIsDeflecting = true;
-        Debug.Log("[Battle] Player braces for a deflect — will auto-counter each incoming attack!");
+        _playerIsDeflecting = success;
+        Debug.Log(success
+            ? "[Battle] Deflect ready — incoming attacks will be countered!"
+            : "[Battle] Deflect failed — no counter this round.");
         AdvanceToEnemyPhase();
     }
 
