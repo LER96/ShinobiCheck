@@ -38,6 +38,7 @@ public class BattleUIHandler : MonoBehaviour
     [SerializeField] private RectTransform _dragPointA;
     [SerializeField] private RectTransform _dragPointB;
     [SerializeField] private RectTransform _playerDragHandle;
+    [SerializeField] private DeflectSequenceQTE _deflectSequence;   // button-sequence deflect
 
     private List<Button> _activeSubMenuButtons = new();
     private bool _isDraggingHandle;
@@ -176,11 +177,16 @@ public class BattleUIHandler : MonoBehaviour
         _defensePanel.SetActive(true);
 
         if (Random.value > 0.5f) SetupQuickButtonGame();
-        else SetupDragPointsGame();
+        else SetupSequenceGame();
     }
 
     public void UpdateQTETimer(float ratio) => _qteProgressBar.fillAmount = ratio;
-    public void HideDefensePrompt() => _defensePanel.SetActive(false);
+
+    public void HideDefensePrompt()
+    {
+        if (_deflectSequence != null) _deflectSequence.Cancel();
+        _defensePanel.SetActive(false);
+    }
 
     public void SelectPassiveBlock() =>
         ((CombatManager)ServiceLocator.Get<ICombatService>()).SetPlayerDefenseChoice(CombatManager.DefenseChoice.Block);
@@ -195,6 +201,21 @@ public class BattleUIHandler : MonoBehaviour
 
     public void OnQuickButtonClickSuccess() =>
         ((CombatManager)ServiceLocator.Get<ICombatService>()).SetPlayerDefenseChoice(CombatManager.DefenseChoice.DeflectSuccess);
+
+    // Button-sequence deflect: show a random input sequence; completing it deflects.
+    private void SetupSequenceGame()
+    {
+        _quickButtonObj.SetActive(false);
+        _dragGameObj.SetActive(false);
+        if (_deflectSequence != null) _deflectSequence.Begin(OnSequenceComplete);
+    }
+
+    private void OnSequenceComplete(bool success)
+    {
+        if (_deflectSequence != null) _deflectSequence.gameObject.SetActive(false);
+        ((CombatManager)ServiceLocator.Get<ICombatService>()).SetPlayerDefenseChoice(
+            success ? CombatManager.DefenseChoice.DeflectSuccess : CombatManager.DefenseChoice.DeflectFailure);
+    }
 
     private void SetupDragPointsGame()
     {

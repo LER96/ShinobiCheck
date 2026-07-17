@@ -10,6 +10,10 @@ public class CombatManager : MonoBehaviour, ICombatService
     [Header("Presentation")]
     [SerializeField] private bool _faceOpponents = true;
 
+    [Header("Defense")]
+    [Tooltip("Seconds the player has to complete the deflect QTE (button sequence / quick button).")]
+    [SerializeField] private float _defenseWindow = 3.0f;
+
     [Header("Escape (Stealth-based)")]
     [Tooltip("Base chance to escape with a plain run, before stealth.")]
     [SerializeField] [Range(0f, 1f)] private float _runBaseChance = 0.35f;
@@ -304,11 +308,11 @@ public class CombatManager : MonoBehaviour, ICombatService
             _currentDefenseChoice = DefenseChoice.None;
             BattleUIHandler.Instance.ShowDefensePrompt(currentEnemy);
 
-            float timer = 3.0f;
+            float timer = _defenseWindow;
             while (_waitingForPlayerDefense && timer > 0)
             {
                 timer -= Time.deltaTime;
-                BattleUIHandler.Instance.UpdateQTETimer(timer / 3.0f);
+                BattleUIHandler.Instance.UpdateQTETimer(timer / _defenseWindow);
                 yield return null;
             }
 
