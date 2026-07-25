@@ -14,7 +14,7 @@ public class TurnOrderSlotUI : MonoBehaviour
 
     public void Bind(Character character, bool isCurrent)
     {
-        if (character == null)
+        if (!character)
         {
             gameObject.SetActive(false);
             return;
@@ -22,15 +22,15 @@ public class TurnOrderSlotUI : MonoBehaviour
         gameObject.SetActive(true);
 
         CharacterSO data = character.Data;
-        if (_portrait != null && data != null && data.Portrait != null)
+        if (_portrait && data  && data.Portrait)
             _portrait.sprite = data.Portrait;
 
-        if (_nameLabel != null)
-            _nameLabel.text = (data != null && !string.IsNullOrEmpty(data.DisplayName))
+        if (_nameLabel)
+            _nameLabel.text = (data && !string.IsNullOrEmpty(data.DisplayName))
                 ? data.DisplayName
                 : character.name;
 
-        if (_activeFrame != null) _activeFrame.enabled = isCurrent;
-        if (_healthFill != null) _healthFill.fillAmount = character.HealthRatio;
+        if (_activeFrame ) _activeFrame.enabled = !isCurrent;
+        if (_healthFill) _healthFill.fillAmount = character.HealthRatio;
     }
 }
