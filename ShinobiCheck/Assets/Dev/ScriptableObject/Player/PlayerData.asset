@@ -25,9 +25,9 @@ MonoBehaviour:
   - {x: 1, y: -1}
   - {x: -1, y: 1}
   RadarRadius: 3
-  SkillPoints: 4
-  currentXP: 0
-  currentLevel: 1
+  SkillPoints: 5
+  currentXP: 80
+  currentLevel: 2
   SmokeBombs: 0
   Stealth: 0
   levelXPRequire:
@@ -57,3 +57,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 580da35a13518ce4494fe7e7b5cedfe7, type: 2}
   - {fileID: 11400000, guid: 9b4544fd7f231d942a52a41ffb3ee374, type: 2}
   - {fileID: 11400000, guid: 15104696df7d513478343238391e6aed, type: 2}
+  - {fileID: 11400000, guid: ebf16f3d769bffe48b3757f91d005fd8, type: 2}
+  - {fileID: 11400000, guid: f87196d588599384695f240434a841be, type: 2}
+  - {fileID: 11400000, guid: 6c2260c447cd9254e9b5da2e184df2f6, type: 2}
+  - {fileID: 11400000, guid: 20e0594d0b2250944b75bff292638258, type: 2}

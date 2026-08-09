@@ -33,25 +33,29 @@ public class BattleUIHandler : MonoBehaviour
 
     [Header("QTE / Deflect Elements")]
     [SerializeField] private Image _qteProgressBar;
-    [SerializeField] private GameObject _quickButtonObj;
-    [SerializeField] private GameObject _dragGameObj;
-    [SerializeField] private RectTransform _dragPointA;
-    [SerializeField] private RectTransform _dragPointB;
-    [SerializeField] private RectTransform _playerDragHandle;
-    [SerializeField] private DeflectSequenceQTE _deflectSequence;   // button-sequence deflect
+    [SerializeField] private DeflectSequenceQTE _deflectSequence;   // arrow sequence, player-chosen
+    [Tooltip("Enemy turn only: the single defensive choice during the incoming-attack window. Letting it time out takes full damage.")]
+    [SerializeField] private Button _blockButton;
 
     private List<Button> _activeSubMenuButtons = new();
-    private bool _isDraggingHandle;
 
-    private void Awake() => Instance = this;
+    private void Awake()
+    {
+        Instance = this;
+        if (_blockButton) _blockButton.onClick.AddListener(SelectPassiveBlock);
+    }
+
+    private void OnDestroy()
+    {
+        if (_blockButton) _blockButton.onClick.RemoveListener(SelectPassiveBlock);
+    }
 
     public void SetupPlayerTurnMenu(Player player)
     {
         _attackSubMenuPanel.SetActive(false);
         _defensePanel.SetActive(false);
         _mainMenuPanel.SetActive(true);
-
-        // Update smoke bomb button state
+        
         int bombs = player.PlayerData.SmokeBombs;
         if (_smokeBombButton) _smokeBombButton.interactable = bombs > 0;
         if (_smokeBombCountLabel) _smokeBombCountLabel.text = $"x{bombs}";
@@ -105,15 +109,24 @@ public class BattleUIHandler : MonoBehaviour
     public void OnDeflectPressed()
     {
         _mainMenuPanel.SetActive(false);
-        if (_deflectSequence != null)
-            _deflectSequence.Begin(OnDeflectResolved);
-        else
+
+        if (_deflectSequence == null)
+        {
             ((CombatManager)ServiceLocator.Get<ICombatService>()).ExecutePlayerDeflect(true);
+            return;
+        }
+
+        // The sequence lives under the defense panel, so that has to come up with it.
+        // Block belongs to the enemy phase only — keep it out of the player's deflect.
+        _defensePanel.SetActive(true);
+        if (_blockButton) _blockButton.gameObject.SetActive(false);
+        _deflectSequence.Begin(OnDeflectResolved);
     }
 
     private void OnDeflectResolved(bool success)
     {
-        if (_deflectSequence != null) _deflectSequence.gameObject.SetActive(false);
+        _deflectSequence.gameObject.SetActive(false);
+        _defensePanel.SetActive(false);
         ((CombatManager)ServiceLocator.Get<ICombatService>()).ExecutePlayerDeflect(success);
     }
 
@@ -179,54 +192,34 @@ public class BattleUIHandler : MonoBehaviour
 
     // ─── DEFENSE / QTE TIMED ACTIONS ──────────────────────────────────────────
 
+    // Enemy is swinging: offer Block for the length of the defense window.
+    // Deflect is not on the table here — the player commits to that on their own turn.
     public void ShowDefensePrompt(BaseEnemy attackingEnemy)
     {
         _mainMenuPanel.SetActive(false);
         _attackSubMenuPanel.SetActive(false);
-        _defensePanel.SetActive(true);
+        if (_deflectSequence) _deflectSequence.gameObject.SetActive(false);
 
-        if (Random.value > 0.5f) SetupQuickButtonGame();
-        else SetupDragPointsGame();
+        _defensePanel.SetActive(true);
+        if (_blockButton)
+        {
+            _blockButton.gameObject.SetActive(true);
+            _blockButton.interactable = true;
+        }
     }
 
-    public void UpdateQTETimer(float ratio) => _qteProgressBar.fillAmount = ratio;
+    public void UpdateQTETimer(float ratio)
+    {
+        if (_qteProgressBar) _qteProgressBar.fillAmount = ratio;
+    }
 
     public void HideDefensePrompt() => _defensePanel.SetActive(false);
 
-    public void SelectPassiveBlock() =>
+    // Wired in Awake; also safe to hook from the Inspector. Locks after one press so the
+    // choice can't be spammed for the rest of the window.
+    public void SelectPassiveBlock()
+    {
+        if (_blockButton) _blockButton.interactable = false;
         ((CombatManager)ServiceLocator.Get<ICombatService>()).SetPlayerDefenseChoice(CombatManager.DefenseChoice.Block);
-
-    private void SetupQuickButtonGame()
-    {
-        _dragGameObj.SetActive(false);
-        _quickButtonObj.SetActive(true);
-        _quickButtonObj.transform.localScale = Vector3.zero;
-        _quickButtonObj.transform.DOScale(Vector3.one, 0.2f).SetEase(Ease.OutBack);
-    }
-
-    public void OnQuickButtonClickSuccess() =>
-        ((CombatManager)ServiceLocator.Get<ICombatService>()).SetPlayerDefenseChoice(CombatManager.DefenseChoice.DeflectSuccess);
-
-    private void SetupDragPointsGame()
-    {
-        _quickButtonObj.SetActive(false);
-        _dragGameObj.SetActive(true);
-        _playerDragHandle.anchoredPosition = _dragPointA.anchoredPosition;
-        _isDraggingHandle = false;
-    }
-
-    public void UpdateDragPosition(Vector2 screenMousePos)
-    {
-        if (RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)_dragGameObj.transform, screenMousePos, null, out Vector2 localPoint))
-        {
-            float clampedX = Mathf.Clamp(localPoint.x, _dragPointA.anchoredPosition.x, _dragPointB.anchoredPosition.x);
-            _playerDragHandle.anchoredPosition = new Vector2(clampedX, _dragPointA.anchoredPosition.y);
-
-            if (Mathf.Abs(_playerDragHandle.anchoredPosition.x - _dragPointB.anchoredPosition.x) < 25f)
-            {
-                _dragGameObj.SetActive(false);
-                ((CombatManager)ServiceLocator.Get<ICombatService>()).SetPlayerDefenseChoice(CombatManager.DefenseChoice.DeflectSuccess);
-            }
-        }
     }
 }

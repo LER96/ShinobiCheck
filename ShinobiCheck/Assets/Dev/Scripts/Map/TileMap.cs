@@ -37,7 +37,7 @@ public class TileMap : MonoBehaviour, IMapService
     private void Update()
     {
         var gameState = ServiceLocator.Get<IGameStateService>().CurrentGameState;
-        if (gameState == GameState.Battle) return;
+        if (gameState != GameState.Play) return;   // no map input while fighting, or once the run is over
 
         if (_canPress && _matrix != null)
             MouseOverMap();

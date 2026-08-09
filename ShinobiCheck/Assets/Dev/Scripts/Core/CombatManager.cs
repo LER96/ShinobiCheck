@@ -40,22 +40,36 @@ public class CombatManager : MonoBehaviour, ICombatService
     private void Awake()
     {
         ServiceLocator.Register<ICombatService>(this);
+        EventBus.Register<Character>(CHARACTER_DIE, OnCharacterDied);
     }
 
     private void OnDestroy()
     {
         ServiceLocator.Unregister<ICombatService>();
+        EventBus.Unregister<Character>(CHARACTER_DIE, OnCharacterDied);
+    }
+
+    // The player can die inside the enemy phase or to an exploration ambush, so this
+    // watches every death rather than only the ones combat deals out itself.
+    private void OnCharacterDied(Character character)
+    {
+        if (character is Player) EndCombat(CombatOutcome.PlayerDefeated);
     }
 
     public void StartCombat(Character initiator, Character target)
     {
         if (_inCombat) return;
 
+        // An enemy can still be holding line of sight on the frame the run ends; don't let
+        // it drag a finished game back into a fight.
+        var gameState = ServiceLocator.Get<IGameStateService>();
+        if (gameState.CurrentGameState is GameState.GameOver or GameState.Win) return;
+
         _inCombat = true;
         _combatEnemies.Clear();
 
         _player = ServiceLocator.Get<IPlayerService>().PlayerCharacter;
-        ServiceLocator.Get<IGameStateService>().SetState(GameState.Battle);
+        gameState.SetState(GameState.Battle);
 
         if (initiator is Player)
         {
@@ -115,6 +129,7 @@ public class CombatManager : MonoBehaviour, ICombatService
     // ─── PLAYER TURN ──────────────────────────────────────────────────────────
     private void StartPlayerTurn()
     {
+        if (!_inCombat) return;
         _isPlayerTurn = true;
         _playerIsDodging = false;
         _playerIsDeflecting = false;
@@ -157,7 +172,7 @@ public class CombatManager : MonoBehaviour, ICombatService
         }
 
         if (_combatEnemies.Count == 0)
-            EndCombat();
+            EndCombat(CombatOutcome.EnemiesDefeated);
         else
             AdvanceToEnemyPhase();
     }
@@ -202,7 +217,7 @@ public class CombatManager : MonoBehaviour, ICombatService
         if (Random.value <= chance)
         {
             Debug.Log($"[Battle] Escape successful! (chance {chance:P0})");
-            EndCombat();
+            EndCombat(CombatOutcome.Escaped);
         }
         else
         {
@@ -227,7 +242,7 @@ public class CombatManager : MonoBehaviour, ICombatService
         if (Random.value <= chance)
         {
             Debug.Log($"[Battle] Smoke bomb escape! (chance {chance:P0}, {_player.PlayerData.SmokeBombs} left)");
-            EndCombat();
+            EndCombat(CombatOutcome.Escaped);
         }
         else
         {
@@ -263,6 +278,11 @@ public class CombatManager : MonoBehaviour, ICombatService
 
         for (int i = 0; i < attackers.Count; i++)
         {
+            // The player may have died to an earlier attacker, or the last enemy may have
+            // fallen to a counter — either way the fight is over and nobody else swings.
+            if (!_inCombat) yield break;
+            if (_combatEnemies.Count == 0) break;
+
             BaseEnemy currentEnemy = attackers[i];
             if (!currentEnemy || !currentEnemy.gameObject.activeInHierarchy) continue;
 
@@ -311,7 +331,7 @@ public class CombatManager : MonoBehaviour, ICombatService
             BattleUIHandler.Instance.ShowDefensePrompt(currentEnemy);
 
             float timer = _defenseWindow;
-            while (_waitingForPlayerDefense && timer > 0)
+            while (_waitingForPlayerDefense && timer > 0 && _inCombat)
             {
                 timer -= Time.deltaTime;
                 BattleUIHandler.Instance.UpdateQTETimer(timer / _defenseWindow);
@@ -323,7 +343,15 @@ public class CombatManager : MonoBehaviour, ICombatService
             yield return new WaitForSeconds(0.8f);
         }
 
-        if (_player.gameObject.activeInHierarchy) StartPlayerTurn();
+        if (!_inCombat) yield break;                       // resolved mid-phase (player down)
+
+        if (_combatEnemies.Count == 0)
+        {
+            EndCombat(CombatOutcome.EnemiesDefeated);      // last enemy fell to a counter
+            yield break;
+        }
+
+        StartPlayerTurn();
     }
 
     private void ResolveEnemyAttack(BaseEnemy enemy, DefenseChoice defense)
@@ -415,15 +443,59 @@ public class CombatManager : MonoBehaviour, ICombatService
         if (removed) NotifyTurnOrderChanged();
     }
 
-    public void EndCombat()
+    // ICombatService entry point — an outside caller breaking off the fight reads as an escape.
+    public void EndCombat() => EndCombat(CombatOutcome.Escaped);
+
+    /// <summary>
+    /// The single exit from combat. Decides where the game goes next: a defeat ends the
+    /// run, clearing the map's last enemy wins it, anything else hands control back to
+    /// exploration.
+    /// </summary>
+    public void EndCombat(CombatOutcome outcome)
     {
+        // A death still has to be reported when it happens outside a fight (exploration
+        // ambush), but any other outcome is meaningless if no fight is running.
+        if (!_inCombat && outcome != CombatOutcome.PlayerDefeated) return;
+
         _inCombat = false;
         _isPlayerTurn = false;
         _playerIsDodging = false;
         _playerIsDeflecting = false;
-        Debug.Log("[Battle Resolved] Returning to map movement.");
+        _waitingForPlayerDefense = false;
+        _combatEnemies.Clear();
+
         EventBus.Trigger(COMBAT_ENDED);
-        ServiceLocator.Get<IGameStateService>().SetState(GameState.Play);
-        EventBus.Trigger(Constants.GAME_PLAYER_TURN);
+        EventBus.Trigger(COMBAT_RESULT, outcome);
+
+        var gameState = ServiceLocator.Get<IGameStateService>();
+
+        if (outcome == CombatOutcome.PlayerDefeated)
+        {
+            Debug.Log("[Battle Resolved] The player is down — game over.");
+            gameState.SetState(GameState.GameOver);
+            return;                                   // no turn hand-back: the run is over
+        }
+
+        if (NoEnemiesLeftInLevel())
+        {
+            Debug.Log("[Battle Resolved] Last enemy on the map is down — level cleared.");
+            gameState.SetState(GameState.Win);
+            return;
+        }
+
+        Debug.Log("[Battle Resolved] Returning to map movement.");
+        gameState.SetState(GameState.Play);
+        EventBus.Trigger(GAME_PLAYER_TURN);
+    }
+
+    // GameManager drops dead characters from its roster, so a surviving enemy anywhere on
+    // the map means there is still something left to do.
+    private bool NoEnemiesLeftInLevel()
+    {
+        if (!ServiceLocator.TryGet<IGameStateService>(out var gameState)) return false;
+        foreach (Character character in gameState.Characters)
+            if (character is BaseEnemy enemy && enemy && enemy.gameObject.activeInHierarchy)
+                return false;
+        return true;
     }
 }

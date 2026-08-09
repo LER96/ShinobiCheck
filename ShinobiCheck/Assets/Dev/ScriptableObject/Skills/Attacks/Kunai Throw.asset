@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 17c743af79463064e9f72149bbb84589, type: 3}
+  m_Name: Kunai Throw
+  m_EditorClassIdentifier: Assembly-CSharp::SkillNodeSO
+  id: 2
+  skillName: Kunai Throw
+  tree: 7
+  tier: 0
+  pointCost: 1
+  requiredLevel: 0
+  parent: {fileID: 0}
+  effect: {fileID: 0}
+  icon: {fileID: 0}
+  description: 
+  staminaCost: 1
+  combatDamageModifier: 0.6
+  isWeapon: 1
+  appliesStatus: 0
+  statusTurns: 0

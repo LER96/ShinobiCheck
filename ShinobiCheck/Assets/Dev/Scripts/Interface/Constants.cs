@@ -17,6 +17,9 @@ public class Constants
     // Combat crowd-control statuses.
     public enum StatusType { None, Blind, Stun }
 
+    // How a fight finished. Only PlayerDefeated ends the run.
+    public enum CombatOutcome { EnemiesDefeated, Escaped, PlayerDefeated }
+
     [System.Serializable]
     public struct PlayerXpPerLevel { public int level; public int xp; }
 
@@ -54,4 +57,5 @@ public class Constants
     public const string COMBAT_ENDED              = "Combat Ended";              // signal
     public const string COMBAT_TURN_ORDER_CHANGED = "Combat Turn Order Changed"; // signal
     public const string COMBAT_ACTIVE_COMBATANT   = "Combat Active Combatant";   // Action<Character>
+    public const string COMBAT_RESULT             = "Combat Result";             // Action<CombatOutcome>
 }
