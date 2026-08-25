@@ -13,6 +13,7 @@ using static Constants;
 public class UIHandler : MonoBehaviour, IUIService
 {
     [SerializeField] private Button _passTurnButton;
+    [SerializeField] private Button _switchBrotherButton;
     [SerializeField] private EnergybarUI _energyBar;
     [SerializeField] private HPBarUI _hpBar;
 
@@ -29,7 +30,12 @@ public class UIHandler : MonoBehaviour, IUIService
         EventBus.Register<Character>(CHARACTER_STATS_CHANGED, OnStatsChanged);
     }
 
-    private void Start() => _passTurnButton.onClick.AddListener(OnPassTurnClicked);
+    private void Start()
+    {
+        _passTurnButton.onClick.AddListener(OnPassTurnClicked);
+        if (_switchBrotherButton) _switchBrotherButton.onClick.AddListener(OnSwitchBrotherClicked);
+        RefreshSwitchButton();
+    }
 
     private void OnDestroy()
     {
@@ -37,6 +43,7 @@ public class UIHandler : MonoBehaviour, IUIService
         EventBus.Unregister<Character>(HUD_BIND_CHARACTER,      Bind);
         EventBus.Unregister<Character>(CHARACTER_STATS_CHANGED, OnStatsChanged);
         _passTurnButton.onClick.RemoveListener(OnPassTurnClicked);
+        if (_switchBrotherButton) _switchBrotherButton.onClick.RemoveListener(OnSwitchBrotherClicked);
     }
 
     /// <summary>Point the HUD at a character and redraw it from scratch.</summary>
@@ -48,6 +55,21 @@ public class UIHandler : MonoBehaviour, IUIService
         _hpBar.SetSlots((int)_bound.MaxHP);
         _energyBar.SetSlots((int)_bound.MaxEnergy);
         Redraw();
+        RefreshSwitchButton();
+    }
+
+    // Hand control to the other brother. Free — it is a control affordance, not
+    // a tactical cost. PartyService moves the camera and rebinds this HUD.
+    private void OnSwitchBrotherClicked()
+    {
+        ServiceLocator.Get<IPartyService>()?.ToggleActive();
+    }
+
+    private void RefreshSwitchButton()
+    {
+        if (!_switchBrotherButton) return;
+        _switchBrotherButton.interactable =
+            ServiceLocator.TryGet<IPartyService>(out var party) && party.CanSwitch;
     }
 
     private void OnStatsChanged(Character character)

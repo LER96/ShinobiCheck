@@ -42,11 +42,12 @@ public class Player : Character
     // Scene-independent wiring, shared by the hand-placed and spawned paths.
     private void Wire()
     {
-        ServiceLocator.Get<IPlayerService>().PlayerCharacter = this;
+        ServiceLocator.Get<IPartyService>().Register(this);   // party decides who is active
         EventBus.Register(PLAYER_LEVELED_UP, SetData);     // signal subscription — same method used to unregister
         _maskPositionUpdater = GetComponent<MaskPositionUpdater>();
-        EventBus.Trigger(CAMERA_SET_TARGET, transform);
-        EventBus.Trigger(HUD_BIND_CHARACTER, (Character)this);
+        // Camera and HUD now follow the party's active brother, not whoever
+        // spawned last — PartyService.Register announces the first one.
+        
     }
 
     private void Update()
@@ -211,15 +212,14 @@ public class Player : Character
     {
         base.SetCharacterPos(tile);
         if (_data != null)
-            ServiceLocator.Get<IMapService>()
-                .UpdateVisibility(_currentTile.TilePositionInt, _data.RadarRadius);
+            ServiceLocator.Get<IMapService>().RefreshVisibility();
     }
 
     public void UpdateVisible()
     {
         if (!_currentTile) return;
         if (!ServiceLocator.TryGet<IMapService>(out var map)) return;
-        map.UpdateVisibility(_currentTile.TilePositionInt, _radarRadius);
+        map.RefreshVisibility();
     }
 
     protected override IEnumerator TurnDelay()

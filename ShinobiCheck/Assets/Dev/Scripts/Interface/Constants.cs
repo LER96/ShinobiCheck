@@ -46,6 +46,9 @@ public class Constants
     // HUD
     public const string HUD_BIND_CHARACTER = "HUD Bind Character";            // Action<Character>
 
+    // Party
+    public const string PARTY_ACTIVE_CHANGED = "Party Active Changed";        // Action<Player>
+
     // Player
     public const string PLAYER_GAIN_XP       = "Gain XP";
     public const string PLAYER_LEVELED_UP    = "Player Leveled Up";

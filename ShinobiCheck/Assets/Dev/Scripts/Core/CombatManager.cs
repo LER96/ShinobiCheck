@@ -53,7 +53,20 @@ public class CombatManager : MonoBehaviour, ICombatService
     // watches every death rather than only the ones combat deals out itself.
     private void OnCharacterDied(Character character)
     {
-        if (character is Player) EndCombat(CombatOutcome.PlayerDefeated);
+        if (character is not Player) return;
+
+        // One brother can fall; the run ends only when the party is empty.
+        // PartyService removes the fallen brother on this same event, so check
+        // after it has had its turn — hence AnyAlive rather than a count here.
+        var party = ServiceLocator.Get<IPartyService>();
+        if (party != null && party.AnyAlive)
+        {
+            Debug.Log($"[Combat] {character.name} is down, but a brother is still standing.");
+            if (_inCombat && character == (Character)_player) EndCombat(CombatOutcome.Escaped);
+            return;
+        }
+
+        EndCombat(CombatOutcome.PlayerDefeated);
     }
 
     public void StartCombat(Character initiator, Character target)
@@ -68,7 +81,17 @@ public class CombatManager : MonoBehaviour, ICombatService
         _inCombat = true;
         _combatEnemies.Clear();
 
-        _player = ServiceLocator.Get<IPlayerService>().PlayerCharacter;
+        // Use the brother actually involved. This used to read the globally
+        // "current" player, so an enemy ambushing the inactive brother started a
+        // fight with the wrong one.
+        _player = (initiator as Player) ?? (target as Player);
+        if (!_player)
+        {
+            Debug.LogError("[Combat] StartCombat called with no Player on either side.");
+            _inCombat = false;
+            return;
+        }
+        ServiceLocator.Get<IPartyService>()?.ForceActive(_player);
         gameState.SetState(GameState.Battle);
 
         if (initiator is Player)
@@ -471,7 +494,7 @@ public class CombatManager : MonoBehaviour, ICombatService
 
         if (outcome == CombatOutcome.PlayerDefeated)
         {
-            Debug.Log("[Battle Resolved] The player is down — game over.");
+            Debug.Log("[Battle Resolved] Both brothers are down — game over.");
             gameState.SetState(GameState.GameOver);
             return;                                   // no turn hand-back: the run is over
         }

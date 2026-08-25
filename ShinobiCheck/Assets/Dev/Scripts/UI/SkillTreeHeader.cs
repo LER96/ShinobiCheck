@@ -28,8 +28,8 @@ public class SkillTreeHeader : MonoBehaviour
 
     private void Refresh()
     {
-        if (!ServiceLocator.TryGet<IPlayerService>(out var ps) || ps.PlayerCharacter == null) return;
-        Player player = ps.PlayerCharacter;
+        if (!ServiceLocator.TryGet<IPartyService>(out var ps) || ps.Active == null) return;
+        Player player = ps.Active;
 
         if (_pointsLabel != null) _pointsLabel.text = player.SkillPoints.ToString();
 

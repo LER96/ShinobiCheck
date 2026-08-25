@@ -111,13 +111,24 @@ public class BaseEnemy : Character
     public void CheckSight()
     {
         if (!_bt) return;
-        var player = ServiceLocator.Get<IPlayerService>().PlayerCharacter;
-        if (!player) return;
+        if (!ServiceLocator.TryGet<IPartyService>(out var party)) return;
 
-        if (IsPlayerVisible(player))
+        // Both brothers are on the board, so both can be spotted. Checking only
+        // the controlled one would let you park the other in a guard's face.
+        Player seen = null;
+        foreach (Player brother in party.Brothers)
         {
-            _lastKnownPlayerPos = player.CharacterPosition;
-            _targetPos          = player.CharacterPosition;
+            if (!brother || !brother.gameObject.activeInHierarchy) continue;
+            if (!IsPlayerVisible(brother)) continue;
+            seen = brother;
+            break;
+        }
+
+        if (seen)
+        {
+            _target             = seen;    // was never assigned before — only nulled
+            _lastKnownPlayerPos = seen.CharacterPosition;
+            _targetPos          = seen.CharacterPosition;
             if (_bt.CurrentState != EnemyState.Combat)
             {
                 _bt.SetState(EnemyState.Combat);
@@ -192,8 +203,15 @@ public class BaseEnemy : Character
             combat.JoinCombat(this);
             return;
         }
-        Debug.Log($"[Combat Trigger] {gameObject.name} ambushed the player!");
-        combat.StartCombat(this, ServiceLocator.Get<IPlayerService>().PlayerCharacter);
+        // The fight belongs to the brother this enemy actually caught, and
+        // control snaps to him — not to whoever you happened to be driving.
+        var party  = ServiceLocator.Get<IPartyService>();
+        Player caught = _target ? _target : party?.Nearest(_characterPos);
+        if (!caught) return;
+
+        Debug.Log($"[Combat Trigger] {gameObject.name} ambushed {caught.name}!");
+        party?.ForceActive(caught);
+        combat.StartCombat(this, caught);
     }
 
     public override void ApplyDamage(Character character)
@@ -207,7 +225,9 @@ public class BaseEnemy : Character
     public override void Death()
     {
         TileReservations.ReleaseFor(this);   // free any tile this enemy had claimed
-        ServiceLocator.Get<IPlayerService>().PlayerCharacter.AddXP(_gainXP);
+        // TODO(step 3): XP is shared party progression — this belongs on PartySO,
+        // not on whichever brother happened to be active.
+        ServiceLocator.Get<IPartyService>()?.Active?.AddXP(_gainXP);
         EventBus.Trigger(CHARACTER_DIE, (Character)this);   // TurnService drops us from the phase
     }
 
