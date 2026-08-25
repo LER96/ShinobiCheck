@@ -24,7 +24,8 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
 
     public float   MaxEnergy  { get => _maxEnergy; set => SetEnergy(value); }
     public float   MaxHP      { get => _maxHP;     set => _maxHP = value; }
-    public float   CurrentHP   => _currentHp;
+    public float   CurrentHP     => _currentHp;
+    public float   CurrentEnergy => _currentEnergy;
     public float   HealthRatio => _maxHP > 0f ? _currentHp / _maxHP : 0f;
     public CharacterAnimationHandler AnimationHandler => _animationHandler;
     public GameObject  Body          => _characterBody;
@@ -80,12 +81,11 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
         SetUIRatio();
     }
 
-    protected virtual void SetUIRatio()
-    {
-        if (!ServiceLocator.TryGet<IUIService>(out var ui)) return;
-        ui.EnergyBar.UpdateSlider(_currentEnergy);
-        ui.HPBar.UpdateSlider(_currentHp);
-    }
+    // Announce, don't push. This used to write straight into the single shared
+    // HP/energy bar from the BASE class, so every enemy that took damage
+    // redrew the player's HUD. The HUD now listens and ignores anyone it is
+    // not bound to.
+    protected virtual void SetUIRatio() => EventBus.Trigger(CHARACTER_STATS_CHANGED, this);
 
     protected virtual void SetData()
     {
@@ -96,9 +96,6 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
         _maxEnergy     = _characterData.Stats.Energy;
         _currentEnergy = _maxEnergy;
         _damage        = _characterData.Stats.BaseDamage;
-
-        if (ServiceLocator.TryGet<IUIService>(out var ui))
-            ui.HPBar.SetSlots((int)_maxHP);
 
         _moveableSteps.Clear();
         foreach (var pos in _characterData.MoveablePositions)

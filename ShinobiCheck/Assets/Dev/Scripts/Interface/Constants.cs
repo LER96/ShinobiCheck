@@ -36,10 +36,15 @@ public class Constants
     // Turns
     public const string GAME_PLAYER_TURN = "Player's Turn";
     public const string GAME_ENEMY_TURN  = "Enemy's Turn";
+    public const string TURN_PHASE_CHANGED = "Turn Phase Changed";   // Action<TurnPhase>
 
     // Characters
     public const string CHARACTER_JOIN = "Character Join";
     public const string CHARACTER_DIE  = "Character Die";
+    public const string CHARACTER_STATS_CHANGED = "Character Stats Changed";  // Action<Character>
+
+    // HUD
+    public const string HUD_BIND_CHARACTER = "HUD Bind Character";            // Action<Character>
 
     // Player
     public const string PLAYER_GAIN_XP       = "Gain XP";

@@ -24,7 +24,6 @@ public class TileMap : MonoBehaviour, IMapService
         _cam = Camera.main;
         EventBus.Register(GAME_PLAYER_TURN, EnablePress);
         EventBus.Register(GAME_ENEMY_TURN,  DisablePress);
-        ServiceLocator.Get<IGameStateService>().TileMap = this;
     }
 
     private void OnDestroy()
@@ -106,7 +105,7 @@ public class TileMap : MonoBehaviour, IMapService
 
     public void UpdateEnemyVisuals()
     {
-        var characters = ServiceLocator.Get<IGameStateService>().Characters;
+        var characters = ServiceLocator.Get<ICharacterService>().All;
         var player     = ServiceLocator.Get<IPlayerService>().PlayerCharacter;
         if (!player) return;
 
@@ -145,7 +144,7 @@ public class TileMap : MonoBehaviour, IMapService
 
     private void SetPlayersPos()
     {
-        var characters = ServiceLocator.Get<IGameStateService>().Characters;
+        var characters = ServiceLocator.Get<ICharacterService>().All;
         foreach (var character in characters)
         {
             GridTile tile = GetTile(character.CharacterPosition);

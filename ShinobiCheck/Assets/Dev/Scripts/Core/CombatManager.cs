@@ -381,7 +381,7 @@ public class CombatManager : MonoBehaviour, ICombatService
     // ─── REINFORCEMENTS & CLEANUP ─────────────────────────────────────────────
     private IEnumerator ProcessMapReinforcements()
     {
-        var allCharacters = ServiceLocator.Get<IGameStateService>().Characters;
+        var allCharacters = ServiceLocator.Get<ICharacterService>().All;
         var mapService    = ServiceLocator.Get<IMapService>();
 
         List<BaseEnemy> alerted = new List<BaseEnemy>();
@@ -485,17 +485,16 @@ public class CombatManager : MonoBehaviour, ICombatService
 
         Debug.Log("[Battle Resolved] Returning to map movement.");
         gameState.SetState(GameState.Play);
-        EventBus.Trigger(GAME_PLAYER_TURN);
+        ServiceLocator.Get<ITurnService>()?.ResumePlayerPhase();
     }
 
-    // GameManager drops dead characters from its roster, so a surviving enemy anywhere on
-    // the map means there is still something left to do.
+    // CharacterRegistry drops dead characters from its roster, so a surviving enemy
+    // anywhere on the map means there is still something left to do.
     private bool NoEnemiesLeftInLevel()
     {
-        if (!ServiceLocator.TryGet<IGameStateService>(out var gameState)) return false;
-        foreach (Character character in gameState.Characters)
-            if (character is BaseEnemy enemy && enemy && enemy.gameObject.activeInHierarchy)
-                return false;
+        if (!ServiceLocator.TryGet<ICharacterService>(out var characters)) return false;
+        foreach (BaseEnemy enemy in characters.Enemies)
+            if (enemy && enemy.gameObject.activeInHierarchy) return false;
         return true;
     }
 }

@@ -46,6 +46,7 @@ public class Player : Character
         EventBus.Register(PLAYER_LEVELED_UP, SetData);     // signal subscription — same method used to unregister
         _maskPositionUpdater = GetComponent<MaskPositionUpdater>();
         EventBus.Trigger(CAMERA_SET_TARGET, transform);
+        EventBus.Trigger(HUD_BIND_CHARACTER, (Character)this);
     }
 
     private void Update()
@@ -226,11 +227,8 @@ public class Player : Character
         yield return new WaitForSeconds(_turnDelay);
         UseEnergy(1);
 
-        bool hasEnemies = false;
-        foreach (var c in ServiceLocator.Get<IGameStateService>().Characters)
-            if (c is BaseEnemy) { hasEnemies = true; break; }
-
-        if (hasEnemies) EventBus.Trigger(GAME_ENEMY_TURN);
-        else            EventBus.Trigger(GAME_PLAYER_TURN);
+        // TurnService decides what happens next; a character no longer
+        // drives the round loop from inside its own coroutine.
+        ServiceLocator.Get<ITurnService>()?.EndPlayerPhase();
     }
 }

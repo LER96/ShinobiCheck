@@ -158,7 +158,7 @@ public class BaseEnemy : Character
 
     private void AlertNearbyEnemies()
     {
-        foreach (var c in ServiceLocator.Get<IGameStateService>().Characters)
+        foreach (var c in ServiceLocator.Get<ICharacterService>().All)
             if (c is BaseEnemy other && other != this)
                 other.ReceiveAlert(_lastKnownPlayerPos);
     }
@@ -199,7 +199,7 @@ public class BaseEnemy : Character
     public override void ApplyDamage(Character character)
     {
         character.TakeDamage(_damage);
-        EventBus.Trigger(GAME_PLAYER_TURN);
+        ServiceLocator.Get<ITurnService>()?.ReportEnemyDone(this);
     }
 
     public override void TakeDamage(float damage) => base.TakeDamage(damage);
@@ -208,13 +208,12 @@ public class BaseEnemy : Character
     {
         TileReservations.ReleaseFor(this);   // free any tile this enemy had claimed
         ServiceLocator.Get<IPlayerService>().PlayerCharacter.AddXP(_gainXP);
-        EventBus.Trigger(CHARACTER_DIE, (Character)this);
-        EventBus.Trigger(GAME_PLAYER_TURN);
+        EventBus.Trigger(CHARACTER_DIE, (Character)this);   // TurnService drops us from the phase
     }
 
     // ─── Movement (exploration turns) ───────────────────────────────────────────
     // Used by the patrol/suspicion/combat behaviour tree during GAME_ENEMY_TURN.
-    // Fires GAME_PLAYER_TURN when finished, because it IS an exploration turn.
+    // Reports completion to TurnService when finished, because it IS an exploration turn.
 
     public void MoveTowards(Vector2Int targetPos)
     {
@@ -279,12 +278,12 @@ public class BaseEnemy : Character
     // Same hand-off the original code used when no path was available.
     private void EndTurnWithoutMoving()
     {
-        EventBus.Trigger(GAME_PLAYER_TURN);
+        ServiceLocator.Get<ITurnService>()?.ReportEnemyDone(this);
     }
 
     // ─── Movement (combat reinforcement) ────────────────────────────────────────
     // Steps ONE tile toward a target and reports back via onComplete.
-    // Does NOT fire GAME_PLAYER_TURN — combat owns its own turn loop.
+    // Does NOT report to TurnService — combat owns its own turn loop.
 
     public void ApproachInCombat(Vector2Int targetPos, System.Action onComplete)
     {
@@ -356,7 +355,7 @@ public class BaseEnemy : Character
     {
         TileReservations.Release(tile);   // claim fulfilled — let it go
         _path.Remove(tile);
-        EventBus.Trigger(GAME_PLAYER_TURN);
+        ServiceLocator.Get<ITurnService>()?.ReportEnemyDone(this);
     }
 
     private IEnumerator Delay(GridTile target)
