@@ -11,6 +11,12 @@ public class BaseEnemySO : CharacterSO
     [SerializeField] float _visionAngle;
     [SerializeField] int _visionRange;
     [SerializeField] int _attackRange;
+
+    [Header("Spawning")]
+    [Tooltip("Optional. Prefab to spawn for this archetype. Leave empty to use LevelLoader's default enemy prefab.")]
+    [SerializeField] BaseEnemy _prefab;
+
+    public BaseEnemy Prefab => _prefab;
     public int XP => _xpGain;
     public int Steps=> _steps;
     public string ID => _enemyID;

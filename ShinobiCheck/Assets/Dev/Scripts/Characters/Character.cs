@@ -39,8 +39,30 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
     protected virtual void OnEnable()  { }
     protected virtual void OnDisable() { }
 
+    // True once LevelLoader has injected this character's data. Hand-placed
+    // characters left in a scene still self-register from Start(); spawned
+    // ones are already configured by then and must not do it twice.
+    protected bool _initialized;
+
+    public bool IsInitialized => _initialized;
+
+    /// <summary>
+    /// Spawn-time entry point. LevelLoader calls this immediately after
+    /// Instantiate — before Start() runs — so the character is fully
+    /// configured and on the grid the moment it joins the game.
+    /// </summary>
+    public virtual void Initialize(CharacterSO data, Vector2Int startCell)
+    {
+        _characterData = data;
+        _initialized   = true;
+        SetStart(startCell);
+        SetData();
+        EventBus.Trigger(CHARACTER_JOIN, this);
+    }
+
     protected virtual void Start()
     {
+        if (_initialized) return;          // LevelLoader already did this
         EventBus.Trigger(CHARACTER_JOIN, this);
         SetData();
     }

@@ -48,8 +48,33 @@ public class BaseEnemy : Character
 
     protected override void Start()
     {
+        if (_initialized) return;          // spawned by LevelLoader; Wire() already ran
+        Wire();
         base.Start();
-        _bt= GetComponent<EnemyBT>();
+    }
+
+    /// <summary>
+    /// Spawn-time entry point. The level's sheet id and patrol path arrive here
+    /// instead of being back-filled by the grid reader, so an enemy is never
+    /// half-configured and its archetype is decided by the level, not by
+    /// whatever order the scene hierarchy happened to be in.
+    /// </summary>
+    public void Initialize(BaseEnemySO archetype, Vector2Int startCell,
+                           string sheetId, List<Vector2Int> patrolPath)
+    {
+        Wire();
+        _id = sheetId;                     // set before SetData so it is not overwritten by the archetype id
+        base.Initialize(archetype, startCell);
+
+        // SetPatrolPath appends _startPos, so it must run after SetStart and
+        // take a copy — the level asset's list must not be mutated.
+        SetPatrolPath(patrolPath != null ? new List<Vector2Int>(patrolPath) : new List<Vector2Int>());
+    }
+
+    // Scene-independent wiring, shared by the hand-placed and spawned paths.
+    private void Wire()
+    {
+        _bt = GetComponent<EnemyBT>();
         _pathFinding = new PathFinding();
         _enemyTurnAction = _ => StartEnemyAI();
         EventBus.Register(GAME_ENEMY_TURN, _enemyTurnAction);

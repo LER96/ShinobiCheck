@@ -28,9 +28,22 @@ public class Player : Character
 
     protected override void Start()
     {
+        if (_initialized) return;          // spawned by LevelLoader; Wire() already ran
+        Wire();
+        base.Start();
+    }
+
+    public override void Initialize(CharacterSO data, Vector2Int startCell)
+    {
+        Wire();                            // must precede SetData — it needs the mask updater
+        base.Initialize(data, startCell);
+    }
+
+    // Scene-independent wiring, shared by the hand-placed and spawned paths.
+    private void Wire()
+    {
         ServiceLocator.Get<IPlayerService>().PlayerCharacter = this;
         EventBus.Register(PLAYER_LEVELED_UP, SetData);     // signal subscription — same method used to unregister
-        base.Start();
         _maskPositionUpdater = GetComponent<MaskPositionUpdater>();
         EventBus.Trigger(CAMERA_SET_TARGET, transform);
     }
