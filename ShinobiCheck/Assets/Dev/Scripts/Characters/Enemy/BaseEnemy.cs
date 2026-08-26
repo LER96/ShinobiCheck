@@ -98,8 +98,16 @@ public class BaseEnemy : Character
 
     protected override void SetData()
     {
-        _enemyData = (BaseEnemySO)_characterData;
-        if (!_enemyData) return;
+        _enemyData = _characterData as BaseEnemySO;
+        if (!_enemyData)
+        {
+            // Bailing here skips base.SetData(), so HP, energy and damage keep
+            // whatever is serialized on the prefab instead of coming from the SO.
+            Debug.LogError($"[Init] {name} has no BaseEnemySO assigned " +
+                           $"(_characterData='{(_characterData ? _characterData.name : "null")}'). " +
+                           "Stats will fall back to the inspector values.");
+            return;
+        }
 
         _steps         = _enemyData.Steps;
         _gainXP        = _enemyData.XP;

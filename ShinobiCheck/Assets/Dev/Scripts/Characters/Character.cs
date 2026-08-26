@@ -97,6 +97,9 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
         _currentEnergy = _maxEnergy;
         _damage        = _characterData.Stats.BaseDamage;
 
+        Debug.Log($"[Init] {name}: HP {_maxHP}, Energy {_maxEnergy}, Damage {_damage} " +
+                  $"(data='{_characterData.name}', stats='{_characterData.Stats?.name}')");
+
         _moveableSteps.Clear();
         foreach (var pos in _characterData.MoveablePositions)
             _moveableSteps.Add(pos);
@@ -120,10 +123,23 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
         _characterBody.transform.DORotateQuaternion(Quaternion.Euler(0, angle, 0), 0.3f);
     }
 
+    public bool IsDead => _isDead;
+    private bool _isDead;
+
     public virtual void Death()
     {
-        EventBus.Trigger(CHARACTER_DIE, this);
+        if (_isDead) return;              // a corpse cannot die twice
+        _isDead = true;
+
+        // Deactivate BEFORE broadcasting. Handlers of CHARACTER_DIE now include
+        // TurnService, which can start a whole new player phase — SetBoard,
+        // vision refresh, tile reassignment — re-entrantly from inside this call.
+        // Broadcasting first meant all of that ran while the dead character still
+        // reported activeInHierarchy == true, and every downstream check keys off
+        // exactly that. The old GameManager deactivated during the dispatch, so
+        // this window did not exist before the roster moved out of it.
         gameObject.SetActive(false);
+        EventBus.Trigger(CHARACTER_DIE, this);
     }
 
     public virtual bool UseEnergy(float energy)
@@ -137,6 +153,7 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
 
     public virtual void TakeDamage(float damage)
     {
+        if (_isDead) return;
         _currentHp -= damage;
         if (_currentHp <= 0) { _currentHp = 0; Death(); }
     }
