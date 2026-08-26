@@ -167,34 +167,39 @@ public class Player : Character
             .OnComplete(ReachedDestination);
     }
 
-    public void Attack()
+    /// <returns>True when this attack started a battle and combat now owns the turn.</returns>
+    public bool Attack()
     {
-        if (!_currentTile) return;
-        if (_currentTile.CharacterTile is not BaseEnemy enemy) return;
+        if (!_currentTile) return false;
+        if (_currentTile.CharacterTile is not BaseEnemy enemy) return false;
+        if (!enemy.gameObject.activeInHierarchy) return false;   // already down
 
         // Ask BEFORE the blow lands: a dead enemy can no longer see anyone, and
         // the question is whether you were concealed when you struck.
-        bool spotted = IsSpotted();
+        bool  spotted  = IsSpotted();
+        float hpBefore = enemy.CurrentHP;
         ApplyDamage(enemy);
+
+        Debug.Log($"[Attack] {enemy.name}: HP {hpBefore} -> {enemy.CurrentHP} (dmg {_damage}) | " +
+                  $"active={enemy.gameObject.activeInHierarchy} spotted={spotted}");
 
         if (!enemy.gameObject.activeInHierarchy)
         {
-            Debug.Log("[Combat Trigger] Stealth kill — nobody left to raise the alarm.");
-            ReachedDestination();
-            return;
+            Debug.Log("[Attack] Killed — nobody left to raise the alarm.");
+            return false;
         }
 
         if (!spotted)
         {
             // Struck from concealment and he lived: he is hurt, you are still
             // hidden. He will notice on his own next CheckSight and come for you.
-            Debug.Log($"[Combat Trigger] Struck {enemy.name} unseen — no battle yet.");
-            ReachedDestination();
-            return;
+            Debug.Log($"[Attack] Struck {enemy.name} unseen — no battle yet.");
+            return false;
         }
 
-        Debug.Log("[Combat Trigger] Seen and the enemy survived — entering battle.");
+        Debug.Log("[Attack] Seen and he survived — entering battle.");
         ServiceLocator.Get<ICombatService>().StartCombat(this, enemy);
+        return true;
     }
 
     /// <summary>True when any living enemy currently has eyes on this brother.</summary>
@@ -226,7 +231,13 @@ public class Player : Character
     private void ReachedDestination()
     {
         _isMoving = false;
-        Attack();
+
+        // Attack() used to call back into this method, and this method calls
+        // Attack() — mutual recursion. On a kill the tile still referenced the
+        // dead enemy, so the second pass hit him again, killed him again, and
+        // recursed until the stack gave out.
+        if (Attack()) return;                       // combat owns the turn now
+
         if (_currentEnergy == 0) PassTurn();
         else ServiceLocator.Get<IMapService>().SetBoard();
     }
