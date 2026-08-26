@@ -53,16 +53,31 @@ public class CombatManager : MonoBehaviour, ICombatService
     // watches every death rather than only the ones combat deals out itself.
     private void OnCharacterDied(Character character)
     {
-        if (character is not Player) return;
+        if (character is not Player fallen) return;
 
-        // One brother can fall; the run ends only when the party is empty.
-        // PartyService removes the fallen brother on this same event, so check
-        // after it has had its turn — hence AnyAlive rather than a count here.
+        // One brother can fall; the run ends only when both are down.
+        //
+        // Deliberately does NOT ask the party whether anyone is alive: PartyService
+        // handles this same event, and Awake order between the two is undefined, so
+        // the fallen brother may or may not have been removed yet. Excluding him
+        // explicitly makes the answer the same either way.
         var party = ServiceLocator.Get<IPartyService>();
-        if (party != null && party.AnyAlive)
+        bool anotherStanding = false;
+        if (party != null)
         {
-            Debug.Log($"[Combat] {character.name} is down, but a brother is still standing.");
-            if (_inCombat && character == (Character)_player) EndCombat(CombatOutcome.Escaped);
+            foreach (Player brother in party.Brothers)
+            {
+                if (!brother || brother == fallen) continue;
+                if (!brother.gameObject.activeInHierarchy) continue;
+                anotherStanding = true;
+                break;
+            }
+        }
+
+        if (anotherStanding)
+        {
+            Debug.Log($"[Combat] {fallen.name} is down, but a brother is still standing.");
+            if (_inCombat && fallen == _player) EndCombat(CombatOutcome.Escaped);
             return;
         }
 
