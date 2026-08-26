@@ -19,6 +19,11 @@ public class LevelSO : ScriptableObject
     public string displayName;
     [TextArea] public string briefing;
 
+    [Header("Presentation")]
+    [Tooltip("The level's art, instantiated by LevelLoader. Swap this to re-dress a level; "
+           + "the grid and spawns are unaffected.")]
+    public GameObject environmentPrefab;
+
     [Header("Loadout Rules")]
     [Tooltip("How many weapons the player may carry into this level.")]
     public int maxWeaponsCarried = 2;
@@ -40,6 +45,24 @@ public class LevelSO : ScriptableObject
 
     public bool InBounds(int x, int y) =>
         x >= 0 && x < gridSize.x && y >= 0 && y < gridSize.y;
+
+    /// <summary>
+    /// Size the grid to gridSize and mark every cell walkable, so a level can be
+    /// hand-authored in the inspector without the sheet. Block out walls after.
+    /// </summary>
+    [ContextMenu("Grid/Fill Walkable")]
+    public void FillWalkable()
+    {
+        if (gridSize.x <= 0 || gridSize.y <= 0)
+        {
+            Debug.LogError($"[LevelSO] Set a positive gridSize first (currently {gridSize}).");
+            return;
+        }
+
+        _tiles = new TileType[gridSize.x * gridSize.y];
+        for (int i = 0; i < _tiles.Length; i++) _tiles[i] = TileType.Walkable;
+        Debug.Log($"[LevelSO] {name}: filled {gridSize.x}x{gridSize.y} = {_tiles.Length} walkable tiles.");
+    }
 
     /// <summary>Used by the importer to replace the whole grid in one call.</summary>
     public void SetGrid(Vector2Int size, TileType[] tiles)
