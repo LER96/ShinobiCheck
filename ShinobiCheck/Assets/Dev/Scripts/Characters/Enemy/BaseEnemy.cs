@@ -143,6 +143,21 @@ public class BaseEnemy : Character
         }
     }
 
+    /// <summary>
+    /// Does this enemy currently have eyes on that brother?
+    ///
+    /// Deliberately does not delegate to IsPlayerVisible: that one assigns
+    /// _target as a side effect, and this is asked during the PLAYER's turn,
+    /// where it would clobber the enemy's own targeting.
+    /// </summary>
+    public bool Sees(Player brother)
+    {
+        if (!brother || _visibleTiles.Count == 0) return false;
+        foreach (GridTile tile in _visibleTiles)
+            if (tile && tile.CharacterTile == brother) return true;
+        return false;
+    }
+
     private bool IsPlayerVisible(Player player)
     {
         if (_visibleTiles.Count == 0) return false;
@@ -259,7 +274,12 @@ public class BaseEnemy : Character
         // TODO(step 3): XP is shared party progression — this belongs on PartySO,
         // not on whichever brother happened to be active.
         ServiceLocator.Get<IPartyService>()?.Active?.AddXP(_gainXP);
-        EventBus.Trigger(CHARACTER_DIE, (Character)this);   // TurnService drops us from the phase
+
+        // base.Death() raises CHARACTER_DIE and deactivates the GameObject.
+        // The deactivation used to be a side effect of GameManager's roster
+        // removal; when that moved to CharacterRegistry it was dropped, and a
+        // corpse that stays active keeps its slot in combat and keeps swinging.
+        base.Death();
     }
 
     // ─── Movement (exploration turns) ───────────────────────────────────────────

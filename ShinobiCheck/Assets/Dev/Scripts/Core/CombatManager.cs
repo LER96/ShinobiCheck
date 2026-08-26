@@ -53,6 +53,16 @@ public class CombatManager : MonoBehaviour, ICombatService
     // watches every death rather than only the ones combat deals out itself.
     private void OnCharacterDied(Character character)
     {
+        // An enemy can die outside combat's own damage path — a counter, a
+        // stealth strike, a second brother. Drop it from the roster either way.
+        if (character is BaseEnemy)
+        {
+            if (!_inCombat) return;
+            CleanDeadEnemies();
+            if (_combatEnemies.Count == 0) EndCombat(CombatOutcome.EnemiesDefeated);
+            return;
+        }
+
         if (character is not Player fallen) return;
 
         // One brother can fall; the run ends only when both are down.

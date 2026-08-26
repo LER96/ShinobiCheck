@@ -170,21 +170,44 @@ public class Player : Character
     public void Attack()
     {
         if (!_currentTile) return;
-        if (_currentTile.CharacterTile is BaseEnemy enemy)
+        if (_currentTile.CharacterTile is not BaseEnemy enemy) return;
+
+        // Ask BEFORE the blow lands: a dead enemy can no longer see anyone, and
+        // the question is whether you were concealed when you struck.
+        bool spotted = IsSpotted();
+        ApplyDamage(enemy);
+
+        if (!enemy.gameObject.activeInHierarchy)
         {
-            ApplyDamage(enemy);
-            
-            if (enemy.gameObject.activeInHierarchy)
-            {
-                Debug.Log("[Combat Trigger] Enemy survived! Entering structured Battle Mode.");
-                ServiceLocator.Get<ICombatService>().StartCombat(this, enemy);
-            }
-            else
-            {
-                Debug.Log("[Combat Trigger] Stealth Instant Kill! No battle mode entered.");
-                ReachedDestination();
-            }
+            Debug.Log("[Combat Trigger] Stealth kill — nobody left to raise the alarm.");
+            ReachedDestination();
+            return;
         }
+
+        if (!spotted)
+        {
+            // Struck from concealment and he lived: he is hurt, you are still
+            // hidden. He will notice on his own next CheckSight and come for you.
+            Debug.Log($"[Combat Trigger] Struck {enemy.name} unseen — no battle yet.");
+            ReachedDestination();
+            return;
+        }
+
+        Debug.Log("[Combat Trigger] Seen and the enemy survived — entering battle.");
+        ServiceLocator.Get<ICombatService>().StartCombat(this, enemy);
+    }
+
+    /// <summary>True when any living enemy currently has eyes on this brother.</summary>
+    public bool IsSpotted()
+    {
+        if (!ServiceLocator.TryGet<ICharacterService>(out var characters)) return true;
+
+        foreach (BaseEnemy enemy in characters.Enemies)
+        {
+            if (!enemy || !enemy.gameObject.activeInHierarchy) continue;
+            if (enemy.Sees(this)) return true;
+        }
+        return false;
     }
 
     public override void ApplyDamage(Character character)
