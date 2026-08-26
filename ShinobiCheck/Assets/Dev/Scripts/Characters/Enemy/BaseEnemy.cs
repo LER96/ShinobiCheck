@@ -188,10 +188,41 @@ public class BaseEnemy : Character
     }
 
 
+    // True once something asynchronous (a move tween) has taken responsibility
+    // for ending this enemy's turn. False means the BT tick finished everything
+    // synchronously and the turn is already over.
+    private bool _awaitingAsyncAction;
+    private bool _turnReported;
+
     private void StartEnemyAI()
     {
-        if (!gameObject.activeInHierarchy) return;
+        // Reset before anything can return early — a stale _turnReported from the
+        // previous round would silently swallow this round's hand-off.
+        _turnReported        = false;
+        _awaitingAsyncAction = false;
+
+        if (!gameObject.activeInHierarchy)
+        {
+            ReportTurnDone();          // not on the board, but still owed the phase an answer
+            return;
+        }
+
         _bt?.ExecuteTurn();
+
+        // Plenty of BT branches end a turn without moving or attacking — waiting
+        // at a last-known position, a patrol with nowhere to go, a selector whose
+        // children all failed. Those would otherwise never report and the enemy
+        // phase would never close.
+        if (!_awaitingAsyncAction) ReportTurnDone();
+    }
+
+    // Idempotent: the phase only needs to hear from each enemy once.
+    private void ReportTurnDone()
+    {
+        if (_turnReported) return;
+        _turnReported        = true;
+        _awaitingAsyncAction = false;
+        ServiceLocator.Get<ITurnService>()?.ReportEnemyDone(this);
     }
 
     public void PerformAttack()
@@ -217,7 +248,7 @@ public class BaseEnemy : Character
     public override void ApplyDamage(Character character)
     {
         character.TakeDamage(_damage);
-        ServiceLocator.Get<ITurnService>()?.ReportEnemyDone(this);
+        ReportTurnDone();
     }
 
     public override void TakeDamage(float damage) => base.TakeDamage(damage);
@@ -262,6 +293,7 @@ public class BaseEnemy : Character
         _nextStep = step;
         TileReservations.TryReserve(step, this);      // claim it so other enemies this turn avoid it
         RotateTowards();
+        _awaitingAsyncAction = true;                  // the tween will report when it lands
         StartCoroutine(Delay(step));
     }
 
@@ -296,10 +328,7 @@ public class BaseEnemy : Character
     }
 
     // Same hand-off the original code used when no path was available.
-    private void EndTurnWithoutMoving()
-    {
-        ServiceLocator.Get<ITurnService>()?.ReportEnemyDone(this);
-    }
+    private void EndTurnWithoutMoving() => ReportTurnDone();
 
     // ─── Movement (combat reinforcement) ────────────────────────────────────────
     // Steps ONE tile toward a target and reports back via onComplete.
@@ -375,7 +404,7 @@ public class BaseEnemy : Character
     {
         TileReservations.Release(tile);   // claim fulfilled — let it go
         _path.Remove(tile);
-        ServiceLocator.Get<ITurnService>()?.ReportEnemyDone(this);
+        ReportTurnDone();
     }
 
     private IEnumerator Delay(GridTile target)
