@@ -31,6 +31,7 @@ public class BaseEnemy : Character
     private Vector2Int _lastKnownPlayerPos;
     private EnemyBT _bt;
     private System.Action<EmptyEventArgs> _enemyTurnAction;
+    private System.Action<EmptyEventArgs> _playerTurnAction;
 
     public float ViewAngle => _viewAngle;
     public Vector2 FacingDirection => _facingDirection;
@@ -78,14 +79,19 @@ public class BaseEnemy : Character
         _pathFinding = new PathFinding();
         _enemyTurnAction = _ => StartEnemyAI();
         EventBus.Register(GAME_ENEMY_TURN, _enemyTurnAction);
+
+        // Refresh once the enemies have finished moving, so the cone the player
+        // is judged against is where this enemy actually ended up.
+        _playerTurnAction = _ => RefreshVision();
+        EventBus.Register(GAME_PLAYER_TURN, _playerTurnAction);
     }
 
     protected override void OnDisable()
     {
         if (_enemyTurnAction != null)
-        {
             EventBus.Unregister(GAME_ENEMY_TURN, _enemyTurnAction);
-        }
+        if (_playerTurnAction != null)
+            EventBus.Unregister(GAME_PLAYER_TURN, _playerTurnAction);
     }
 
     private void Update() => CheckSight();
@@ -202,6 +208,48 @@ public class BaseEnemy : Character
         if (dir != Vector2.zero) _facingDirection = dir;
     }
 
+    /// <summary>
+    /// Recompute the tiles this enemy can see. Owned by the enemy, not by a
+    /// player skill: perception has to work whether or not you ever unlock the
+    /// skill that draws the cone on screen.
+    ///
+    /// Once per phase is enough for a turn-based board — the cone is fixed for
+    /// the turn, so walking into it is still caught the instant you step in,
+    /// because the check reads which character is standing on each tile.
+    /// </summary>
+    public void RefreshVision()
+    {
+        _visibleTiles.Clear();
+        if (!ServiceLocator.TryGet<IMapService>(out var map)) return;
+        if (_visionRange <= 0) return;
+
+        Vector3 forward   = new Vector3(_facingDirection.x, 0f, _facingDirection.y);
+        if (forward.sqrMagnitude < 0.0001f) return;
+        forward.Normalize();
+        float   halfAngle = _viewAngle / 2f;
+
+        // Measure from the tile, not the transform: SetBoard() and this both hang
+        // off GAME_PLAYER_TURN and handler order across GameObjects is undefined,
+        // so on the opening turn the transform may not be on its tile yet.
+        Vector3 eye = _currentTile ? _currentTile.transform.position : transform.position;
+
+        for (int x = -_visionRange; x <= _visionRange; x++)
+        for (int y = -_visionRange; y <= _visionRange; y++)
+        {
+            if (x == 0 && y == 0) continue;
+
+            GridTile tile = map.GetTile(_characterPos + new Vector2Int(x, y));
+            if (!tile || tile.TileType == TileType.Block) continue;
+
+            Vector3 toTile = tile.transform.position - eye;
+            float   dist   = toTile.magnitude;
+            if (dist <= 0f || dist > _visionRange) continue;
+            if (Vector3.Angle(forward, toTile.normalized) > halfAngle) continue;
+
+            _visibleTiles.Add(tile);
+        }
+    }
+
 
     // True once something asynchronous (a move tween) has taken responsibility
     // for ending this enemy's turn. False means the BT tick finished everything
@@ -222,6 +270,7 @@ public class BaseEnemy : Character
             return;
         }
 
+        RefreshVision();               // decide what it can see before it decides what to do
         _bt?.ExecuteTurn();
 
         // Plenty of BT branches end a turn without moving or attacking — waiting
@@ -414,8 +463,15 @@ public class BaseEnemy : Character
 
     public override void MoveTo(GridTile tile)
     {
+        // Set facing from the step itself. The rotation tween takes 0.3s and can
+        // still be running when the phase flips, so the visual is not a reliable
+        // source for where this enemy is looking.
+        Vector2Int destination = new Vector2Int(tile.TilePosition.X, tile.TilePosition.Y);
+        Vector2Int delta       = destination - _characterPos;
+        if (delta != Vector2Int.zero) UpdateFacing(new Vector2(delta.x, delta.y));
+
         _currentTile  = tile;
-        _characterPos = new Vector2Int(tile.TilePosition.X, tile.TilePosition.Y);
+        _characterPos = destination;
         transform.DOMove(_currentTile.transform.position, _movementSpeed)
             .OnComplete(() => OnMoveComplete(tile));
     }
