@@ -186,9 +186,9 @@ public class CameraController : MonoBehaviour
 
     private Transform ResolvePlayerAnchor()
     {
-        if (ServiceLocator.TryGet<IPlayerService>(out var ps) && ps.PlayerCharacter)
+        if (ServiceLocator.TryGet<IPartyService>(out var ps) && ps.Active)
         {
-            var player = ps.PlayerCharacter;
+            var player = ps.Active;
             return player.Center ? player.Center : player.transform;
         }
         return followTarget;

@@ -9,23 +9,23 @@ public class CheckPlayerInVision : BehaviourNode
 
     public override BehaviourState Evalute()
     {
-        Player player = ServiceLocator.Get<IPlayerService>().PlayerCharacter;
-        if (!player) return BehaviourState.Failure;
+        if (!ServiceLocator.TryGet<IPartyService>(out var party)) return BehaviourState.Failure;
 
-        Vector3 toPlayer = player.transform.position - _enemy.transform.position;
-        float distance = toPlayer.magnitude;
-
-        if (distance > _enemy.VisionRange) return BehaviourState.Failure;
-
-        float angleToPlayer = Vector2.Angle(_enemy.FacingDirection, new Vector2(toPlayer.x, toPlayer.z));
-
-        if (angleToPlayer <= _enemy.ViewAngle / 2f)
+        // Either brother can be spotted, so test them all before giving up.
+        foreach (Player brother in party.Brothers)
         {
-            if (HasLineOfSight(_enemy.Eyes.position, player.Center.position, player.gameObject))
-            {
-                SetData("targetPos", player.CharacterPosition);
-                return BehaviourState.Success;
-            }
+            if (!brother || !brother.gameObject.activeInHierarchy) continue;
+
+            Vector3 toPlayer = brother.transform.position - _enemy.transform.position;
+            if (toPlayer.magnitude > _enemy.VisionRange) continue;
+
+            float angleToPlayer = Vector2.Angle(_enemy.FacingDirection, new Vector2(toPlayer.x, toPlayer.z));
+            if (angleToPlayer > _enemy.ViewAngle / 2f) continue;
+
+            if (!HasLineOfSight(_enemy.Eyes.position, brother.Center.position, brother.gameObject)) continue;
+
+            SetData("targetPos", brother.CharacterPosition);
+            return BehaviourState.Success;
         }
 
         object target = GetData("targetPos");
@@ -43,13 +43,8 @@ public class CheckPlayerInVision : BehaviourNode
         if (Physics.Raycast(start, direction.normalized, out RaycastHit hit, _enemy.VisionRange))
          {
 
-            if (hit.collider.gameObject == targetPlayer)
-            {
-                return true;
-            }
+            if (hit.collider.gameObject == targetPlayer) return true;
         }
-        return false;
-        
         return false;
     }
 

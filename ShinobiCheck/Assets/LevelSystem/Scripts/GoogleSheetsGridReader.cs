@@ -56,7 +56,7 @@ public class GoogleSheetsGridReader : MonoBehaviour
     {
         JObject root = JObject.Parse(json);
         JArray rows = root["sheets"]?[0]?["data"]?[0]?["rowData"] as JArray;
-        var manager = ServiceLocator.Get<IGameStateService>();
+        var manager = ServiceLocator.Get<ICharacterService>();
 
         if (manager == null) return;
         if (rows == null) return;
@@ -75,7 +75,7 @@ public class GoogleSheetsGridReader : MonoBehaviour
         _rawPatrolPoints.Clear();
         _finalPatrolPaths.Clear();
         _characters.Clear();
-        foreach (Character character in manager.Characters) _characters.Add(character);
+        foreach (Character character in manager.All) _characters.Add(character);
 
         for (int row = 0; row < rowsCount; row++)
         {
@@ -159,7 +159,7 @@ public class GoogleSheetsGridReader : MonoBehaviour
 
     private void AssignPatrolPathsToEnemies()
     {
-        foreach (Character character in ServiceLocator.Get<IGameStateService>().Characters)
+        foreach (Character character in ServiceLocator.Get<ICharacterService>().All)
         {
             if (character is BaseEnemy enemy)
             {

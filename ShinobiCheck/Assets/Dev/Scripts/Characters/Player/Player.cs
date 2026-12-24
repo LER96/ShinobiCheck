@@ -28,11 +28,26 @@ public class Player : Character
 
     protected override void Start()
     {
-        ServiceLocator.Get<IPlayerService>().PlayerCharacter = this;
-        EventBus.Register(PLAYER_LEVELED_UP, SetData);     // signal subscription — same method used to unregister
+        if (_initialized) return;          // spawned by LevelLoader; Wire() already ran
+        Wire();
         base.Start();
+    }
+
+    public override void Initialize(CharacterSO data, Vector2Int startCell)
+    {
+        Wire();                            // must precede SetData — it needs the mask updater
+        base.Initialize(data, startCell);
+    }
+
+    // Scene-independent wiring, shared by the hand-placed and spawned paths.
+    private void Wire()
+    {
+        ServiceLocator.Get<IPartyService>().Register(this);   // party decides who is active
+        EventBus.Register(PLAYER_LEVELED_UP, SetData);     // signal subscription — same method used to unregister
         _maskPositionUpdater = GetComponent<MaskPositionUpdater>();
-        EventBus.Trigger(CAMERA_SET_TARGET, transform);
+        // Camera and HUD now follow the party's active brother, not whoever
+        // spawned last — PartyService.Register announces the first one.
+        
     }
 
     private void Update()
@@ -152,24 +167,52 @@ public class Player : Character
             .OnComplete(ReachedDestination);
     }
 
-    public void Attack()
+    /// <returns>True when this attack started a battle and combat now owns the turn.</returns>
+    public bool Attack()
     {
-        if (!_currentTile) return;
-        if (_currentTile.CharacterTile is BaseEnemy enemy)
+        if (!_currentTile) return false;
+        if (_currentTile.CharacterTile is not BaseEnemy enemy) return false;
+        if (!enemy.gameObject.activeInHierarchy) return false;   // already down
+
+        // Ask BEFORE the blow lands: a dead enemy can no longer see anyone, and
+        // the question is whether you were concealed when you struck.
+        bool  spotted  = IsSpotted();
+        float hpBefore = enemy.CurrentHP;
+        ApplyDamage(enemy);
+
+        Debug.Log($"[Attack] {enemy.name}: HP {hpBefore} -> {enemy.CurrentHP} (dmg {_damage}) | " +
+                  $"active={enemy.gameObject.activeInHierarchy} spotted={spotted}");
+
+        if (!enemy.gameObject.activeInHierarchy)
         {
-            ApplyDamage(enemy);
-            
-            if (enemy.gameObject.activeInHierarchy)
-            {
-                Debug.Log("[Combat Trigger] Enemy survived! Entering structured Battle Mode.");
-                ServiceLocator.Get<ICombatService>().StartCombat(this, enemy);
-            }
-            else
-            {
-                Debug.Log("[Combat Trigger] Stealth Instant Kill! No battle mode entered.");
-                ReachedDestination();
-            }
+            Debug.Log("[Attack] Killed — nobody left to raise the alarm.");
+            return false;
         }
+
+        if (!spotted)
+        {
+            // Struck from concealment and he lived: he is hurt, you are still
+            // hidden. He will notice on his own next CheckSight and come for you.
+            Debug.Log($"[Attack] Struck {enemy.name} unseen — no battle yet.");
+            return false;
+        }
+
+        Debug.Log("[Attack] Seen and he survived — entering battle.");
+        ServiceLocator.Get<ICombatService>().StartCombat(this, enemy);
+        return true;
+    }
+
+    /// <summary>True when any living enemy currently has eyes on this brother.</summary>
+    public bool IsSpotted()
+    {
+        if (!ServiceLocator.TryGet<ICharacterService>(out var characters)) return true;
+
+        foreach (BaseEnemy enemy in characters.Enemies)
+        {
+            if (!enemy || !enemy.gameObject.activeInHierarchy) continue;
+            if (enemy.Sees(this)) return true;
+        }
+        return false;
     }
 
     public override void ApplyDamage(Character character)
@@ -188,7 +231,13 @@ public class Player : Character
     private void ReachedDestination()
     {
         _isMoving = false;
-        Attack();
+
+        // Attack() used to call back into this method, and this method calls
+        // Attack() — mutual recursion. On a kill the tile still referenced the
+        // dead enemy, so the second pass hit him again, killed him again, and
+        // recursed until the stack gave out.
+        if (Attack()) return;                       // combat owns the turn now
+
         if (_currentEnergy == 0) PassTurn();
         else ServiceLocator.Get<IMapService>().SetBoard();
     }
@@ -197,15 +246,14 @@ public class Player : Character
     {
         base.SetCharacterPos(tile);
         if (_data != null)
-            ServiceLocator.Get<IMapService>()
-                .UpdateVisibility(_currentTile.TilePositionInt, _data.RadarRadius);
+            ServiceLocator.Get<IMapService>().RefreshVisibility();
     }
 
     public void UpdateVisible()
     {
         if (!_currentTile) return;
         if (!ServiceLocator.TryGet<IMapService>(out var map)) return;
-        map.UpdateVisibility(_currentTile.TilePositionInt, _radarRadius);
+        map.RefreshVisibility();
     }
 
     protected override IEnumerator TurnDelay()
@@ -213,11 +261,8 @@ public class Player : Character
         yield return new WaitForSeconds(_turnDelay);
         UseEnergy(1);
 
-        bool hasEnemies = false;
-        foreach (var c in ServiceLocator.Get<IGameStateService>().Characters)
-            if (c is BaseEnemy) { hasEnemies = true; break; }
-
-        if (hasEnemies) EventBus.Trigger(GAME_ENEMY_TURN);
-        else            EventBus.Trigger(GAME_PLAYER_TURN);
+        // TurnService decides what happens next; a character no longer
+        // drives the round loop from inside its own coroutine.
+        ServiceLocator.Get<ITurnService>()?.EndPlayerPhase();
     }
 }

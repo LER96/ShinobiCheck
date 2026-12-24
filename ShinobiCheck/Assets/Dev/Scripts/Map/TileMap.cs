@@ -24,7 +24,6 @@ public class TileMap : MonoBehaviour, IMapService
         _cam = Camera.main;
         EventBus.Register(GAME_PLAYER_TURN, EnablePress);
         EventBus.Register(GAME_ENEMY_TURN,  DisablePress);
-        ServiceLocator.Get<IGameStateService>().TileMap = this;
     }
 
     private void OnDestroy()
@@ -90,7 +89,7 @@ public class TileMap : MonoBehaviour, IMapService
         ResetBoard();
         SetPlayersPos();
         if (_canPress)
-            ServiceLocator.Get<IPlayerService>().PlayerCharacter?.ActivateMoveableSkils();
+            ServiceLocator.Get<IPartyService>().Active?.ActivateMoveableSkils();
     }
 
     public void UpdateVisibility(Vector2Int playerPos, int radius)
@@ -104,10 +103,34 @@ public class TileMap : MonoBehaviour, IMapService
             }
     }
 
+    public void RefreshVisibility()
+    {
+        if (_matrix == null) return;
+        if (!ServiceLocator.TryGet<IPartyService>(out var party)) return;
+
+        for (int x = 0; x < _matrix.GetLength(1); x++)
+            for (int y = 0; y < _matrix.GetLength(0); y++)
+            {
+                GridTile tile = _matrix[y, x];
+                if (!tile) continue;
+
+                bool revealed = false;
+                foreach (Player brother in party.Brothers)
+                {
+                    if (!brother || !brother.gameObject.activeInHierarchy) continue;
+                    if (Vector2Int.Distance(brother.CharacterPosition, tile.TilePositionInt) > brother.RadarRadius)
+                        continue;
+                    revealed = true;
+                    break;
+                }
+                tile.SetRevealed(revealed);
+            }
+    }
+
     public void UpdateEnemyVisuals()
     {
-        var characters = ServiceLocator.Get<IGameStateService>().Characters;
-        var player     = ServiceLocator.Get<IPlayerService>().PlayerCharacter;
+        var characters = ServiceLocator.Get<ICharacterService>().All;
+        var player     = ServiceLocator.Get<IPartyService>().Active;
         if (!player) return;
 
         foreach (var character in characters)
@@ -145,7 +168,7 @@ public class TileMap : MonoBehaviour, IMapService
 
     private void SetPlayersPos()
     {
-        var characters = ServiceLocator.Get<IGameStateService>().Characters;
+        var characters = ServiceLocator.Get<ICharacterService>().All;
         foreach (var character in characters)
         {
             GridTile tile = GetTile(character.CharacterPosition);
@@ -156,7 +179,7 @@ public class TileMap : MonoBehaviour, IMapService
 
     private void UpdateCharactersVisual()
     {
-        ServiceLocator.Get<IPlayerService>().PlayerCharacter?.UpdateVisible();
+        ServiceLocator.Get<IPartyService>().Active?.UpdateVisible();
         UpdateEnemyVisuals();
     }
 
@@ -181,7 +204,7 @@ public class TileMap : MonoBehaviour, IMapService
             _previous = _tile;
         }
 
-        var playerChar = ServiceLocator.Get<IPlayerService>().PlayerCharacter;
+        var playerChar = ServiceLocator.Get<IPartyService>().Active;
         _isMoving = playerChar.IsMoving;
 
         if (Mouse.current.leftButton.wasPressedThisFrame && !_isMoving)

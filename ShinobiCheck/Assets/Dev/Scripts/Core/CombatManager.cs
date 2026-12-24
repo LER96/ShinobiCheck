@@ -53,7 +53,45 @@ public class CombatManager : MonoBehaviour, ICombatService
     // watches every death rather than only the ones combat deals out itself.
     private void OnCharacterDied(Character character)
     {
-        if (character is Player) EndCombat(CombatOutcome.PlayerDefeated);
+        // An enemy can die outside combat's own damage path — a counter, a
+        // stealth strike, a second brother. Drop it from the roster either way.
+        if (character is BaseEnemy)
+        {
+            if (!_inCombat) return;
+            CleanDeadEnemies();
+            if (_combatEnemies.Count == 0) EndCombat(CombatOutcome.EnemiesDefeated);
+            return;
+        }
+
+        if (character is not Player fallen) return;
+
+        // One brother can fall; the run ends only when both are down.
+        //
+        // Deliberately does NOT ask the party whether anyone is alive: PartyService
+        // handles this same event, and Awake order between the two is undefined, so
+        // the fallen brother may or may not have been removed yet. Excluding him
+        // explicitly makes the answer the same either way.
+        var party = ServiceLocator.Get<IPartyService>();
+        bool anotherStanding = false;
+        if (party != null)
+        {
+            foreach (Player brother in party.Brothers)
+            {
+                if (!brother || brother == fallen) continue;
+                if (!brother.gameObject.activeInHierarchy) continue;
+                anotherStanding = true;
+                break;
+            }
+        }
+
+        if (anotherStanding)
+        {
+            Debug.Log($"[Combat] {fallen.name} is down, but a brother is still standing.");
+            if (_inCombat && fallen == _player) EndCombat(CombatOutcome.Escaped);
+            return;
+        }
+
+        EndCombat(CombatOutcome.PlayerDefeated);
     }
 
     public void StartCombat(Character initiator, Character target)
@@ -68,7 +106,17 @@ public class CombatManager : MonoBehaviour, ICombatService
         _inCombat = true;
         _combatEnemies.Clear();
 
-        _player = ServiceLocator.Get<IPlayerService>().PlayerCharacter;
+        // Use the brother actually involved. This used to read the globally
+        // "current" player, so an enemy ambushing the inactive brother started a
+        // fight with the wrong one.
+        _player = (initiator as Player) ?? (target as Player);
+        if (!_player)
+        {
+            Debug.LogError("[Combat] StartCombat called with no Player on either side.");
+            _inCombat = false;
+            return;
+        }
+        ServiceLocator.Get<IPartyService>()?.ForceActive(_player);
         gameState.SetState(GameState.Battle);
 
         if (initiator is Player)
@@ -381,7 +429,7 @@ public class CombatManager : MonoBehaviour, ICombatService
     // ─── REINFORCEMENTS & CLEANUP ─────────────────────────────────────────────
     private IEnumerator ProcessMapReinforcements()
     {
-        var allCharacters = ServiceLocator.Get<IGameStateService>().Characters;
+        var allCharacters = ServiceLocator.Get<ICharacterService>().All;
         var mapService    = ServiceLocator.Get<IMapService>();
 
         List<BaseEnemy> alerted = new List<BaseEnemy>();
@@ -471,7 +519,7 @@ public class CombatManager : MonoBehaviour, ICombatService
 
         if (outcome == CombatOutcome.PlayerDefeated)
         {
-            Debug.Log("[Battle Resolved] The player is down — game over.");
+            Debug.Log("[Battle Resolved] Both brothers are down — game over.");
             gameState.SetState(GameState.GameOver);
             return;                                   // no turn hand-back: the run is over
         }
@@ -485,17 +533,16 @@ public class CombatManager : MonoBehaviour, ICombatService
 
         Debug.Log("[Battle Resolved] Returning to map movement.");
         gameState.SetState(GameState.Play);
-        EventBus.Trigger(GAME_PLAYER_TURN);
+        ServiceLocator.Get<ITurnService>()?.ResumePlayerPhase();
     }
 
-    // GameManager drops dead characters from its roster, so a surviving enemy anywhere on
-    // the map means there is still something left to do.
+    // CharacterRegistry drops dead characters from its roster, so a surviving enemy
+    // anywhere on the map means there is still something left to do.
     private bool NoEnemiesLeftInLevel()
     {
-        if (!ServiceLocator.TryGet<IGameStateService>(out var gameState)) return false;
-        foreach (Character character in gameState.Characters)
-            if (character is BaseEnemy enemy && enemy && enemy.gameObject.activeInHierarchy)
-                return false;
+        if (!ServiceLocator.TryGet<ICharacterService>(out var characters)) return false;
+        foreach (BaseEnemy enemy in characters.Enemies)
+            if (enemy && enemy.gameObject.activeInHierarchy) return false;
         return true;
     }
 }

@@ -27,10 +27,10 @@ public class SkillManager : MonoBehaviour, ISkillService
         if (skill == null) return SkillNodeState.NeedsLevel;
         if (IsUnlocked(skill)) return SkillNodeState.Owned;
 
-        if (!ServiceLocator.TryGet<IPlayerService>(out var ps) || ps.PlayerCharacter == null)
+        if (!ServiceLocator.TryGet<IPartyService>(out var ps) || ps.Active == null)
             return SkillNodeState.NeedsLevel;
 
-        var stats = (PlayerSO)ps.PlayerCharacter.Data;
+        var stats = (PlayerSO)ps.Active.Data;
 
         // Order = the colour priority shown on the node.
         if (skill.parent != null && !IsUnlocked(skill.parent)) return SkillNodeState.NeedsParent;
@@ -44,7 +44,7 @@ public class SkillManager : MonoBehaviour, ISkillService
         if (skill == null) return false;
         if (IsUnlocked(skill)) return false;
 
-        var player = ServiceLocator.Get<IPlayerService>().PlayerCharacter;
+        var player = ServiceLocator.Get<IPartyService>().Active;
         var stats  = (PlayerSO)player.Data;
 
         if (stats.SkillPoints < skill.pointCost) return false;

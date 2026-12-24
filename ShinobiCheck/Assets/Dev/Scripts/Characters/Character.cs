@@ -24,7 +24,8 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
 
     public float   MaxEnergy  { get => _maxEnergy; set => SetEnergy(value); }
     public float   MaxHP      { get => _maxHP;     set => _maxHP = value; }
-    public float   CurrentHP   => _currentHp;
+    public float   CurrentHP     => _currentHp;
+    public float   CurrentEnergy => _currentEnergy;
     public float   HealthRatio => _maxHP > 0f ? _currentHp / _maxHP : 0f;
     public CharacterAnimationHandler AnimationHandler => _animationHandler;
     public GameObject  Body          => _characterBody;
@@ -39,8 +40,30 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
     protected virtual void OnEnable()  { }
     protected virtual void OnDisable() { }
 
+    // True once LevelLoader has injected this character's data. Hand-placed
+    // characters left in a scene still self-register from Start(); spawned
+    // ones are already configured by then and must not do it twice.
+    protected bool _initialized;
+
+    public bool IsInitialized => _initialized;
+
+    /// <summary>
+    /// Spawn-time entry point. LevelLoader calls this immediately after
+    /// Instantiate — before Start() runs — so the character is fully
+    /// configured and on the grid the moment it joins the game.
+    /// </summary>
+    public virtual void Initialize(CharacterSO data, Vector2Int startCell)
+    {
+        _characterData = data;
+        _initialized   = true;
+        SetStart(startCell);
+        SetData();
+        EventBus.Trigger(CHARACTER_JOIN, this);
+    }
+
     protected virtual void Start()
     {
+        if (_initialized) return;          // LevelLoader already did this
         EventBus.Trigger(CHARACTER_JOIN, this);
         SetData();
     }
@@ -58,12 +81,11 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
         SetUIRatio();
     }
 
-    protected virtual void SetUIRatio()
-    {
-        if (!ServiceLocator.TryGet<IUIService>(out var ui)) return;
-        ui.EnergyBar.UpdateSlider(_currentEnergy);
-        ui.HPBar.UpdateSlider(_currentHp);
-    }
+    // Announce, don't push. This used to write straight into the single shared
+    // HP/energy bar from the BASE class, so every enemy that took damage
+    // redrew the player's HUD. The HUD now listens and ignores anyone it is
+    // not bound to.
+    protected virtual void SetUIRatio() => EventBus.Trigger(CHARACTER_STATS_CHANGED, this);
 
     protected virtual void SetData()
     {
@@ -75,8 +97,8 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
         _currentEnergy = _maxEnergy;
         _damage        = _characterData.Stats.BaseDamage;
 
-        if (ServiceLocator.TryGet<IUIService>(out var ui))
-            ui.HPBar.SetSlots((int)_maxHP);
+        Debug.Log($"[Init] {name}: HP {_maxHP}, Energy {_maxEnergy}, Damage {_damage} " +
+                  $"(data='{_characterData.name}', stats='{_characterData.Stats?.name}')");
 
         _moveableSteps.Clear();
         foreach (var pos in _characterData.MoveablePositions)
@@ -101,10 +123,23 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
         _characterBody.transform.DORotateQuaternion(Quaternion.Euler(0, angle, 0), 0.3f);
     }
 
+    public bool IsDead => _isDead;
+    private bool _isDead;
+
     public virtual void Death()
     {
-        EventBus.Trigger(CHARACTER_DIE, this);
+        if (_isDead) return;              // a corpse cannot die twice
+        _isDead = true;
+
+        // Deactivate BEFORE broadcasting. Handlers of CHARACTER_DIE now include
+        // TurnService, which can start a whole new player phase — SetBoard,
+        // vision refresh, tile reassignment — re-entrantly from inside this call.
+        // Broadcasting first meant all of that ran while the dead character still
+        // reported activeInHierarchy == true, and every downstream check keys off
+        // exactly that. The old GameManager deactivated during the dispatch, so
+        // this window did not exist before the roster moved out of it.
         gameObject.SetActive(false);
+        EventBus.Trigger(CHARACTER_DIE, this);
     }
 
     public virtual bool UseEnergy(float energy)
@@ -118,6 +153,7 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
 
     public virtual void TakeDamage(float damage)
     {
+        if (_isDead) return;
         _currentHp -= damage;
         if (_currentHp <= 0) { _currentHp = 0; Death(); }
     }

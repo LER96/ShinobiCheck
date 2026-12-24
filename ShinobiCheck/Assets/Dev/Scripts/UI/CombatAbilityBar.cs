@@ -58,10 +58,10 @@ public class CombatAbilityBar : MonoBehaviour
     private void Build()
     {
         if (_built) return;
-        if (!ServiceLocator.TryGet<IPlayerService>(out var ps) || ps.PlayerCharacter == null) return;
+        if (!ServiceLocator.TryGet<IPartyService>(out var ps) || ps.Active == null) return;
         if (_buttonPrefab == null) return;
 
-        foreach (SkillNodeSO skill in ps.PlayerCharacter.PlayerData.SkillsCollected)
+        foreach (SkillNodeSO skill in ps.Active.PlayerData.SkillsCollected)
         {
             if (skill == null || skill.tree != SkillType.Attack) continue;
 
@@ -78,9 +78,9 @@ public class CombatAbilityBar : MonoBehaviour
     private void UseAbility(SkillNodeSO skill)
     {
         if (!ServiceLocator.TryGet<ICombatService>(out var combat)) return;
-        if (!ServiceLocator.TryGet<IPlayerService>(out var ps)) return;
+        if (!ServiceLocator.TryGet<IPartyService>(out var ps)) return;
 
-        Player player = ps.PlayerCharacter;
+        Player player = ps.Active;
         if (player == null || combat.CombatEnemies.Count == 0) return;
         if (player.Data.Energy < skill.staminaCost) return; // not enough stamina
 
@@ -94,8 +94,8 @@ public class CombatAbilityBar : MonoBehaviour
 
     private void RefreshInteractable()
     {
-        if (!ServiceLocator.TryGet<IPlayerService>(out var ps) || ps.PlayerCharacter == null) return;
-        float energy = ps.PlayerCharacter.Data.Energy;
+        if (!ServiceLocator.TryGet<IPartyService>(out var ps) || ps.Active == null) return;
+        float energy = ps.Active.Data.Energy;
         foreach (CombatAbilityButton button in _buttons)
             button.SetInteractable(energy >= button.Cost);
     }

@@ -71,7 +71,7 @@ public class BattleUIHandler : MonoBehaviour
         foreach (var btn in _activeSubMenuButtons) Destroy(btn.gameObject);
         _activeSubMenuButtons.Clear();
 
-        Player player = ServiceLocator.Get<IPlayerService>().PlayerCharacter;
+        Player player = ServiceLocator.Get<IPartyService>().Active;
         var combatService = ServiceLocator.Get<ICombatService>();
 
         foreach (SkillNodeSO skill in player.PlayerData.SkillsCollected)

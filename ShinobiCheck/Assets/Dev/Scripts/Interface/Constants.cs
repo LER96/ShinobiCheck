@@ -14,6 +14,9 @@ public class Constants
     // Visual/logical state of a node in the skill tree.
     public enum SkillNodeState { Owned, Available, NeedsParent, NeedsLevel, NeedsPoints }
 
+    // Which brother a spawn / save slot refers to.
+    public enum BrotherId { Light, Shadow }
+
     // Combat crowd-control statuses.
     public enum StatusType { None, Blind, Stun }
 
@@ -33,10 +36,18 @@ public class Constants
     // Turns
     public const string GAME_PLAYER_TURN = "Player's Turn";
     public const string GAME_ENEMY_TURN  = "Enemy's Turn";
+    public const string TURN_PHASE_CHANGED = "Turn Phase Changed";   // Action<TurnPhase>
 
     // Characters
     public const string CHARACTER_JOIN = "Character Join";
     public const string CHARACTER_DIE  = "Character Die";
+    public const string CHARACTER_STATS_CHANGED = "Character Stats Changed";  // Action<Character>
+
+    // HUD
+    public const string HUD_BIND_CHARACTER = "HUD Bind Character";            // Action<Character>
+
+    // Party
+    public const string PARTY_ACTIVE_CHANGED = "Party Active Changed";        // Action<Player>
 
     // Player
     public const string PLAYER_GAIN_XP       = "Gain XP";
@@ -48,6 +59,10 @@ public class Constants
 
     // Map
     public const string MAP_READY = "Map Ready";
+
+    // Level lifecycle
+    public const string LEVEL_LOADED   = "Level Loaded";    // Action<LevelSO> — grid built, everyone spawned
+    public const string LEVEL_UNLOADED = "Level Unloaded";  // signal
 
     // Game state
     public const string GAME_STATE_CHANGED = "Game State Changed";

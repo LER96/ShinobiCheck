@@ -31,6 +31,7 @@ public class BaseEnemy : Character
     private Vector2Int _lastKnownPlayerPos;
     private EnemyBT _bt;
     private System.Action<EmptyEventArgs> _enemyTurnAction;
+    private System.Action<EmptyEventArgs> _playerTurnAction;
 
     public float ViewAngle => _viewAngle;
     public Vector2 FacingDirection => _facingDirection;
@@ -48,27 +49,65 @@ public class BaseEnemy : Character
 
     protected override void Start()
     {
+        if (_initialized) return;          // spawned by LevelLoader; Wire() already ran
+        Wire();
         base.Start();
-        _bt= GetComponent<EnemyBT>();
+    }
+
+    /// <summary>
+    /// Spawn-time entry point. The level's sheet id and patrol path arrive here
+    /// instead of being back-filled by the grid reader, so an enemy is never
+    /// half-configured and its archetype is decided by the level, not by
+    /// whatever order the scene hierarchy happened to be in.
+    /// </summary>
+    public void Initialize(BaseEnemySO archetype, Vector2Int startCell,
+                           string sheetId, List<Vector2Int> patrolPath)
+    {
+        Wire();
+        _id = sheetId;                     // set before SetData so it is not overwritten by the archetype id
+        base.Initialize(archetype, startCell);
+
+        // SetPatrolPath appends _startPos, so it must run after SetStart and
+        // take a copy — the level asset's list must not be mutated.
+        SetPatrolPath(patrolPath != null ? new List<Vector2Int>(patrolPath) : new List<Vector2Int>());
+    }
+
+    // Scene-independent wiring, shared by the hand-placed and spawned paths.
+    private void Wire()
+    {
+        _bt = GetComponent<EnemyBT>();
         _pathFinding = new PathFinding();
         _enemyTurnAction = _ => StartEnemyAI();
         EventBus.Register(GAME_ENEMY_TURN, _enemyTurnAction);
+
+        // Refresh once the enemies have finished moving, so the cone the player
+        // is judged against is where this enemy actually ended up.
+        _playerTurnAction = _ => RefreshVision();
+        EventBus.Register(GAME_PLAYER_TURN, _playerTurnAction);
     }
 
     protected override void OnDisable()
     {
         if (_enemyTurnAction != null)
-        {
             EventBus.Unregister(GAME_ENEMY_TURN, _enemyTurnAction);
-        }
+        if (_playerTurnAction != null)
+            EventBus.Unregister(GAME_PLAYER_TURN, _playerTurnAction);
     }
 
     private void Update() => CheckSight();
 
     protected override void SetData()
     {
-        _enemyData = (BaseEnemySO)_characterData;
-        if (!_enemyData) return;
+        _enemyData = _characterData as BaseEnemySO;
+        if (!_enemyData)
+        {
+            // Bailing here skips base.SetData(), so HP, energy and damage keep
+            // whatever is serialized on the prefab instead of coming from the SO.
+            Debug.LogError($"[Init] {name} has no BaseEnemySO assigned " +
+                           $"(_characterData='{(_characterData ? _characterData.name : "null")}'). " +
+                           "Stats will fall back to the inspector values.");
+            return;
+        }
 
         _steps         = _enemyData.Steps;
         _gainXP        = _enemyData.XP;
@@ -86,13 +125,24 @@ public class BaseEnemy : Character
     public void CheckSight()
     {
         if (!_bt) return;
-        var player = ServiceLocator.Get<IPlayerService>().PlayerCharacter;
-        if (!player) return;
+        if (!ServiceLocator.TryGet<IPartyService>(out var party)) return;
 
-        if (IsPlayerVisible(player))
+        // Both brothers are on the board, so both can be spotted. Checking only
+        // the controlled one would let you park the other in a guard's face.
+        Player seen = null;
+        foreach (Player brother in party.Brothers)
         {
-            _lastKnownPlayerPos = player.CharacterPosition;
-            _targetPos          = player.CharacterPosition;
+            if (!brother || !brother.gameObject.activeInHierarchy) continue;
+            if (!IsPlayerVisible(brother)) continue;
+            seen = brother;
+            break;
+        }
+
+        if (seen)
+        {
+            _target             = seen;    // was never assigned before — only nulled
+            _lastKnownPlayerPos = seen.CharacterPosition;
+            _targetPos          = seen.CharacterPosition;
             if (_bt.CurrentState != EnemyState.Combat)
             {
                 _bt.SetState(EnemyState.Combat);
@@ -105,6 +155,21 @@ public class BaseEnemy : Character
             if (_bt.CurrentState == EnemyState.Combat)
                 _bt.SetState(EnemyState.Suspicion);
         }
+    }
+
+    /// <summary>
+    /// Does this enemy currently have eyes on that brother?
+    ///
+    /// Deliberately does not delegate to IsPlayerVisible: that one assigns
+    /// _target as a side effect, and this is asked during the PLAYER's turn,
+    /// where it would clobber the enemy's own targeting.
+    /// </summary>
+    public bool Sees(Player brother)
+    {
+        if (!brother || _visibleTiles.Count == 0) return false;
+        foreach (GridTile tile in _visibleTiles)
+            if (tile && tile.CharacterTile == brother) return true;
+        return false;
     }
 
     private bool IsPlayerVisible(Player player)
@@ -133,7 +198,7 @@ public class BaseEnemy : Character
 
     private void AlertNearbyEnemies()
     {
-        foreach (var c in ServiceLocator.Get<IGameStateService>().Characters)
+        foreach (var c in ServiceLocator.Get<ICharacterService>().All)
             if (c is BaseEnemy other && other != this)
                 other.ReceiveAlert(_lastKnownPlayerPos);
     }
@@ -151,11 +216,85 @@ public class BaseEnemy : Character
         if (dir != Vector2.zero) _facingDirection = dir;
     }
 
+    /// <summary>
+    /// Recompute the tiles this enemy can see. Owned by the enemy, not by a
+    /// player skill: perception has to work whether or not you ever unlock the
+    /// skill that draws the cone on screen.
+    ///
+    /// Once per phase is enough for a turn-based board — the cone is fixed for
+    /// the turn, so walking into it is still caught the instant you step in,
+    /// because the check reads which character is standing on each tile.
+    /// </summary>
+    public void RefreshVision()
+    {
+        _visibleTiles.Clear();
+        if (!ServiceLocator.TryGet<IMapService>(out var map)) return;
+        if (_visionRange <= 0) return;
+
+        Vector3 forward   = new Vector3(_facingDirection.x, 0f, _facingDirection.y);
+        if (forward.sqrMagnitude < 0.0001f) return;
+        forward.Normalize();
+        float   halfAngle = _viewAngle / 2f;
+
+        // Measure from the tile, not the transform: SetBoard() and this both hang
+        // off GAME_PLAYER_TURN and handler order across GameObjects is undefined,
+        // so on the opening turn the transform may not be on its tile yet.
+        Vector3 eye = _currentTile ? _currentTile.transform.position : transform.position;
+
+        for (int x = -_visionRange; x <= _visionRange; x++)
+        for (int y = -_visionRange; y <= _visionRange; y++)
+        {
+            if (x == 0 && y == 0) continue;
+
+            GridTile tile = map.GetTile(_characterPos + new Vector2Int(x, y));
+            if (!tile || tile.TileType == TileType.Block) continue;
+
+            Vector3 toTile = tile.transform.position - eye;
+            float   dist   = toTile.magnitude;
+            if (dist <= 0f || dist > _visionRange) continue;
+            if (Vector3.Angle(forward, toTile.normalized) > halfAngle) continue;
+
+            _visibleTiles.Add(tile);
+        }
+    }
+
+
+    // True once something asynchronous (a move tween) has taken responsibility
+    // for ending this enemy's turn. False means the BT tick finished everything
+    // synchronously and the turn is already over.
+    private bool _awaitingAsyncAction;
+    private bool _turnReported;
 
     private void StartEnemyAI()
     {
-        if (!gameObject.activeInHierarchy) return;
+        // Reset before anything can return early — a stale _turnReported from the
+        // previous round would silently swallow this round's hand-off.
+        _turnReported        = false;
+        _awaitingAsyncAction = false;
+
+        if (!gameObject.activeInHierarchy)
+        {
+            ReportTurnDone();          // not on the board, but still owed the phase an answer
+            return;
+        }
+
+        RefreshVision();               // decide what it can see before it decides what to do
         _bt?.ExecuteTurn();
+
+        // Plenty of BT branches end a turn without moving or attacking — waiting
+        // at a last-known position, a patrol with nowhere to go, a selector whose
+        // children all failed. Those would otherwise never report and the enemy
+        // phase would never close.
+        if (!_awaitingAsyncAction) ReportTurnDone();
+    }
+
+    // Idempotent: the phase only needs to hear from each enemy once.
+    private void ReportTurnDone()
+    {
+        if (_turnReported) return;
+        _turnReported        = true;
+        _awaitingAsyncAction = false;
+        ServiceLocator.Get<ITurnService>()?.ReportEnemyDone(this);
     }
 
     public void PerformAttack()
@@ -167,14 +306,21 @@ public class BaseEnemy : Character
             combat.JoinCombat(this);
             return;
         }
-        Debug.Log($"[Combat Trigger] {gameObject.name} ambushed the player!");
-        combat.StartCombat(this, ServiceLocator.Get<IPlayerService>().PlayerCharacter);
+        // The fight belongs to the brother this enemy actually caught, and
+        // control snaps to him — not to whoever you happened to be driving.
+        var party  = ServiceLocator.Get<IPartyService>();
+        Player caught = _target ? _target : party?.Nearest(_characterPos);
+        if (!caught) return;
+
+        Debug.Log($"[Combat Trigger] {gameObject.name} ambushed {caught.name}!");
+        party?.ForceActive(caught);
+        combat.StartCombat(this, caught);
     }
 
     public override void ApplyDamage(Character character)
     {
         character.TakeDamage(_damage);
-        EventBus.Trigger(GAME_PLAYER_TURN);
+        ReportTurnDone();
     }
 
     public override void TakeDamage(float damage) => base.TakeDamage(damage);
@@ -182,14 +328,20 @@ public class BaseEnemy : Character
     public override void Death()
     {
         TileReservations.ReleaseFor(this);   // free any tile this enemy had claimed
-        ServiceLocator.Get<IPlayerService>().PlayerCharacter.AddXP(_gainXP);
-        EventBus.Trigger(CHARACTER_DIE, (Character)this);
-        EventBus.Trigger(GAME_PLAYER_TURN);
+        // TODO(step 3): XP is shared party progression — this belongs on PartySO,
+        // not on whichever brother happened to be active.
+        ServiceLocator.Get<IPartyService>()?.Active?.AddXP(_gainXP);
+
+        // base.Death() raises CHARACTER_DIE and deactivates the GameObject.
+        // The deactivation used to be a side effect of GameManager's roster
+        // removal; when that moved to CharacterRegistry it was dropped, and a
+        // corpse that stays active keeps its slot in combat and keeps swinging.
+        base.Death();
     }
 
     // ─── Movement (exploration turns) ───────────────────────────────────────────
     // Used by the patrol/suspicion/combat behaviour tree during GAME_ENEMY_TURN.
-    // Fires GAME_PLAYER_TURN when finished, because it IS an exploration turn.
+    // Reports completion to TurnService when finished, because it IS an exploration turn.
 
     public void MoveTowards(Vector2Int targetPos)
     {
@@ -218,6 +370,7 @@ public class BaseEnemy : Character
         _nextStep = step;
         TileReservations.TryReserve(step, this);      // claim it so other enemies this turn avoid it
         RotateTowards();
+        _awaitingAsyncAction = true;                  // the tween will report when it lands
         StartCoroutine(Delay(step));
     }
 
@@ -252,14 +405,11 @@ public class BaseEnemy : Character
     }
 
     // Same hand-off the original code used when no path was available.
-    private void EndTurnWithoutMoving()
-    {
-        EventBus.Trigger(GAME_PLAYER_TURN);
-    }
+    private void EndTurnWithoutMoving() => ReportTurnDone();
 
     // ─── Movement (combat reinforcement) ────────────────────────────────────────
     // Steps ONE tile toward a target and reports back via onComplete.
-    // Does NOT fire GAME_PLAYER_TURN — combat owns its own turn loop.
+    // Does NOT report to TurnService — combat owns its own turn loop.
 
     public void ApproachInCombat(Vector2Int targetPos, System.Action onComplete)
     {
@@ -321,8 +471,15 @@ public class BaseEnemy : Character
 
     public override void MoveTo(GridTile tile)
     {
+        // Set facing from the step itself. The rotation tween takes 0.3s and can
+        // still be running when the phase flips, so the visual is not a reliable
+        // source for where this enemy is looking.
+        Vector2Int destination = new Vector2Int(tile.TilePosition.X, tile.TilePosition.Y);
+        Vector2Int delta       = destination - _characterPos;
+        if (delta != Vector2Int.zero) UpdateFacing(new Vector2(delta.x, delta.y));
+
         _currentTile  = tile;
-        _characterPos = new Vector2Int(tile.TilePosition.X, tile.TilePosition.Y);
+        _characterPos = destination;
         transform.DOMove(_currentTile.transform.position, _movementSpeed)
             .OnComplete(() => OnMoveComplete(tile));
     }
@@ -331,7 +488,7 @@ public class BaseEnemy : Character
     {
         TileReservations.Release(tile);   // claim fulfilled — let it go
         _path.Remove(tile);
-        EventBus.Trigger(GAME_PLAYER_TURN);
+        ReportTurnDone();
     }
 
     private IEnumerator Delay(GridTile target)
