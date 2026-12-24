@@ -24,6 +24,7 @@ public class TileMap : MonoBehaviour, IMapService
         _cam = Camera.main;
         EventBus.Register(GAME_PLAYER_TURN, EnablePress);
         EventBus.Register(GAME_ENEMY_TURN,  DisablePress);
+        EventBus.Register<Player>(PARTY_ACTIVE_CHANGED, OnActiveBrotherChanged);
     }
 
     private void OnDestroy()
@@ -31,6 +32,7 @@ public class TileMap : MonoBehaviour, IMapService
         ServiceLocator.Unregister<IMapService>();
         EventBus.Unregister(GAME_PLAYER_TURN, EnablePress);
         EventBus.Unregister(GAME_ENEMY_TURN,  DisablePress);
+        EventBus.Unregister<Player>(PARTY_ACTIVE_CHANGED, OnActiveBrotherChanged);
     }
 
     private void Update()
@@ -86,6 +88,7 @@ public class TileMap : MonoBehaviour, IMapService
     public void SetBoard()
     {
         if (_matrix == null) return;
+        _selected = _previous = null;      // these belonged to the old board; un-hovering them would mark them walkable
         ResetBoard();
         SetPlayersPos();
         if (_canPress)
@@ -220,6 +223,12 @@ public class TileMap : MonoBehaviour, IMapService
             _selected = _previous = _tile;
             playerChar.MoveTo(_selected);
         }
+    }
+
+    // Show the moves of the brother now in control.
+    private void OnActiveBrotherChanged(Player active)
+    {
+        if (_canPress && ServiceLocator.Get<IGameStateService>().CurrentGameState == GameState.Play) SetBoard();
     }
 
     private void EnablePress()  { _canPress = true;  SetBoard(); }

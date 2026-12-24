@@ -1,5 +1,6 @@
 using System;
 using DG.Tweening;
+using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using static Constants;
@@ -32,6 +33,9 @@ public class CameraController : MonoBehaviour
     private Quaternion _mapRotation;     // map-view rotation, for the manual (non-Cinemachine) return
     private float      _shoulderSign = 1f;
 
+    private CombatShot _shot;            // where the camera is once the opening move has settled
+    private bool       _enteringShot;
+
     // The transform we actually move for the combat shot: the rendering camera.
     private Transform CamT => camera ? camera.transform : transform;
 
@@ -45,6 +49,7 @@ public class CameraController : MonoBehaviour
         followTarget = target;
         forwardDistance = cameraSettings.startingDistance;
         targetDistance = forwardDistance;
+        if (_cinemachineCamera is CinemachineVirtualCameraBase vcam) vcam.Follow = target;
         Recenter();
     }
 
@@ -118,12 +123,15 @@ public class CameraController : MonoBehaviour
         {
             _mapRotation   = CamT.rotation;          // remembered for the non-Cinemachine return path
             _combatMode    = true;
+            _enteringShot  = true;
             controlsLocked = true;
             _shoulderSign  = cameraSettings.combatRightShoulder ? 1f : -1f;
 
             // Take the camera away from Cinemachine so we can move it ourselves.
             if (_cinemachineCamera) _cinemachineCamera.enabled = false;
         }
+        else if (_enteringShot && enemy == _combatEnemy) return;   // already on the way to him
+
         _combatEnemy = enemy;
         TweenToCombatPose();
     }
@@ -159,29 +167,71 @@ public class CameraController : MonoBehaviour
         Transform playerAnchor = ResolvePlayerAnchor();
         if (!playerAnchor || !_combatEnemy) return;
 
-        Vector3 p = playerAnchor.position;
-        Vector3 e = _combatEnemy.position;
+        Vector3 flat = _combatEnemy.position - playerAnchor.position;
+        flat.y = 0f;
+        if (flat.sqrMagnitude < 0.0001f) flat = Vector3.Scale(playerAnchor.forward, new Vector3(1f, 0f, 1f)); // same-spot fallback
 
-        Vector3 flatForward = e - p;
-        flatForward.y = 0f;
-        if (flatForward.sqrMagnitude < 0.0001f) flatForward = playerAnchor.forward; // same-spot fallback
-        flatForward.Normalize();
-
-        Vector3 right = Vector3.Cross(Vector3.up, flatForward);
-
-        Vector3 camPos = p
-            - flatForward * cameraSettings.combatBackDistance
-            + right * (cameraSettings.combatShoulderOffset * _shoulderSign)
-            + Vector3.up * cameraSettings.combatHeight;
-
-        Vector3 lookAt = e + Vector3.up * cameraSettings.combatLookHeight;
-        Quaternion camRot = Quaternion.LookRotation((lookAt - camPos).normalized, Vector3.up);
+        var next = new CombatShot
+        {
+            anchor   = playerAnchor.position,
+            yaw      = Mathf.Atan2(flat.x, flat.z) * Mathf.Rad2Deg,
+            distance = flat.magnitude,
+            lookY    = _combatEnemy.position.y + cameraSettings.combatLookHeight
+        };
+        float time = cameraSettings.combatTransitionTime;
 
         currentCameraTween?.Kill();
-        var seq = DOTween.Sequence();
-        seq.Join(CamT.DOMove(camPos, cameraSettings.combatTransitionTime).SetEase(Ease.InOutCubic));
-        seq.Join(CamT.DORotateQuaternion(camRot, cameraSettings.combatTransitionTime).SetEase(Ease.InOutCubic));
-        currentCameraTween = seq;
+
+        if (_enteringShot)
+        {
+            // Coming from the map view: fly straight into place.
+            Pose pose = PoseOf(next);
+            var seq = DOTween.Sequence();
+            seq.Join(CamT.DOMove(pose.position, time).SetEase(Ease.InOutCubic));
+            seq.Join(CamT.DORotateQuaternion(pose.rotation, time).SetEase(Ease.InOutCubic));
+            seq.OnComplete(() => { _shot = next; _enteringShot = false; });
+            currentCameraTween = seq;
+            return;
+        }
+
+        // Already in the fight: swing around the player to face the new enemy, the short way
+        // round. A straight line would pass through the player when enemies stand on both sides.
+        CombatShot from = _shot;
+        float turn = Mathf.DeltaAngle(from.yaw, next.yaw);
+        time *= 1f + Mathf.Abs(turn) / 180f;         // a wide turn gets longer, not faster
+
+        currentCameraTween = DOVirtual.Float(0f, 1f, time, t =>
+        {
+            _shot.anchor   = Vector3.Lerp(from.anchor, next.anchor, t);
+            _shot.yaw      = from.yaw + turn * t;
+            _shot.distance = Mathf.Lerp(from.distance, next.distance, t);
+            _shot.lookY    = Mathf.Lerp(from.lookY, next.lookY, t);
+
+            Pose pose = PoseOf(_shot);
+            CamT.SetPositionAndRotation(pose.position, pose.rotation);
+        }).SetEase(Ease.InOutCubic);
+    }
+
+    // The over-the-shoulder shot, described as an orbit around the player.
+    private struct CombatShot
+    {
+        public Vector3 anchor;               // the player
+        public float   yaw, distance, lookY; // where the enemy is from there
+    }
+
+    private Pose PoseOf(CombatShot shot)
+    {
+        Quaternion facing  = Quaternion.Euler(0f, shot.yaw, 0f);
+        Vector3    forward = facing * Vector3.forward;
+
+        Vector3 position = shot.anchor
+            - forward * cameraSettings.combatBackDistance
+            + facing * Vector3.right * (cameraSettings.combatShoulderOffset * _shoulderSign)
+            + Vector3.up * cameraSettings.combatHeight;
+
+        Vector3 lookAt = shot.anchor + forward * shot.distance;
+        lookAt.y = shot.lookY;
+        return new Pose(position, Quaternion.LookRotation(lookAt - position, Vector3.up));
     }
 
     private Transform ResolvePlayerAnchor()

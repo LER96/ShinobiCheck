@@ -23,13 +23,14 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
     protected GridTile         _currentTile;
 
     public float   MaxEnergy  { get => _maxEnergy; set => SetEnergy(value); }
-    public float   MaxHP      { get => _maxHP;     set => _maxHP = value; }
+    public float   MaxHP      { get => _maxHP;     set { _maxHP = value; SetUIRatio(); } }
     public float   CurrentHP     => _currentHp;
     public float   CurrentEnergy => _currentEnergy;
     public float   HealthRatio => _maxHP > 0f ? _currentHp / _maxHP : 0f;
     public CharacterAnimationHandler AnimationHandler => _animationHandler;
     public GameObject  Body          => _characterBody;
     public CharacterSO Data          => _characterData;
+    public string      DisplayName   => _characterData && !string.IsNullOrEmpty(_characterData.DisplayName) ? _characterData.DisplayName : name;
     public Vector2Int  StartPosition { get => _startPos;      set => SetStart(value); }
     public Vector2Int  CharacterPosition => _characterPos;
     public List<Vector2Int> MoveableSteps => _moveableSteps;
@@ -103,6 +104,8 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
         _moveableSteps.Clear();
         foreach (var pos in _characterData.MoveablePositions)
             _moveableSteps.Add(pos);
+
+        SetUIRatio();
     }
 
     protected virtual void SetCharacterPos(GridTile tile)
@@ -142,11 +145,13 @@ public class Character : MonoBehaviour, IDamageable, IKillable, IMoveable
         EventBus.Trigger(CHARACTER_DIE, this);
     }
 
+    public bool CanAfford(float cost) => _currentEnergy >= cost;
+
+    // Negative spends, positive restores.
     public virtual bool UseEnergy(float energy)
     {
-        _currentEnergy += energy;
-        if (_currentEnergy < 0)     { _currentEnergy = 0;          SetUIRatio(); return false; }
-        if (_currentEnergy > _maxEnergy) _currentEnergy = _maxEnergy;
+        if (_currentEnergy + energy < 0) return false;   // can't afford it: nothing is spent
+        _currentEnergy = Mathf.Min(_currentEnergy + energy, _maxEnergy);
         SetUIRatio();
         return true;
     }

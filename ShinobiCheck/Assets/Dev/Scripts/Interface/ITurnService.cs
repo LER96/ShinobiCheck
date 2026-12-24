@@ -19,6 +19,9 @@ public interface ITurnService
     /// <summary>Pass Turn. Ends the whole player phase, not one character's go.</summary>
     void EndPlayerPhase();
 
+    /// <summary>Ends the player phase only when no brother has energy left to move.</summary>
+    void EndPlayerPhaseIfExhausted();
+
     /// <summary>An enemy has finished acting. When the last one reports, the player phase begins.</summary>
     void ReportEnemyDone(BaseEnemy enemy);
 

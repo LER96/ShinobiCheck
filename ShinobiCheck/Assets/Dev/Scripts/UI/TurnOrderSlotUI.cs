@@ -26,9 +26,7 @@ public class TurnOrderSlotUI : MonoBehaviour
             _portrait.sprite = data.Portrait;
 
         if (_nameLabel)
-            _nameLabel.text = (data && !string.IsNullOrEmpty(data.DisplayName))
-                ? data.DisplayName
-                : character.name;
+            _nameLabel.text = character.DisplayName;
 
         if (_activeFrame ) _activeFrame.enabled = !isCurrent;
         if (_healthFill) _healthFill.fillAmount = character.HealthRatio;

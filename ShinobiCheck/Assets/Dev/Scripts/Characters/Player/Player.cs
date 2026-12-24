@@ -1,7 +1,5 @@
 using DG.Tweening;
-using System.Collections;
 using System.Collections.Generic;
-using UnityEngine.InputSystem;
 using UnityEngine;
 using static Constants;
 
@@ -15,6 +13,7 @@ public class Player : Character
     [SerializeField] private MaskPositionUpdater _maskPositionUpdater;
 
     private bool      _isMoving;
+    private bool      _hasStruck, _startedBattle;   // this move's strike, so it lands only once
     private Character _enemy;
     private List<PlayerXpPerLevel> _xps = new();
 
@@ -42,43 +41,27 @@ public class Player : Character
     // Scene-independent wiring, shared by the hand-placed and spawned paths.
     private void Wire()
     {
-        ServiceLocator.Get<IPartyService>().Register(this);   // party decides who is active
         EventBus.Register(PLAYER_LEVELED_UP, SetData);     // signal subscription — same method used to unregister
         _maskPositionUpdater = GetComponent<MaskPositionUpdater>();
-        // Camera and HUD now follow the party's active brother, not whoever
-        // spawned last — PartyService.Register announces the first one.
-        
+        EventBus.Register<Player>(PARTY_ACTIVE_CHANGED, OnActiveBrotherChanged);
+
+        // Camera and HUD follow the party's active brother, not whoever spawned
+        // last. Registering the first brother announces him.
+        var party = ServiceLocator.Get<IPartyService>();
+        if (_maskPositionUpdater) _maskPositionUpdater.Center = party.Focus;
+        party.Register(this);
+        OnActiveBrotherChanged(party.Active);
     }
 
-    private void Update()
+    // The fog hole is drawn from one global position, so only the brother in control may set it.
+    private void OnActiveBrotherChanged(Player active)
     {
-        HandleTurnInput();
-    }
-
-    private void HandleTurnInput()
-    {
-        if (Keyboard.current != null && Keyboard.current.qKey.wasPressedThisFrame)
-        {
-            RequestPassTurn();
-        }
-    }
-
-    // Public gateway method for BOTH the button click and the keybind
-    public void RequestPassTurn()
-    {
-        if (_isMoving)
-        {
-            Debug.LogWarning("[Player] Cannot pass turn while moving!");
-            return;
-        }
-
-        Debug.Log("[Player] Manually passing turn...");
-
-        PassTurn();
+        if (_maskPositionUpdater) _maskPositionUpdater.enabled = active == this;
     }
 
     private void OnDestroy()
     {
+        EventBus.Unregister<Player>(PARTY_ACTIVE_CHANGED, OnActiveBrotherChanged);
         EventBus.Unregister(PLAYER_LEVELED_UP, SetData);   // removes the exact handler registered in Start
     }
 
@@ -115,10 +98,11 @@ public class Player : Character
     }
 
     public void Rebuild() => SetData();
-    public void PassTurn() => StartCoroutine(TurnDelay());
 
     public void ActivateMoveableSkils()
     {
+        if (!CanAfford(1)) return;         // out of energy: no tiles to offer
+
         foreach (var skill in _data.SkillsCollected)
             if (skill.effect is MobilityEffectSO mobility)
                 mobility.Apply(this);
@@ -136,19 +120,14 @@ public class Player : Character
 
     public override void MoveTo(GridTile tile)
     {
-        if (UseEnergy(-1))
-        {
-            _isMoving     = true;
-            _currentTile  = tile;
-            _characterPos = new Vector2Int(tile.TilePosition.X, tile.TilePosition.Y);
-            RotateTowards();
-            SetAnimation();
-        }
-        else
-        {
-            _isMoving = false;
-            PassTurn();
-        }
+        if (_isMoving || !UseEnergy(-1)) return;
+
+        _isMoving     = true;
+        _hasStruck    = _startedBattle = false;
+        _currentTile  = tile;
+        _characterPos = new Vector2Int(tile.TilePosition.X, tile.TilePosition.Y);
+        RotateTowards();
+        SetAnimation();
     }
 
     protected override void SetAnimation()
@@ -170,9 +149,13 @@ public class Player : Character
     /// <returns>True when this attack started a battle and combat now owns the turn.</returns>
     public bool Attack()
     {
+        // Called by the attack animation and again on landing: the second call only reports.
+        if (_hasStruck) return _startedBattle;
         if (!_currentTile) return false;
         if (_currentTile.CharacterTile is not BaseEnemy enemy) return false;
         if (!enemy.gameObject.activeInHierarchy) return false;   // already down
+
+        _hasStruck = true;
 
         // Ask BEFORE the blow lands: a dead enemy can no longer see anyone, and
         // the question is whether you were concealed when you struck.
@@ -198,6 +181,7 @@ public class Player : Character
         }
 
         Debug.Log("[Attack] Seen and he survived — entering battle.");
+        _startedBattle = true;
         ServiceLocator.Get<ICombatService>().StartCombat(this, enemy);
         return true;
     }
@@ -238,8 +222,8 @@ public class Player : Character
         // recursed until the stack gave out.
         if (Attack()) return;                       // combat owns the turn now
 
-        if (_currentEnergy == 0) PassTurn();
-        else ServiceLocator.Get<IMapService>().SetBoard();
+        ServiceLocator.Get<IMapService>().SetBoard();
+        ServiceLocator.Get<ITurnService>().EndPlayerPhaseIfExhausted();
     }
 
     protected override void SetCharacterPos(GridTile tile)
@@ -254,15 +238,5 @@ public class Player : Character
         if (!_currentTile) return;
         if (!ServiceLocator.TryGet<IMapService>(out var map)) return;
         map.RefreshVisibility();
-    }
-
-    protected override IEnumerator TurnDelay()
-    {
-        yield return new WaitForSeconds(_turnDelay);
-        UseEnergy(1);
-
-        // TurnService decides what happens next; a character no longer
-        // drives the round loop from inside its own coroutine.
-        ServiceLocator.Get<ITurnService>()?.EndPlayerPhase();
     }
 }

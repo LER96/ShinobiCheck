@@ -23,9 +23,12 @@ public class MaskPositionUpdater : MonoBehaviour
 
     public float Radius { get=> radius; set=>radius = value;}
 
+    // What the fog hole is centred on. Falls back to this object, e.g. in edit mode.
+    public Transform Center { get; set; }
+
     void Update()
     {
-        Shader.SetGlobalVector(GlobalMaskCenterId, transform.position);
+        Shader.SetGlobalVector(GlobalMaskCenterId, Center ? Center.position : transform.position);
         Shader.SetGlobalFloat(GlobalMaskRadiusId, radius+_radiusOffset);
         Shader.SetGlobalFloat(GlobalMaskSoftnessId, softness);
 

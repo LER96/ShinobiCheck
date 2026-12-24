@@ -82,12 +82,9 @@ public class CombatAbilityBar : MonoBehaviour
 
         Player player = ps.Active;
         if (player == null || combat.CombatEnemies.Count == 0) return;
-        if (player.Data.Energy < skill.staminaCost) return; // not enough stamina
+        if (!player.CanAfford(skill.staminaCost)) return; // not enough stamina
 
-        // Target the first enemy in the fight (same as BattleUIHandler's sub-menu).
-        BaseEnemy target = combat.CombatEnemies[0];
-        player.UseEnergy(-skill.staminaCost);
-        combat.ExecutePlayerCombatAction(skill, target);
+        combat.ExecutePlayerCombatAction(skill, combat.Target);
 
         if (_root != null) _root.SetActive(false); // acting ends the player's turn
     }
@@ -95,8 +92,7 @@ public class CombatAbilityBar : MonoBehaviour
     private void RefreshInteractable()
     {
         if (!ServiceLocator.TryGet<IPartyService>(out var ps) || ps.Active == null) return;
-        float energy = ps.Active.Data.Energy;
         foreach (CombatAbilityButton button in _buttons)
-            button.SetInteractable(energy >= button.Cost);
+            button.SetInteractable(ps.Active.CanAfford(button.Cost));
     }
 }

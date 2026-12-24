@@ -115,6 +115,7 @@ public class GoogleSheetsGridReader : MonoBehaviour
             }
         }
 
+        PlaceBrothersWithoutStart();
         SortAndProcessPaths();
         AssignPatrolPathsToEnemies();
 
@@ -194,6 +195,32 @@ public class GoogleSheetsGridReader : MonoBehaviour
 
         Debug.LogWarning($"[GridReader] {tile.TileType} tile at {tile.TilePosition} (id '{characterId}') " +
                          "had no unassigned character to place. Check character count vs. start tiles.");
+    }
+
+    // A sheet made for one player has a single green cell. Put the other brother on the
+    // closest free tile beside the first instead of leaving him at the corner of the map.
+    private void PlaceBrothersWithoutStart()
+    {
+        var characters = ServiceLocator.Get<ICharacterService>();
+
+        foreach (Player brother in characters.Brothers)
+        {
+            if (!_characters.Contains(brother)) continue;      // already placed from the sheet
+
+            Player placed = characters.Brothers.FirstOrDefault(b => !_characters.Contains(b));
+            if (!placed) return;                                // the sheet has no start tile at all
+
+            GridTile spot = _matrix.Cast<GridTile>()
+                .Where(t => t && t.TileType != TileType.Block
+                              && characters.All.All(c => _characters.Contains(c) || c.StartPosition != t.TilePositionInt))
+                .OrderBy(t => (t.TilePositionInt - placed.StartPosition).sqrMagnitude)
+                .FirstOrDefault();
+            if (!spot) return;
+
+            brother.StartPosition = spot.TilePositionInt;
+            _characters.Remove(brother);
+            Debug.Log($"[GridReader] {brother.name} has no start tile in the sheet; placed at {spot.TilePositionInt}.");
+        }
     }
 
     private Color ReadColor(JToken cell)

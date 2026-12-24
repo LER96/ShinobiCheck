@@ -1,3 +1,5 @@
+using System.Linq;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using static Constants;
@@ -14,10 +16,12 @@ public class UIHandler : MonoBehaviour, IUIService
 {
     [SerializeField] private Button _passTurnButton;
     [SerializeField] private Button _switchBrotherButton;
+    [SerializeField] private TMP_Text _switchBrotherLabel;
     [SerializeField] private EnergybarUI _energyBar;
     [SerializeField] private HPBarUI _hpBar;
 
     private Character _bound;
+    private int _hpSlots, _energySlots;
 
     public EnergybarUI EnergyBar => _energyBar;
     public HPBarUI HPBar => _hpBar;
@@ -28,6 +32,8 @@ public class UIHandler : MonoBehaviour, IUIService
         ServiceLocator.Register<IUIService>(this);
         EventBus.Register<Character>(HUD_BIND_CHARACTER,      Bind);
         EventBus.Register<Character>(CHARACTER_STATS_CHANGED, OnStatsChanged);
+        EventBus.Register<TurnPhase>(TURN_PHASE_CHANGED,      OnPhaseChanged);
+        EventBus.Register<GameState>(GAME_STATE_CHANGED,      OnStateChanged);
     }
 
     private void Start()
@@ -42,6 +48,8 @@ public class UIHandler : MonoBehaviour, IUIService
         ServiceLocator.Unregister<IUIService>();
         EventBus.Unregister<Character>(HUD_BIND_CHARACTER,      Bind);
         EventBus.Unregister<Character>(CHARACTER_STATS_CHANGED, OnStatsChanged);
+        EventBus.Unregister<TurnPhase>(TURN_PHASE_CHANGED,      OnPhaseChanged);
+        EventBus.Unregister<GameState>(GAME_STATE_CHANGED,      OnStateChanged);
         _passTurnButton.onClick.RemoveListener(OnPassTurnClicked);
         if (_switchBrotherButton) _switchBrotherButton.onClick.RemoveListener(OnSwitchBrotherClicked);
     }
@@ -52,8 +60,7 @@ public class UIHandler : MonoBehaviour, IUIService
         _bound = character;
         if (!_bound) return;
 
-        _hpBar.SetSlots((int)_bound.MaxHP);
-        _energyBar.SetSlots((int)_bound.MaxEnergy);
+        _hpSlots = _energySlots = -1;      // force both bars to be rebuilt
         Redraw();
         RefreshSwitchButton();
     }
@@ -65,11 +72,27 @@ public class UIHandler : MonoBehaviour, IUIService
         ServiceLocator.Get<IPartyService>()?.ToggleActive();
     }
 
+    private void OnPhaseChanged(TurnPhase phase) => RefreshSwitchButton();
+    private void OnStateChanged(GameState state)
+    {
+        // Passing and switching belong to the map. In a fight they do nothing, and Tab picks a target instead.
+        // Scaled away rather than deactivated, so they keep their place and the bars above don't shift.
+        Vector3 scale = state == GameState.Battle ? Vector3.zero : Vector3.one;
+        _passTurnButton.transform.parent.localScale = scale;
+        if (_switchBrotherButton) _switchBrotherButton.transform.parent.localScale = scale;
+
+        RefreshSwitchButton();
+    }
+
     private void RefreshSwitchButton()
     {
         if (!_switchBrotherButton) return;
-        _switchBrotherButton.interactable =
-            ServiceLocator.TryGet<IPartyService>(out var party) && party.CanSwitch;
+        bool hasParty = ServiceLocator.TryGet<IPartyService>(out var party);
+        _switchBrotherButton.interactable = hasParty && party.CanSwitch;
+
+        if (!_switchBrotherLabel || !hasParty) return;
+        Player other = party.Brothers.FirstOrDefault(b => b != party.Active);
+        _switchBrotherLabel.text = other ? $"Switch to {other.name}" : "Switch";
     }
 
     private void OnStatsChanged(Character character)
@@ -80,14 +103,14 @@ public class UIHandler : MonoBehaviour, IUIService
 
     private void Redraw()
     {
+        // The maximums change after binding too: when stats load and when a skill raises them.
+        if (_hpSlots     != (int)_bound.MaxHP)     _hpBar.SetSlots(_hpSlots = (int)_bound.MaxHP);
+        if (_energySlots != (int)_bound.MaxEnergy) _energyBar.SetSlots(_energySlots = (int)_bound.MaxEnergy);
+
         _hpBar.UpdateSlider(_bound.CurrentHP);
         _energyBar.UpdateSlider(_bound.CurrentEnergy);
     }
 
     // Pass Turn ends the whole player phase, not one character's go.
-    private void OnPassTurnClicked()
-    {
-        if (_bound is Player player && player.IsMoving) return;
-        ServiceLocator.Get<ITurnService>()?.EndPlayerPhase();
-    }
+    private void OnPassTurnClicked() => ServiceLocator.Get<ITurnService>()?.EndPlayerPhase();
 }

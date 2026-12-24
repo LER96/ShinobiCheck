@@ -23,8 +23,13 @@ public class CombatManager : MonoBehaviour, ICombatService
     [SerializeField] [Range(0f, 1f)] private float _smokeEscapeBonus = 0.4f;
     [SerializeField] [Range(0f, 1f)] private float _maxEscapeChance = 0.95f;
 
+    [Header("Energy")]
+    [Tooltip("Energy the fighting brother gets back at the start of each of his combat turns.")]
+    [SerializeField] private int _energyPerCombatTurn = 1;
+
     private Player _player;
     [SerializeField] private List<BaseEnemy> _combatEnemies = new();
+    private BaseEnemy _target;
     private bool _inCombat;
     private bool _isPlayerTurn;
     private DefenseChoice _currentDefenseChoice;
@@ -34,6 +39,7 @@ public class CombatManager : MonoBehaviour, ICombatService
     private bool _playerIsDeflecting;
 
     public List<BaseEnemy> CombatEnemies => _combatEnemies;
+    public BaseEnemy Target => _target;
     public enum DefenseChoice { None, Block, DeflectSuccess, DeflectFailure }
     public bool InCombat => _inCombat;
 
@@ -181,9 +187,27 @@ public class CombatManager : MonoBehaviour, ICombatService
         _isPlayerTurn = true;
         _playerIsDodging = false;
         _playerIsDeflecting = false;
+        _player.UseEnergy(_energyPerCombatTurn);
         Debug.Log("[Battle] Player Turn!");
         EventBus.Trigger(COMBAT_ACTIVE_COMBATANT, (Character)_player);
         BattleUIHandler.Instance.SetupPlayerTurnMenu(_player);
+
+        // Keep last turn's target if he is still in the fight, and bring the camera back to him.
+        AimAt(_combatEnemies.Contains(_target) ? _target : _combatEnemies[0]);
+    }
+
+    public void CycleTarget(int step)
+    {
+        if (!_isPlayerTurn || _combatEnemies.Count < 2) return;
+        int count = _combatEnemies.Count;
+        AimAt(_combatEnemies[(_combatEnemies.IndexOf(_target) + step + count) % count]);
+    }
+
+    private void AimAt(BaseEnemy enemy)
+    {
+        _target = enemy;
+        FrameEnemy(enemy);
+        EventBus.Trigger(COMBAT_TARGET_CHANGED, (Character)enemy);
     }
 
     public void SetPlayerDefenseChoice(DefenseChoice choice)
@@ -197,6 +221,7 @@ public class CombatManager : MonoBehaviour, ICombatService
     public void ExecutePlayerCombatAction(SkillNodeSO skill, BaseEnemy targetEnemy)
     {
         if (!_isPlayerTurn || !targetEnemy) return;
+        if (!_player.UseEnergy(-skill.staminaCost)) return;   // the only place an attack is paid for
 
         FrameEnemy(targetEnemy);
         Debug.Log($"[Battle] Player uses {skill.skillName} on {targetEnemy.name}");
@@ -223,6 +248,11 @@ public class CombatManager : MonoBehaviour, ICombatService
             EndCombat(CombatOutcome.EnemiesDefeated);
         else
             AdvanceToEnemyPhase();
+    }
+
+    public void ExecutePlayerPass()
+    {
+        if (_isPlayerTurn) AdvanceToEnemyPhase();
     }
 
     // Player spends their turn in a full dodge stance — next enemy phase all attacks miss.

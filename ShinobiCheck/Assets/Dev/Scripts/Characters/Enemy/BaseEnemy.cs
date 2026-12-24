@@ -20,6 +20,7 @@ public class BaseEnemy : Character
     protected float  _movementSpeed;
     protected int    _visionRange;
     protected int    _attackRange;
+    protected int    _alertRadius;
     protected int    _steps;
 
     protected List<Vector2Int> _patrolPath = new();
@@ -114,6 +115,7 @@ public class BaseEnemy : Character
         _movementSpeed = _enemyData.MoveSpeed;
         _visionRange   = _enemyData.VisionRange;
         _attackRange   = _enemyData.AttackRange;
+        _alertRadius   = _enemyData.AlertRadius;
         _viewAngle     = _enemyData.VisionAngle;
 
         if (string.IsNullOrEmpty(_id)) _id = _enemyData.ID;
@@ -198,8 +200,9 @@ public class BaseEnemy : Character
 
     private void AlertNearbyEnemies()
     {
-        foreach (var c in ServiceLocator.Get<ICharacterService>().All)
-            if (c is BaseEnemy other && other != this)
+        var map = ServiceLocator.Get<IMapService>();
+        foreach (BaseEnemy other in ServiceLocator.Get<ICharacterService>().Enemies)
+            if (other && other != this && map.GetDistance(_characterPos, other.CharacterPosition) <= _alertRadius)
                 other.ReceiveAlert(_lastKnownPlayerPos);
     }
 
@@ -231,30 +234,23 @@ public class BaseEnemy : Character
         if (!ServiceLocator.TryGet<IMapService>(out var map)) return;
         if (_visionRange <= 0) return;
 
-        Vector3 forward   = new Vector3(_facingDirection.x, 0f, _facingDirection.y);
-        if (forward.sqrMagnitude < 0.0001f) return;
-        forward.Normalize();
-        float   halfAngle = _viewAngle / 2f;
-
-        // Measure from the tile, not the transform: SetBoard() and this both hang
-        // off GAME_PLAYER_TURN and handler order across GameObjects is undefined,
-        // so on the opening turn the transform may not be on its tile yet.
-        Vector3 eye = _currentTile ? _currentTile.transform.position : transform.position;
+        // Everything here is in tiles, not world units, and measured from the grid
+        // cell: the transform can still be mid-tween when this runs.
+        bool IsWall(Vector2Int cell)
+        {
+            GridTile t = map.GetTile(cell);
+            return !t || t.TileType == TileType.Block;
+        }
 
         for (int x = -_visionRange; x <= _visionRange; x++)
         for (int y = -_visionRange; y <= _visionRange; y++)
         {
-            if (x == 0 && y == 0) continue;
+            Vector2Int cell = _characterPos + new Vector2Int(x, y);
+            if (IsWall(cell)) continue;
+            if (!GridSight.InCone(_characterPos, _facingDirection, cell, _visionRange, _viewAngle)) continue;
+            if (!GridSight.HasLineOfSight(_characterPos, cell, IsWall)) continue;
 
-            GridTile tile = map.GetTile(_characterPos + new Vector2Int(x, y));
-            if (!tile || tile.TileType == TileType.Block) continue;
-
-            Vector3 toTile = tile.transform.position - eye;
-            float   dist   = toTile.magnitude;
-            if (dist <= 0f || dist > _visionRange) continue;
-            if (Vector3.Angle(forward, toTile.normalized) > halfAngle) continue;
-
-            _visibleTiles.Add(tile);
+            _visibleTiles.Add(map.GetTile(cell));
         }
     }
 
@@ -526,11 +522,12 @@ public class BaseEnemy : Character
     {
         Vector3 pos     = transform.position;
         Vector3 forward = new Vector3(_facingDirection.x, 0, _facingDirection.y);
+        float   length  = _visionRange * (_currentTile ? _currentTile.transform.localScale.x : 1f);   // tiles to world
         Gizmos.color = Color.red;
-        Gizmos.DrawRay(pos, forward * _visionRange);
+        Gizmos.DrawRay(pos, forward * length);
         Gizmos.color = Color.yellow;
-        Gizmos.DrawRay(pos, Quaternion.AngleAxis(-_viewAngle / 2, Vector3.up) * forward * _visionRange);
-        Gizmos.DrawRay(pos, Quaternion.AngleAxis( _viewAngle / 2, Vector3.up) * forward * _visionRange);
+        Gizmos.DrawRay(pos, Quaternion.AngleAxis(-_viewAngle / 2, Vector3.up) * forward * length);
+        Gizmos.DrawRay(pos, Quaternion.AngleAxis( _viewAngle / 2, Vector3.up) * forward * length);
         if (_target) Gizmos.DrawLine(_eyePosition.position, _target.Center.position);
     }
 }

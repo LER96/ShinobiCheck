@@ -13,6 +13,8 @@ public class TurnService : MonoBehaviour, ITurnService
 {
     [SerializeField] private TurnPhase _phase = TurnPhase.None;
     [SerializeField] private int _round;
+    [Tooltip("Energy each brother gets back at the start of a round.")]
+    [SerializeField] private int _energyPerRound = 2;
 
     // Enemies still owed an action this phase. Counting them is what lets the
     // service know the phase is over instead of each enemy guessing.
@@ -45,7 +47,7 @@ public class TurnService : MonoBehaviour, ITurnService
 
     public void EndPlayerPhase()
     {
-        if (_phase != TurnPhase.Player) return;
+        if (!CanEndPlayerPhase()) return;
 
         var characters = ServiceLocator.Get<ICharacterService>();
         if (characters == null || !characters.AnyEnemyAlive)
@@ -65,6 +67,25 @@ public class TurnService : MonoBehaviour, ITurnService
         if (_pending.Count == 0) StartPlayerPhase();
     }
 
+    public void EndPlayerPhaseIfExhausted()
+    {
+        foreach (Player brother in ServiceLocator.Get<IPartyService>().Brothers)
+            if (brother.CanAfford(1)) return;
+        EndPlayerPhase();
+    }
+
+    // A fight runs its own turns while the phase still reads Player, so passing has to
+    // be refused there or the map enemies would act in the middle of it.
+    private bool CanEndPlayerPhase()
+    {
+        if (_phase != TurnPhase.Player) return false;
+        if (ServiceLocator.Get<IGameStateService>().CurrentGameState != GameState.Play) return false;
+
+        foreach (Player brother in ServiceLocator.Get<IPartyService>().Brothers)
+            if (brother.IsMoving) return false;
+        return true;
+    }
+
     public void ReportEnemyDone(BaseEnemy enemy)
     {
         if (_phase != TurnPhase.Enemy) return;
@@ -80,6 +101,7 @@ public class TurnService : MonoBehaviour, ITurnService
         _pending.Clear();
         EventBus.Trigger(TURN_PHASE_CHANGED, _phase);
         EventBus.Trigger(GAME_PLAYER_TURN);
+        EndPlayerPhaseIfExhausted();         // the fight may have used up the last energy
     }
 
     private void StartPlayerPhase()
@@ -87,6 +109,10 @@ public class TurnService : MonoBehaviour, ITurnService
         _round++;
         _phase = TurnPhase.Player;
         _pending.Clear();
+
+        // Before the broadcast, so the board already offers the moves this pays for.
+        foreach (Player brother in ServiceLocator.Get<IPartyService>().Brothers)
+            brother.UseEnergy(_energyPerRound);
 
         EventBus.Trigger(TURN_PHASE_CHANGED, _phase);
         EventBus.Trigger(GAME_PLAYER_TURN);

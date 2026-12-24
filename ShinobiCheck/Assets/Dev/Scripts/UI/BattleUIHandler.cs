@@ -1,6 +1,7 @@
 // Inside Assets/Dev/Scripts/UI/BattleUIHandler.cs
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using TMPro;
 using DG.Tweening;
@@ -20,6 +21,12 @@ public class BattleUIHandler : MonoBehaviour
     [SerializeField] private Button _deflectButton;
     [SerializeField] private Button _smokeBombButton;
     [SerializeField] private TextMeshProUGUI _smokeBombCountLabel;
+
+    [Header("Target Choice")]
+    [SerializeField] private GameObject _targetPanel;
+    [SerializeField] private TextMeshProUGUI _targetLabel;
+    [SerializeField] private Button _previousTargetButton;
+    [SerializeField] private Button _nextTargetButton;
 
     [Header("Result Feedback")]
     [SerializeField] private GameObject _dodgeResultPanel;
@@ -43,11 +50,42 @@ public class BattleUIHandler : MonoBehaviour
     {
         Instance = this;
         if (_blockButton) _blockButton.onClick.AddListener(SelectPassiveBlock);
+        if (_previousTargetButton) _previousTargetButton.onClick.AddListener(PreviousTarget);
+        if (_nextTargetButton) _nextTargetButton.onClick.AddListener(NextTarget);
+        EventBus.Register<Character>(Constants.COMBAT_TARGET_CHANGED, OnTargetChanged);
+        if (_targetPanel) _targetPanel.SetActive(false);
     }
 
     private void OnDestroy()
     {
         if (_blockButton) _blockButton.onClick.RemoveListener(SelectPassiveBlock);
+        if (_previousTargetButton) _previousTargetButton.onClick.RemoveListener(PreviousTarget);
+        if (_nextTargetButton) _nextTargetButton.onClick.RemoveListener(NextTarget);
+        EventBus.Unregister<Character>(Constants.COMBAT_TARGET_CHANGED, OnTargetChanged);
+    }
+
+    // ─── TARGET CHOICE ────────────────────────────────────────────────────────
+
+    // The target can be changed for as long as either menu is open.
+    private void Update()
+    {
+        bool choosing = ServiceLocator.TryGet<ICombatService>(out var combat) && combat.InCombat
+                        && (_mainMenuPanel.activeSelf || _attackSubMenuPanel.activeSelf);
+
+        if (_targetPanel && _targetPanel.activeSelf != choosing) _targetPanel.SetActive(choosing);
+        if (choosing && Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame) NextTarget();
+    }
+
+    private void NextTarget()     => ServiceLocator.Get<ICombatService>().CycleTarget(1);
+    private void PreviousTarget() => ServiceLocator.Get<ICombatService>().CycleTarget(-1);
+
+    private void OnTargetChanged(Character target)
+    {
+        if (_targetLabel) _targetLabel.text = $"{target.DisplayName}   HP {target.CurrentHP:0.#}/{target.MaxHP:0.#}";
+
+        bool hasChoice = ServiceLocator.Get<ICombatService>().CombatEnemies.Count > 1;
+        if (_previousTargetButton) _previousTargetButton.gameObject.SetActive(hasChoice);
+        if (_nextTargetButton) _nextTargetButton.gameObject.SetActive(hasChoice);
     }
 
     public void SetupPlayerTurnMenu(Player player)
@@ -79,18 +117,16 @@ public class BattleUIHandler : MonoBehaviour
             if (skill.tree == Constants.SkillType.Attack || skill.id > 0)
             {
                 Button newBtn = Instantiate(_actionButtonPrefab, _attackButtonsContainer);
-                newBtn.GetComponentInChildren<TextMeshProUGUI>().text = $"{skill.skillName} ({skill.staminaCost} SP)";
-                newBtn.interactable = player.Data.Energy >= skill.staminaCost;
+                var labels = newBtn.GetComponentsInChildren<TextMeshProUGUI>();   // name on the left, cost on the right
+                labels[0].text = skill.skillName;
+                labels[1].text = $"{skill.staminaCost} SP";
+                newBtn.interactable = player.CanAfford(skill.staminaCost);
 
                 newBtn.onClick.AddListener(() =>
                 {
-                    if (combatService.CombatEnemies.Count > 0)
-                    {
-                        BaseEnemy targetEnemy = combatService.CombatEnemies[0];
-                        player.UseEnergy(-skill.staminaCost);
-                        combatService.ExecutePlayerCombatAction(skill, targetEnemy);
-                    }
+                    // Close first: the attack can end the fight or start the next turn at once.
                     _attackSubMenuPanel.SetActive(false);
+                    combatService.ExecutePlayerCombatAction(skill, combatService.Target);
                 });
 
                 _activeSubMenuButtons.Add(newBtn);
@@ -147,7 +183,7 @@ public class BattleUIHandler : MonoBehaviour
     public void OnPassPressed()
     {
         _mainMenuPanel.SetActive(false);
-        ((CombatManager)ServiceLocator.Get<ICombatService>()).SetPlayerDefenseChoice(CombatManager.DefenseChoice.None);
+        ServiceLocator.Get<ICombatService>().ExecutePlayerPass();
     }
 
     public void OnBackToMainMenu()

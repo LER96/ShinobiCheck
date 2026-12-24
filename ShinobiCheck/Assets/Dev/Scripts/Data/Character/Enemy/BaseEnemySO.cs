@@ -9,8 +9,11 @@ public class BaseEnemySO : CharacterSO
     [SerializeField] int _xpGain;
     [SerializeField] float _moveSpeed;
     [SerializeField] float _visionAngle;
+    [Tooltip("In tiles.")]
     [SerializeField] int _visionRange;
     [SerializeField] int _attackRange;
+    [Tooltip("How many tiles away other enemies hear this one raise the alarm.")]
+    [SerializeField] int _alertRadius = 4;
 
     [Header("Spawning")]
     [Tooltip("Optional. Prefab to spawn for this archetype. Leave empty to use LevelLoader's default enemy prefab.")]
@@ -24,5 +27,6 @@ public class BaseEnemySO : CharacterSO
     public float VisionAngle => _visionAngle;
     public int VisionRange => _visionRange;
     public int AttackRange => _attackRange;
+    public int AlertRadius => _alertRadius;
 
 }

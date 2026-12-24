@@ -72,5 +72,6 @@ public class Constants
     public const string COMBAT_ENDED              = "Combat Ended";              // signal
     public const string COMBAT_TURN_ORDER_CHANGED = "Combat Turn Order Changed"; // signal
     public const string COMBAT_ACTIVE_COMBATANT   = "Combat Active Combatant";   // Action<Character>
+    public const string COMBAT_TARGET_CHANGED     = "Combat Target Changed";     // Action<Character>
     public const string COMBAT_RESULT             = "Combat Result";             // Action<CombatOutcome>
 }

@@ -17,6 +17,9 @@ public interface IPartyService
     IReadOnlyList<Player> Brothers { get; }
     Player Active { get; }
 
+    /// <summary>What the map camera and the fog follow. Glides across when control changes hands.</summary>
+    Transform Focus { get; }
+
     bool AnyAlive { get; }
     bool CanSwitch { get; }
 
