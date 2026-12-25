@@ -26,6 +26,9 @@ public class MaskPositionUpdater : MonoBehaviour
     // What the fog hole is centred on. Falls back to this object, e.g. in edit mode.
     public Transform Center { get; set; }
 
+    // Nobody left to light the level, so show all of it again (see GlobalRadiusMask).
+    private void OnDestroy() => Shader.SetGlobalFloat(GlobalMaskRadiusId, 0f);
+
     void Update()
     {
         Shader.SetGlobalVector(GlobalMaskCenterId, Center ? Center.position : transform.position);

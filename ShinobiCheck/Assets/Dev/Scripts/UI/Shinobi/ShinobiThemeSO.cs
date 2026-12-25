@@ -26,6 +26,8 @@ public class ShinobiThemeSO : ScriptableObject
     [Header("Shared")]
     public Color seal = new(0.784f, 0.157f, 0.118f);
     public Sprite pawn;
+    [Tooltip("The light around the enemy you are aiming at.")]
+    [ColorUsage(false, true)] public Color glow = new(2.4f, 0.62f, 0.14f);
 
     public BrotherLook For(BrotherId brother) => brother == BrotherId.Light ? _light : _shadow;
     public BrotherLook For(Player player)     => For(player ? player.Brother : BrotherId.Shadow);

@@ -30,6 +30,7 @@ public class SkillButton : MonoBehaviour,
     {
         EventBus.Register(PLAYER_LEVELED_UP, Refresh);
         EventBus.Register(SKILL_UNLOCKED, Refresh);
+        EventBus.Register<Player>(PARTY_ACTIVE_CHANGED, OnBrotherChanged);
         Refresh();
     }
 
@@ -37,7 +38,10 @@ public class SkillButton : MonoBehaviour,
     {
         EventBus.Unregister(PLAYER_LEVELED_UP, Refresh);
         EventBus.Unregister(SKILL_UNLOCKED, Refresh);
+        EventBus.Unregister<Player>(PARTY_ACTIVE_CHANGED, OnBrotherChanged);
     }
+
+    private void OnBrotherChanged(Player _) => Refresh();
 
     private void Start()
     {

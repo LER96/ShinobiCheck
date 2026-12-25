@@ -19,7 +19,7 @@ public class CombatAbilityBar : MonoBehaviour
     [SerializeField] private GameObject _root;
 
     private readonly List<CombatAbilityButton> _buttons = new();
-    private bool _built;
+    private Player _builtFor;
 
     private void OnEnable()
     {
@@ -57,11 +57,14 @@ public class CombatAbilityBar : MonoBehaviour
 
     private void Build()
     {
-        if (_built) return;
         if (!ServiceLocator.TryGet<IPartyService>(out var ps) || ps.Active == null) return;
-        if (_buttonPrefab == null) return;
+        if (_buttonPrefab == null || _builtFor == ps.Active) return;
 
-        foreach (SkillNodeSO skill in ps.Active.PlayerData.SkillsCollected)
+        foreach (CombatAbilityButton old in _buttons) Destroy(old.gameObject);
+        _buttons.Clear();
+        _builtFor = ps.Active;                 // each brother has his own abilities
+
+        foreach (SkillNodeSO skill in ps.Active.Progress.skills)
         {
             if (skill == null || skill.tree != SkillType.Attack) continue;
 
@@ -72,7 +75,6 @@ public class CombatAbilityBar : MonoBehaviour
             button.Bind(skill, UseAbility);
             _buttons.Add(button);
         }
-        _built = true;
     }
 
     private void UseAbility(SkillNodeSO skill)

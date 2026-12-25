@@ -19,6 +19,12 @@ public class LevelSO : ScriptableObject
     public string displayName;
     [TextArea] public string briefing;
 
+    [Header("Google Sheet")]
+    [Tooltip("The sheet's link. Share it as 'Anyone with the link can view'.")]
+    public string sheetLink;
+    [Tooltip("The tab holding this level. Empty = the first tab.")]
+    public string sheetTab;
+
     [Header("Presentation")]
     [Tooltip("The level's art, instantiated by LevelLoader. Swap this to re-dress a level; "
            + "the grid and spawns are unaffected.")]

@@ -5,27 +5,22 @@ using static Constants;
 
 public class Player : Character
 {
-    private PlayerSO _data;
+    private PlayerProgress _progress;
 
     [SerializeField] private BrotherId _brother;
     [SerializeField] private Transform _centerBody;
     [SerializeField] private int _radarRadius;
-    [SerializeField] private int _xpToNextLevel;
     [SerializeField] private MaskPositionUpdater _maskPositionUpdater;
 
     private bool      _isMoving;
     private bool      _hasStruck, _startedBattle;   // this move's strike, so it lands only once
     private Character _enemy;
-    private List<PlayerXpPerLevel> _xps = new();
 
     public bool      IsMoving     => _isMoving;
     public BrotherId Brother { get => _brother; set => _brother = value; }
-    public PlayerSO  PlayerData   => _data;
+    public PlayerProgress Progress => _progress;
     public Transform Center       => _centerBody;
     public int RadarRadius  { get => _radarRadius;        set => SetRadius(value); }
-    public int CurrentLevel { get => _data.currentLevel;  set => _data.currentLevel = value; }
-    public int CurrentXP    { get => _data.currentXP;     set => _data.currentXP = value; }
-    public int SkillPoints  { get => _data.SkillPoints;   set => _data.SkillPoints = value; }
 
     protected override void Start()
     {
@@ -43,7 +38,6 @@ public class Player : Character
     // Scene-independent wiring, shared by the hand-placed and spawned paths.
     private void Wire()
     {
-        EventBus.Register(PLAYER_LEVELED_UP, SetData);     // signal subscription — same method used to unregister
         _maskPositionUpdater = GetComponent<MaskPositionUpdater>();
         EventBus.Register<Player>(PARTY_ACTIVE_CHANGED, OnActiveBrotherChanged);
 
@@ -64,39 +58,29 @@ public class Player : Character
     private void OnDestroy()
     {
         EventBus.Unregister<Player>(PARTY_ACTIVE_CHANGED, OnActiveBrotherChanged);
-        EventBus.Unregister(PLAYER_LEVELED_UP, SetData);   // removes the exact handler registered in Start
     }
 
     protected override void SetData()
     {
-        _data = (PlayerSO)_characterData;
-        if (!_data) return;
-        _xps           = _data.XpPerLevels;
-        _xpToNextLevel = _xps[CurrentLevel - 1].xp;
-        _radarRadius   = _data.RadarRadius;
+        if (_characterData is not PlayerSO start) return;
+        _progress  ??= new PlayerProgress(start);
+        _radarRadius = _progress.radarRadius;
         base.SetData();
-        foreach (var skill in _data.SkillsCollected)
+        foreach (var skill in _progress.skills)
             if (skill.effect) skill.effect.Apply(this);
     }
 
     public void AddXP(int amount)
     {
-        CurrentXP += amount;
-        if (CurrentXP >= _xpToNextLevel) LevelUp();
+        if (!_progress.AddXp(amount)) return;
+        SetData();                              // only the brother who earned it
+        EventBus.Trigger(PLAYER_LEVELED_UP);
     }
 
     private void SetRadius(int range)
     {
         _radarRadius = range;
         _maskPositionUpdater.Radius = _radarRadius;
-    }
-
-    private void LevelUp()
-    {
-        CurrentLevel++;
-        CurrentXP -= _xpToNextLevel;
-        SkillPoints++;
-        EventBus.Trigger(PLAYER_LEVELED_UP);
     }
 
     public void Rebuild() => SetData();
@@ -106,7 +90,7 @@ public class Player : Character
         if (!CanAfford(1)) return;         // out of energy: no tiles to offer
 
         // An empty effect slot is not a plain null in the editor and can pass the type test alone.
-        foreach (var skill in _data.SkillsCollected)
+        foreach (var skill in _progress.skills)
             if (skill.effect && skill.effect is MobilityEffectSO mobility)
                 mobility.Apply(this);
     }
@@ -232,7 +216,7 @@ public class Player : Character
     protected override void SetCharacterPos(GridTile tile)
     {
         base.SetCharacterPos(tile);
-        if (_data != null)
+        if (_progress != null)
             ServiceLocator.Get<IMapService>().RefreshVisibility();
     }
 

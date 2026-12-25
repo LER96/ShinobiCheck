@@ -21,7 +21,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Shader Graphs_Xray
-  m_Shader: {fileID: -6465566751694194690, guid: 774149525d052d046bb1150e5482b61a, type: 3}
+  m_Shader: {fileID: 4800000, guid: 7732f8ac6d2a3fe42ac157fd6601dc8c, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -67,10 +67,13 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _EdgeWidth: 3
+    - _HeadRoom: 2.5
     - _QueueControl: 0
     - _QueueOffset: 0
     - _Size: 1.52
     - _Smooth: 0.6
+    - _Smoothness: 0.3
     m_Colors: []
   m_BuildTextureStacks: []
   m_AllowLocking: 1

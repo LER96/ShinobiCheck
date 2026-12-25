@@ -24,7 +24,7 @@ MonoBehaviour:
   - {x: 1, y: 1}
   - {x: 1, y: -1}
   - {x: -1, y: 1}
-  _enemyID: E2
+  _enemyID: scout
   _steps: 0
   _xpGain: 60
   _moveSpeed: 3
@@ -32,4 +32,4 @@ MonoBehaviour:
   _visionRange: 4
   _attackRange: 1
   _alertRadius: 4
-  _prefab: {fileID: 0}
+  _prefab: {fileID: 6824569391312658568, guid: 5050f82dfe708594ca35025805e917a1, type: 3}

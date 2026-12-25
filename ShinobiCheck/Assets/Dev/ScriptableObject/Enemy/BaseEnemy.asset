@@ -20,7 +20,7 @@ MonoBehaviour:
   - {x: 0, y: 1}
   - {x: -1, y: 0}
   - {x: 0, y: -1}
-  _enemyID: E1
+  _enemyID: guard
   _steps: 0
   _xpGain: 30
   _moveSpeed: 3
@@ -28,4 +28,4 @@ MonoBehaviour:
   _visionRange: 3
   _attackRange: 1
   _alertRadius: 4
-  _prefab: {fileID: 0}
+  _prefab: {fileID: 4464912512115216637, guid: 6bab631327e5dc0479e63a150acd4a23, type: 3}

@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2113c3fc70209c41916edfe86b84abd, type: 3}
+  m_Name: Hikaru
+  m_EditorClassIdentifier: 
+  _stats: {fileID: 11400000, guid: 03d5bbdbec5ccbc4381b914ad89b90c1, type: 2}
+  _displayName: Hikaru
+  _portrait: {fileID: 21300000, guid: b6ac04dce67ef1a458c75dbc0619de2d, type: 3}
+  _moveablePositions:
+  - {x: -1, y: -1}
+  - {x: -1, y: 0}
+  - {x: 0, y: -1}
+  - {x: 1, y: 0}
+  - {x: 0, y: 1}
+  - {x: 1, y: 1}
+  - {x: 1, y: -1}
+  - {x: -1, y: 1}
+  _startLevel: 1
+  _startXP: 0
+  _startSkillPoints: 0
+  _startSmokeBombs: 0
+  _startStealth: 0
+  _radarRadius: 3
+  _startSkills:
+  - {fileID: 11400000, guid: 287fef14284bb5e45b0b3d545bb82fb2, type: 2}
+  - {fileID: 11400000, guid: 9b4544fd7f231d942a52a41ffb3ee374, type: 2}
+  - {fileID: 11400000, guid: 15104696df7d513478343238391e6aed, type: 2}
+  - {fileID: 11400000, guid: ebf16f3d769bffe48b3757f91d005fd8, type: 2}
+  - {fileID: 11400000, guid: 6c2260c447cd9254e9b5da2e184df2f6, type: 2}
+  - {fileID: 11400000, guid: 20e0594d0b2250944b75bff292638258, type: 2}
+  levelXPRequire:
+  - level: 1
+    xp: 100
+  - level: 2
+    xp: 300
+  - level: 3
+    xp: 600
+  - level: 4
+    xp: 800
+  - level: 5
+    xp: 1300
+  - level: 6
+    xp: 2000
+  - level: 7
+    xp: 3000
+  - level: 8
+    xp: 3800
+  - level: 9
+    xp: 5000
+  - level: 10
+    xp: 6500

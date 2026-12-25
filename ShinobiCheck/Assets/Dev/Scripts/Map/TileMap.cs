@@ -142,7 +142,7 @@ public class TileMap : MonoBehaviour, IMapService
             if (character is not BaseEnemy enemy) continue;
             if (!enemy.CharacterTile || !enemy.CharacterTile.IsRevealed) continue;
 
-            foreach (var skillNode in player.PlayerData.SkillsCollected)
+            foreach (var skillNode in player.Progress.skills)
                 if (skillNode.effect && skillNode.effect is VisionEffectSO vision)
                     vision.ApplyVisionLogic(enemy);
         }

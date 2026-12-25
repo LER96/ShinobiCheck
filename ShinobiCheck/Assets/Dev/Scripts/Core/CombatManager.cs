@@ -276,7 +276,7 @@ public class CombatManager : MonoBehaviour, ICombatService
     // Escape chance for the current player, optionally boosted by throwing a smoke bomb.
     public float EscapeChance(bool withSmoke)
     {
-        float stealth = _player != null && _player.PlayerData != null ? _player.PlayerData.Stealth : 0f;
+        float stealth = _player ? _player.Progress.stealth : 0f;
         float chance = _runBaseChance + stealth * _stealthEscapeScale + (withSmoke ? _smokeEscapeBonus : 0f);
         return Mathf.Clamp(chance, 0f, _maxEscapeChance);
     }
@@ -304,18 +304,18 @@ public class CombatManager : MonoBehaviour, ICombatService
     public void ExecutePlayerSmokeBomb()
     {
         if (!_isPlayerTurn) return;
-        if (_player.PlayerData.SmokeBombs <= 0)
+        if (_player.Progress.smokeBombs <= 0)
         {
             Debug.Log("[Battle] No smoke bombs left!");
             return;
         }
         _isPlayerTurn = false;
-        _player.PlayerData.SmokeBombs--;
+        _player.Progress.smokeBombs--;
 
         float chance = EscapeChance(true);
         if (Random.value <= chance)
         {
-            Debug.Log($"[Battle] Smoke bomb escape! (chance {chance:P0}, {_player.PlayerData.SmokeBombs} left)");
+            Debug.Log($"[Battle] Smoke bomb escape! (chance {chance:P0}, {_player.Progress.smokeBombs} left)");
             EndCombat(CombatOutcome.Escaped);
         }
         else

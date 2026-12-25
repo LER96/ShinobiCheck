@@ -17,6 +17,7 @@ public class SkillTreeHeader : MonoBehaviour
     {
         EventBus.Register(PLAYER_LEVELED_UP, Refresh);
         EventBus.Register(SKILL_UNLOCKED, Refresh);
+        EventBus.Register<Player>(PARTY_ACTIVE_CHANGED, OnBrotherChanged);
         Refresh();
     }
 
@@ -24,26 +25,22 @@ public class SkillTreeHeader : MonoBehaviour
     {
         EventBus.Unregister(PLAYER_LEVELED_UP, Refresh);
         EventBus.Unregister(SKILL_UNLOCKED, Refresh);
+        EventBus.Unregister<Player>(PARTY_ACTIVE_CHANGED, OnBrotherChanged);
     }
+
+    private void OnBrotherChanged(Player _) => Refresh();
 
     private void Refresh()
     {
         if (!ServiceLocator.TryGet<IPartyService>(out var ps) || ps.Active == null) return;
-        Player player = ps.Active;
+        PlayerProgress progress = ps.Active.Progress;
 
-        if (_pointsLabel != null) _pointsLabel.text = player.SkillPoints.ToString();
+        if (_pointsLabel != null) _pointsLabel.text = progress.skillPoints.ToString();
 
-        var levels = player.PlayerData.XpPerLevels;
-        int needed = 0;
-        if (levels != null && levels.Count > 0)
-        {
-            int idx = Mathf.Clamp(player.CurrentLevel - 1, 0, levels.Count - 1);
-            needed = levels[idx].xp;
-        }
-
-        if (_xpFill != null)  _xpFill.fillAmount = needed > 0 ? (float)player.CurrentXP / needed : 0f;
+        int needed = progress.XpForNextLevel;
+        if (_xpFill != null)  _xpFill.fillAmount = needed > 0 ? (float)progress.xp / needed : 0f;
         if (_xpLabel != null) _xpLabel.text = needed > 0
-            ? $"{Mathf.Max(0, needed - player.CurrentXP)} XP to next point"
+            ? $"{Mathf.Max(0, needed - progress.xp)} XP to next point"
             : "";
     }
 }

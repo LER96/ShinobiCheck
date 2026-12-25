@@ -86,6 +86,9 @@ Shader "Custom/GlobalRadiusMask"
                 
                 float mask = 1.0 - smoothstep(edge0, edge1, animatedDist);
 
+                // Nobody is lighting the level, e.g. while editing the scene: show all of it.
+                if (_GlobalMaskRadius <= 0) mask = 1;
+
                 col.a *= mask;
 
                 return col;

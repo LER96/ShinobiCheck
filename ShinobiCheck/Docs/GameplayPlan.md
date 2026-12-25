@@ -25,7 +25,7 @@ Each round:
 - The fighting brother stays in place and takes one combat action per round: attack, deflect, dodge, escape or smoke bomb.
 - The free brother moves on the map as usual, in the same phase.
 - You choose who goes first. For example, Kage can kill one attacker before Hikaru picks his action.
-- All choices go through one window at the bottom left: command, technique, then target. The camera turns to the highlighted enemy.
+- All choices go through one window at the bottom left: command, technique, then target. The camera turns to the highlighted enemy, who glows while everything else behind the brother goes soft.
 
 ### Assassination
 
@@ -150,8 +150,11 @@ Each sprint ends with something you can play. We start the next one only after y
 ### Sprint 1: two real brothers
 
 - Hikaru and Kage each get their own data, HP, energy and skills, kept separate from the asset files.
-- Portraits in the brothers' cards. The cards, with HP and energy, are already on screen.
-- A tool that imports a level from your Google Sheet into a level file, so the game no longer contacts Google while running.
+- Both start with 3 HP and 3 energy, as in the HLD. Hikaru starts with Wakizashi, Lightning Slash and Flash Bang. Kage starts with Wakizashi, Kunai Throw and the Jump Staff, so only he can vault a wall. This split is a first try.
+- Portraits in the brothers' cards. Clicking a card switches to that brother.
+- A tool that imports a level from your Google Sheet into a level file, so the game no longer contacts Google while running. See `LevelSheet.md`.
+
+**Status:** built, and automated runs of the Tutorial scene pass. Waiting for you to play it.
 
 **Done when:** you can change a level in the sheet, import it, and play it with two different brothers.
 

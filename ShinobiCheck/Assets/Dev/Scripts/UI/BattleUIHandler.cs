@@ -103,7 +103,7 @@ public class BattleUIHandler : MonoBehaviour
         var menu = new CommandMenu { glyph = "攻", title = "Attack", subtitle = "Choose a technique",
                                      back = () => ShowCommands(AttackRow) };
 
-        foreach (SkillNodeSO skill in _player.PlayerData.SkillsCollected)
+        foreach (SkillNodeSO skill in _player.Progress.skills)
         {
             if (skill.tree != SkillType.Attack) continue;
             int row = menu.options.Count;
@@ -152,7 +152,7 @@ public class BattleUIHandler : MonoBehaviour
 
     private void ShowTools()
     {
-        int bombs = _player.PlayerData.SmokeBombs;
+        int bombs = _player.Progress.smokeBombs;
         var menu = new CommandMenu { glyph = "具", title = "Tools", subtitle = "Choose a tool",
                                      back = () => ShowCommands(ToolsRow) };
         menu.options.Add(new CommandOption { glyph = "煙", label = "Smoke bomb", count = bombs,

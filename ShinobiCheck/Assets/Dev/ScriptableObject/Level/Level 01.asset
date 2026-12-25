@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0800e4dcb89d9c74bb419382b6e7435a, type: 3}
+  m_Name: Level 01
+  m_EditorClassIdentifier: Assembly-CSharp::LevelSO
+  levelId: level_01
+  displayName: Level 01
+  briefing: 
+  sheetLink: https://docs.google.com/spreadsheets/d/1OWabOniR6-qyCdPxv7WRrhPXqofyVf1oJ-XIeeb1gGw/edit
+  sheetTab: ShinobiCheck_Level_01
+  environmentPrefab: {fileID: 0}
+  maxWeaponsCarried: 2
+  gridSize: {x: 5, y: 8}
+  _tiles: 06000000060000000600000006000000060000000600000006000000060000000600000006000000060000000600000006000000070000000600000006000000060000000600000007000000060000000600000007000000060000000700000006000000060000000700000006000000070000000600000006000000060000000600000006000000060000000600000006000000060000000600000006000000
+  playerSpawns:
+  - cell: {x: 2, y: 0}
+    brother: 0
+  - cell: {x: 1, y: 0}
+    brother: 1
+  enemySpawns:
+  - id: E1
+    archetype: {fileID: 11400000, guid: e89de4436ae0e974ba747385da0425fa, type: 2}
+    cell: {x: 3, y: 7}
+    patrolPath:
+    - {x: 4, y: 3}
+    - {x: 3, y: 0}
+  - id: E2
+    archetype: {fileID: 11400000, guid: c884a2fa09a7e1b48a12a6ec30668a1a, type: 2}
+    cell: {x: 0, y: 6}
+    patrolPath:
+    - {x: 1, y: 2}
+    - {x: 1, y: 7}
