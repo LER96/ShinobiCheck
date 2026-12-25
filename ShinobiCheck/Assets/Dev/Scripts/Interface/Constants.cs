@@ -59,6 +59,8 @@ public class Constants
 
     // Map
     public const string MAP_READY = "Map Ready";
+    public const string MAP_BOARD_SET = "Map Board Set";         // signal: tiles, moves and sight are up to date
+    public const string MAP_MOVE_HOVERED = "Map Move Hovered";   // Action<GridTile> — null when the mouse leaves
 
     // Level lifecycle
     public const string LEVEL_LOADED   = "Level Loaded";    // Action<LevelSO> — grid built, everyone spawned

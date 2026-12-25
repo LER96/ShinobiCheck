@@ -12,7 +12,8 @@ public class EnemyBT : BehaviourTree
     private EnemyState _currentState = EnemyState.Patrol;
     public EnemyState CurrentState => _currentState;
 
-    protected override void Start()
+    // Awake, so he can be warned on the same frame he is spawned.
+    private void Awake()
     {
         _enemy = GetComponent<BaseEnemy>();
         _patrolTree    = BuildPatrolTree();
@@ -62,7 +63,7 @@ public class EnemyBT : BehaviourTree
             }),
             new Sequence(new List<BehaviourNode>
             {
-                new TaskWaitAtLastKnown(_enemy),
+                new TaskSearch(_enemy),
             })
         });
     }

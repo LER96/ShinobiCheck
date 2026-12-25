@@ -15,6 +15,9 @@ public class BaseEnemySO : CharacterSO
     [Tooltip("How many tiles away other enemies hear this one raise the alarm.")]
     [SerializeField] int _alertRadius = 4;
 
+    [Tooltip("An assassination hurts him instead of killing him at once.")]
+    [SerializeField] bool _strong;
+
     [Header("Spawning")]
     [Tooltip("Optional. Prefab to spawn for this archetype. Leave empty to use LevelLoader's default enemy prefab.")]
     [SerializeField] BaseEnemy _prefab;
@@ -28,5 +31,6 @@ public class BaseEnemySO : CharacterSO
     public int VisionRange => _visionRange;
     public int AttackRange => _attackRange;
     public int AlertRadius => _alertRadius;
+    public bool IsStrong => _strong;
 
 }

@@ -24,12 +24,7 @@ public class JumpStaffEffect : MobilityEffectSO
             {
                 if (targetTile.CharacterTile is BaseEnemy)
                 {
-                    var jumpTile = map.GetTile(targetPos + offset);
-                    if (jumpTile && jumpTile.TileType != TileType.Block)
-                    {
-                        jumpTile.CharacterTile = targetTile.CharacterTile;
-                        if (!moveableTiles.Contains(jumpTile)) moveableTiles.Add(jumpTile);
-                    }
+                    AddEnemy(player, targetTile, map.GetTile(targetPos + offset));
                 }
                 else if (targetTile.TileType == TileType.Block && CardinalDirs.Contains(offset))
                 {

@@ -1,4 +1,3 @@
-using UnityEngine;
 using static Constants;
 
 public class CheckPlayerInAttackRange : BehaviourNode
@@ -7,15 +6,5 @@ public class CheckPlayerInAttackRange : BehaviourNode
 
     public CheckPlayerInAttackRange(BaseEnemy enemy) : base() => _enemy = enemy;
 
-    public override BehaviourState Evalute()
-    {
-        Player player = _enemy.Target;
-        if (!player) return BehaviourState.Failure;
-        
-        if (!ServiceLocator.TryGet<IMapService>(out var map)) return BehaviourState.Failure;
-
-        int dist = map.GetDistance(_enemy.CharacterPosition, player.CharacterPosition);
-
-        return dist <= _enemy.AttackRange ? BehaviourState.Success : BehaviourState.Failure;
-    }
+    public override BehaviourState Evalute() => _enemy.FindTarget() ? BehaviourState.Success : BehaviourState.Failure;
 }

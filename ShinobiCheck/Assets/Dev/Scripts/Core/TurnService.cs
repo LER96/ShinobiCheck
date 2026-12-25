@@ -95,13 +95,14 @@ public class TurnService : MonoBehaviour, ITurnService
 
     // Combat finished mid-round and is giving the board back. Same phase change
     // as a new round, without advancing the counter.
-    public void ResumePlayerPhase()
+    public void ResumePlayerPhase(Player fighter)
     {
         _phase = TurnPhase.Player;
         _pending.Clear();
+        if (!fighter.IsDead) fighter.UseEnergy(_energyPerRound);      // before the broadcast, as for a new round
         EventBus.Trigger(TURN_PHASE_CHANGED, _phase);
         EventBus.Trigger(GAME_PLAYER_TURN);
-        EndPlayerPhaseIfExhausted();         // the fight may have used up the last energy
+        EndPlayerPhaseIfExhausted();         // he may have fallen, and his brother be out of energy
     }
 
     private void StartPlayerPhase()

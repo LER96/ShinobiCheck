@@ -33,7 +33,7 @@ MonoBehaviour:
   _startSkills:
   - {fileID: 11400000, guid: 287fef14284bb5e45b0b3d545bb82fb2, type: 2}
   - {fileID: 11400000, guid: 9b4544fd7f231d942a52a41ffb3ee374, type: 2}
-  - {fileID: 11400000, guid: 15104696df7d513478343238391e6aed, type: 2}
+  - {fileID: 11400000, guid: cd25e87517a7b9244acef172cc060337, type: 2}
   - {fileID: 11400000, guid: ebf16f3d769bffe48b3757f91d005fd8, type: 2}
   - {fileID: 11400000, guid: 6c2260c447cd9254e9b5da2e184df2f6, type: 2}
   - {fileID: 11400000, guid: 20e0594d0b2250944b75bff292638258, type: 2}

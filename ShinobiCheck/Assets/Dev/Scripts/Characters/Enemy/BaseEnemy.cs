@@ -28,8 +28,11 @@ public class BaseEnemy : Character
 
     [SerializeField] private Player _target;
     private Vector2    _facingDirection    = Vector2.up;
-    private Vector2Int _targetPos;
+    private Vector2    _postFacing         = Vector2.up;    // where he looks when he has nowhere to go
     private Vector2Int _lastKnownPlayerPos;
+    private EnemyAwareness _awareness;
+    private int  _roundsSearched;
+    private bool _lostSight;                                // until his next turn
     private EnemyBT _bt;
     private System.Action<EmptyEventArgs> _enemyTurnAction;
     private System.Action<EmptyEventArgs> _playerTurnAction;
@@ -40,8 +43,14 @@ public class BaseEnemy : Character
     public int VisionRange  => _visionRange;
     public int AttackRange  => _attackRange;
     public string EnemyID  { get => _id; set => _id = value; }
-    public Vector2Int TargetPosition { get => _targetPos; set => _targetPos = value; }
+    public int AlertRadius  => _alertRadius;
+    public bool IsStrong    => _enemyData && _enemyData.IsStrong;
+    public EnemyAwareness Awareness => _awareness;
+    public bool IsSearching => _roundsSearched > 0;
+    /// <summary>A brother just slipped away from him. He sees nothing, but he can't be surprised either.</summary>
+    public bool LostSight   => _lostSight;
     public Vector2Int LastKnownPlayerPos => _lastKnownPlayerPos;
+    private static DetectionRulesSO Rules => ServiceLocator.Get<IDetectionService>().Rules;
     public List<GridTile> Path=> _path;
     public List<GridTile> VisibleTiles   { get => _visibleTiles; set => _visibleTiles = value; }
     public GridTile NextTile => _nextStep;
@@ -71,6 +80,18 @@ public class BaseEnemy : Character
         // SetPatrolPath appends _startPos, so it must run after SetStart and
         // take a copy — the level asset's list must not be mutated.
         SetPatrolPath(patrolPath != null ? new List<Vector2Int>(patrolPath) : new List<Vector2Int>());
+        FaceAlongPatrol();
+        RefreshVision();                   // the board is already there, and the first round starts right away
+    }
+
+    private void FaceAlongPatrol()
+    {
+        var map  = ServiceLocator.Get<IMapService>();
+        var path = _pathFinding.FindPath(_moveableSteps, map.GetTile(_characterPos), GetNextPatrolPoint());
+        if (path == null || path.Count < 2) return;
+        _postFacing = path[1].TilePositionInt - _characterPos;
+        UpdateFacing(_postFacing);
+        transform.rotation = Quaternion.Euler(0, Mathf.Atan2(_postFacing.x, _postFacing.y) * Mathf.Rad2Deg, 0);
     }
 
     // Scene-independent wiring, shared by the hand-placed and spawned paths.
@@ -78,6 +99,7 @@ public class BaseEnemy : Character
     {
         _bt = GetComponent<EnemyBT>();
         _pathFinding = new PathFinding();
+        _awareness   = new EnemyAwareness(Rules);
         _enemyTurnAction = _ => StartEnemyAI();
         EventBus.Register(GAME_ENEMY_TURN, _enemyTurnAction);
 
@@ -94,8 +116,6 @@ public class BaseEnemy : Character
         if (_playerTurnAction != null)
             EventBus.Unregister(GAME_PLAYER_TURN, _playerTurnAction);
     }
-
-    private void Update() => CheckSight();
 
     protected override void SetData()
     {
@@ -122,96 +142,87 @@ public class BaseEnemy : Character
         base.SetData();
     }
 
-    // ─── Sight ────────────────────────────────────────────────────────────────
-
-    public void CheckSight()
-    {
-        if (!_bt) return;
-        if (!ServiceLocator.TryGet<IPartyService>(out var party)) return;
-
-        // Both brothers are on the board, so both can be spotted. Checking only
-        // the controlled one would let you park the other in a guard's face.
-        Player seen = null;
-        foreach (Player brother in party.Brothers)
-        {
-            if (!brother || !brother.gameObject.activeInHierarchy) continue;
-            if (!IsPlayerVisible(brother)) continue;
-            seen = brother;
-            break;
-        }
-
-        if (seen)
-        {
-            _target             = seen;    // was never assigned before — only nulled
-            _lastKnownPlayerPos = seen.CharacterPosition;
-            _targetPos          = seen.CharacterPosition;
-            if (_bt.CurrentState != EnemyState.Combat)
-            {
-                _bt.SetState(EnemyState.Combat);
-                AlertNearbyEnemies();
-            }
-        }
-        else
-        {
-            _target = null;
-            if (_bt.CurrentState == EnemyState.Combat)
-                _bt.SetState(EnemyState.Suspicion);
-        }
-    }
+    // ─── Detection ────────────────────────────────────────────────────────────
 
     /// <summary>
-    /// Does this enemy currently have eyes on that brother?
-    ///
-    /// Deliberately does not delegate to IsPlayerVisible: that one assigns
-    /// _target as a side effect, and this is asked during the PLAYER's turn,
-    /// where it would clobber the enemy's own targeting.
+    /// Does he currently have eyes on that tile? Asked by position: who stands on which tile is
+    /// only brought up to date between moves.
     /// </summary>
-    public bool Sees(Player brother)
+    public bool Sees(Vector2Int cell)
     {
-        if (!brother || _visibleTiles.Count == 0) return false;
         foreach (GridTile tile in _visibleTiles)
-            if (tile && tile.CharacterTile == brother) return true;
+            if (tile && tile.TilePositionInt == cell) return true;
         return false;
     }
 
-    private bool IsPlayerVisible(Player player)
+    public bool Sees(Player brother) => brother && Sees(brother.CharacterPosition);
+
+    /// <summary>His meter for this brother is now this full. DetectionService decides by how much.</summary>
+    public void Notice(Player brother, int meter, bool seen)
     {
-        if (_visibleTiles.Count == 0) return false;
-        foreach (var tile in _visibleTiles)
+        _awareness.Set(brother.Brother, meter, seen);
+
+        // The brother he is surest about is the one he goes after.
+        if (_awareness.Of(brother.Brother) >= _awareness.Highest)
         {
-            if (tile.CharacterTile == player)
-            {
-                _target = player;
-                return true;
-            }
+            _lastKnownPlayerPos = brother.CharacterPosition;
+            _roundsSearched     = 0;
         }
-        _target = null;
-        return false;
+        _bt.SetState(_awareness.State);
     }
 
-    private bool HasLineOfSight(Vector3 start, Vector3 end, Player target)
+    /// <summary>End of his turn: whatever he did not see fades.</summary>
+    public void EndRound()
     {
-        Vector3 dir = end - start;
-        if (Physics.Raycast(start, dir.normalized, out RaycastHit hit, _visionRange))
-            if (hit.collider.gameObject == target.gameObject) { _target = target; return true; }
+        _awareness.EndRound();
+        if (_awareness.State == EnemyState.Patrol) _roundsSearched = 0;
+        _bt.SetState(_awareness.State);
+    }
+
+    /// <summary>The brother got away from a fight. He searches from here, and sees nothing until his next turn.</summary>
+    public void LoseSightOf(Player brother)
+    {
+        Notice(brother, DetectionRulesSO.Caught - Rules.LossPerRound, false);
+        FaceCell(brother.CharacterPosition);
+        _lostSight = true;
+        _visibleTiles.Clear();
+    }
+
+    /// <summary>The brother he is about to attack: caught, in his sight and within reach.</summary>
+    public bool FindTarget()
+    {
         _target = null;
+        var map = ServiceLocator.Get<IMapService>();
+        foreach (Player brother in ServiceLocator.Get<IPartyService>().Brothers)
+        {
+            if (_awareness.Of(brother.Brother) < DetectionRulesSO.Caught || !Sees(brother)) continue;
+            if (map.GetDistance(_characterPos, brother.CharacterPosition) > _attackRange) continue;
+            _target = brother;
+            return true;
+        }
         return false;
     }
 
-    private void AlertNearbyEnemies()
+    /// <summary>One round of looking around the place where he last saw something.</summary>
+    public void Search()
+    {
+        // If something is in the way he looks at the spot first. After that, to either side.
+        if (_roundsSearched == 0 && _characterPos != _lastKnownPlayerPos) FaceCell(_lastKnownPlayerPos);
+        else Face(OpenSide());
+        _roundsSearched++;
+    }
+
+    // Right, left or behind: the first that isn't a wall. Turning right each time covers both sides.
+    private Vector2 OpenSide()
     {
         var map = ServiceLocator.Get<IMapService>();
-        foreach (BaseEnemy other in ServiceLocator.Get<ICharacterService>().Enemies)
-            if (other && other != this && map.GetDistance(_characterPos, other.CharacterPosition) <= _alertRadius)
-                other.ReceiveAlert(_lastKnownPlayerPos);
-    }
-
-    public void ReceiveAlert(Vector2Int knownPos)
-    {
-        if (_bt.CurrentState == EnemyState.Combat) return;
-        _lastKnownPlayerPos = knownPos;
-        _targetPos          = knownPos;
-        _bt.SetState(EnemyState.Suspicion);
+        Vector2 right = new(_facingDirection.y, -_facingDirection.x);
+        foreach (Vector2 side in new[] { right, -_facingDirection, -right })
+        {
+            GridTile tile = map.GetTile(_characterPos + Vector2Int.RoundToInt(side));
+            if (tile && tile.TileType != TileType.Block) return side;
+        }
+        return -_facingDirection;
     }
 
     public void UpdateFacing(Vector2 dir)
@@ -219,20 +230,32 @@ public class BaseEnemy : Character
         if (dir != Vector2.zero) _facingDirection = dir;
     }
 
+    private void FaceCell(Vector2Int cell) => Face(cell - _characterPos);
+    public  void FacePost()                => Face(_postFacing);
+
+    // The direction he looks in changes at once; the body turns to follow it.
+    private void Face(Vector2 dir)
+    {
+        if (dir == Vector2.zero) return;
+        UpdateFacing(dir);
+        float angle = Mathf.Atan2(dir.x, dir.y) * Mathf.Rad2Deg;
+        transform.DORotateQuaternion(Quaternion.Euler(0, angle, 0), 0.3f);
+        if (_characterBody) _characterBody.transform.DOLocalRotateQuaternion(Quaternion.identity, 0.3f);   // a fight turns only the body
+    }
+
     /// <summary>
     /// Recompute the tiles this enemy can see. Owned by the enemy, not by a
     /// player skill: perception has to work whether or not you ever unlock the
     /// skill that draws the cone on screen.
     ///
-    /// Once per phase is enough for a turn-based board — the cone is fixed for
-    /// the turn, so walking into it is still caught the instant you step in,
-    /// because the check reads which character is standing on each tile.
+    /// Once per phase is enough for a turn-based board: the cone is fixed for
+    /// the turn, and every step a brother takes is checked against it.
     /// </summary>
     public void RefreshVision()
     {
         _visibleTiles.Clear();
         if (!ServiceLocator.TryGet<IMapService>(out var map)) return;
-        if (_visionRange <= 0) return;
+        if (_visionRange <= 0 || _lostSight) return;
 
         // Everything here is in tiles, not world units, and measured from the grid
         // cell: the transform can still be mid-tween when this runs.
@@ -274,14 +297,25 @@ public class BaseEnemy : Character
             return;
         }
 
+        _lostSight = false;
+        if (_bt.CurrentState == EnemyState.Combat) FaceCell(_lastKnownPlayerPos);     // you ran behind him: he turns
         RefreshVision();               // decide what it can see before it decides what to do
-        _bt?.ExecuteTurn();
+        _bt.ExecuteTurn();
 
         // Plenty of BT branches end a turn without moving or attacking — waiting
         // at a last-known position, a patrol with nowhere to go, a selector whose
         // children all failed. Those would otherwise never report and the enemy
         // phase would never close.
-        if (!_awaitingAsyncAction) ReportTurnDone();
+        if (!_awaitingAsyncAction) FinishTurn();
+    }
+
+    // He looks once more from where he ended up, and the phase hears he is done.
+    private void FinishTurn()
+    {
+        if (_turnReported) return;
+        RefreshVision();
+        ServiceLocator.Get<IDetectionService>().LookAround(this);
+        ReportTurnDone();
     }
 
     // Idempotent: the phase only needs to hear from each enemy once.
@@ -333,41 +367,63 @@ public class BaseEnemy : Character
         // removal; when that moved to CharacterRegistry it was dropped, and a
         // corpse that stays active keeps its slot in combat and keeps swinging.
         base.Death();
+        _visibleTiles.Clear();
     }
 
     // ─── Movement (exploration turns) ───────────────────────────────────────────
     // Used by the patrol/suspicion/combat behaviour tree during GAME_ENEMY_TURN.
     // Reports completion to TurnService when finished, because it IS an exploration turn.
 
-    public void MoveTowards(Vector2Int targetPos)
+    /// <returns>False when he is already there or can't get closer.</returns>
+    public bool MoveTowards(Vector2Int targetPos)
     {
         TileReservations.ReleaseFor(this);            // drop any stale claim from an interrupted move
 
-        _path.Clear();
         var map = ServiceLocator.Get<IMapService>();
         GridTile target = map.GetTile(targetPos);
-        _path = _pathFinding.FindPath(_moveableSteps, _currentTile, target);
+        _path = _pathFinding.FindPath(_moveableSteps, _currentTile, target) ?? new List<GridTile>();   // null = no way there
 
-        if (_path == null || _path.Count <= 1)
-        {
-            EndTurnWithoutMoving();
-            return;
-        }
+        if (_path.Count <= 1) return false;
 
         _path.RemoveAt(0);                            // remove the current tile
 
         GridTile step = ChooseStep(_path[0], target, map);
-        if (step == null)                             // preferred + alternatives all taken → wait this turn
-        {
-            EndTurnWithoutMoving();
-            return;
-        }
+        if (step == null) return false;               // preferred + alternatives all taken → wait this turn
 
         _nextStep = step;
         TileReservations.TryReserve(step, this);      // claim it so other enemies this turn avoid it
         RotateTowards();
         _awaitingAsyncAction = true;                  // the tween will report when it lands
         StartCoroutine(Delay(step));
+        return true;
+    }
+
+    /// <summary>
+    /// Where he goes from here if nothing changes, starting with his next step. Empty when he stays put.
+    /// Another enemy taking the same tile can still change it.
+    /// </summary>
+    public List<GridTile> PlanRoute()
+    {
+        var route = new List<GridTile>();
+        if (_bt.CurrentState == EnemyState.Suspicion && IsSearching) return route;
+
+        var map = ServiceLocator.Get<IMapService>();
+        GridTile goal = map.GetTile(_lastKnownPlayerPos);
+        if (_bt.CurrentState == EnemyState.Patrol)
+        {
+            goal = GetNextPatrolPoint();
+            if (goal == _currentTile) goal = map.GetTile(_patrolPath[(_currentPathIndex + 1) % _patrolPath.Count]);
+        }
+
+        route = _pathFinding.FindPath(_moveableSteps, _currentTile, goal) ?? route;
+        if (route.Count > 0) route.RemoveAt(0);                    // the tile he is on
+        if (route.Count == 0) return route;
+
+        GridTile step = ChooseStep(route[0], goal, map);
+        if (step == route[0]) return route;
+        route.Clear();                                             // someone is in the way: he steps round, or waits
+        if (step) route.Add(step);
+        return route;
     }
 
     // Decides which tile to step onto, resolving same-tile conflicts between enemies.
@@ -400,9 +456,6 @@ public class BaseEnemy : Character
         return true;
     }
 
-    // Same hand-off the original code used when no path was available.
-    private void EndTurnWithoutMoving() => ReportTurnDone();
-
     // ─── Movement (combat reinforcement) ────────────────────────────────────────
     // Steps ONE tile toward a target and reports back via onComplete.
     // Does NOT report to TurnService — combat owns its own turn loop.
@@ -411,12 +464,13 @@ public class BaseEnemy : Character
     {
         TileReservations.ReleaseFor(this);
 
-        _path.Clear();
         var map = ServiceLocator.Get<IMapService>();
         GridTile target = map.GetTile(targetPos);
-        _path = _pathFinding.FindPath(_moveableSteps, _currentTile, target);
+        _path = _pathFinding.FindPath(_moveableSteps, _currentTile, target, true)       // round those already fighting
+             ?? _pathFinding.FindPath(_moveableSteps, _currentTile, target)             // no gap yet: wait close by
+             ?? new List<GridTile>();
 
-        if (_path == null || _path.Count <= 1)
+        if (_path.Count <= 1)
         {
             onComplete?.Invoke();          // nowhere to go — report done
             return;
@@ -437,9 +491,24 @@ public class BaseEnemy : Character
         StartCoroutine(CombatStepRoutine(step, onComplete));
     }
 
+    /// <returns>Tiles he still has to walk before he can attack that cell, or -1 when there is no free way.</returns>
+    public int StepsUntilInReach(Vector2Int cell)
+    {
+        var map  = ServiceLocator.Get<IMapService>();
+        var path = _pathFinding.FindPath(_moveableSteps, map.GetTile(_characterPos), map.GetTile(cell), true);
+        if (path == null) return -1;
+        return Mathf.Max(0, path.FindIndex(t => map.GetDistance(t.TilePositionInt, cell) <= _attackRange));
+    }
+
     private IEnumerator CombatStepRoutine(GridTile target, System.Action onComplete)
     {
         yield return new WaitForSeconds(_turnDelay);
+
+        // The board is not redrawn during a fight, so he keeps the tiles right himself.
+        _currentTile.CharacterTile = null;
+        _currentTile.SetMat(TileType.Inactive);
+        target.CharacterTile = this;
+        target.SetMat(TileType.Occupied);
 
         _currentTile  = target;
         _characterPos = new Vector2Int(target.TilePosition.X, target.TilePosition.Y);
@@ -454,28 +523,16 @@ public class BaseEnemy : Character
             });
 
         yield return new WaitUntil(() => moved);
+        RefreshVision();
         onComplete?.Invoke();              // hand control back to CombatManager — NO turn event
     }
 
-    protected override void RotateTowards()
-    {
-        Vector3 dir   = _nextStep.transform.position - transform.position;
-        float   angle = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
-        transform.DORotateQuaternion(Quaternion.Euler(0, angle, 0), 0.3f)
-            .OnUpdate(() => UpdateFacing(new Vector2(transform.forward.x, transform.forward.z)));
-    }
+    protected override void RotateTowards() => FaceCell(_nextStep.TilePositionInt);
 
     public override void MoveTo(GridTile tile)
     {
-        // Set facing from the step itself. The rotation tween takes 0.3s and can
-        // still be running when the phase flips, so the visual is not a reliable
-        // source for where this enemy is looking.
-        Vector2Int destination = new Vector2Int(tile.TilePosition.X, tile.TilePosition.Y);
-        Vector2Int delta       = destination - _characterPos;
-        if (delta != Vector2Int.zero) UpdateFacing(new Vector2(delta.x, delta.y));
-
         _currentTile  = tile;
-        _characterPos = destination;
+        _characterPos = tile.TilePositionInt;
         transform.DOMove(_currentTile.transform.position, _movementSpeed)
             .OnComplete(() => OnMoveComplete(tile));
     }
@@ -484,7 +541,11 @@ public class BaseEnemy : Character
     {
         TileReservations.Release(tile);   // claim fulfilled — let it go
         _path.Remove(tile);
-        ReportTurnDone();
+
+        // A chase ends in a fight as soon as he gets within reach.
+        RefreshVision();
+        if (_bt.CurrentState == EnemyState.Combat && FindTarget()) PerformAttack();
+        FinishTurn();
     }
 
     private IEnumerator Delay(GridTile target)
@@ -510,11 +571,7 @@ public class BaseEnemy : Character
     {
         _patrolPath = path;
         _patrolPath.Add(_startPos);
-        if (_patrolPath.Count > 0)
-        {
-            _targetPos        = _patrolPath[0];
-            _currentPathIndex = 0;
-        }
+        _currentPathIndex = 0;
     }
     #endregion
 

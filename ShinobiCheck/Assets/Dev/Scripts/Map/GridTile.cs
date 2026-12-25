@@ -12,6 +12,8 @@ public class GridTile : MonoBehaviour
     [Header("Material")]
     [SerializeField] MeshRenderer _tileMat;
     [SerializeField] Material _pressableMat, _unpressableMat, _hoverMat, _selectedMat, _occupied, _block, _path;
+    [Tooltip("A tile he can move to that an enemy is watching.")]
+    [SerializeField] Material _watchedMat;
 
     [Header("Radar & Visibility")]
     [SerializeField] private bool _isRevealed = false;
@@ -31,6 +33,10 @@ public class GridTile : MonoBehaviour
 
     public bool IsRevealed => _isRevealed;
     public bool JumpingOver { get => _jumpingOver; set=> _jumpingOver = value; }
+    /// <summary>The enemy you assassinate by landing here.</summary>
+    public BaseEnemy JumpTarget { get; set; }
+    /// <summary>An enemy whose sight the active brother can read is watching it.</summary>
+    public bool Watched { get; set; }
     public bool Walkable { get => _walkable; set => _walkable = value; }
     public MMF_Player Effect => _tileEffect;
     public TileType TileType => _type;
@@ -69,7 +75,7 @@ public class GridTile : MonoBehaviour
         switch (mat)
         {
             case TileType.Active:
-                _tileMat.material = _pressableMat;
+                _tileMat.material = Watched ? _watchedMat : _pressableMat;
                 break;
             case TileType.Inactive:
                 _tileMat.material = _unpressableMat;

@@ -19,14 +19,7 @@ public class BaseMobilityEffect : MobilityEffectSO
             if (targetTile.TileType == TileType.Occupied || !targetTile.Walkable)
             {
                 if (targetTile.CharacterTile is BaseEnemy)
-                {
-                    var jumpTile = map.GetTile(playerPos + offset + offset);
-                    if (jumpTile && jumpTile.TileType != TileType.Block)
-                    {
-                        jumpTile.CharacterTile = targetTile.CharacterTile;
-                        if (!moveableTiles.Contains(jumpTile)) moveableTiles.Add(jumpTile);
-                    }
-                }
+                    AddEnemy(player, targetTile, map.GetTile(playerPos + offset + offset));
                 continue;
             }
             if (!moveableTiles.Contains(targetTile)) moveableTiles.Add(targetTile);

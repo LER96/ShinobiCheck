@@ -16,7 +16,7 @@ Each round:
 ### Controlling two brothers
 
 - Tab, or clicking a portrait, switches brother. Switching is free.
-- Moving one tile costs 1 energy. Each brother gets 2 energy back per round, up to his maximum. Until fights join the shared round in Sprint 4, a fighting brother gets 1 per combat turn.
+- Moving one tile costs 1 energy. Each brother gets 2 energy back per round, up to his maximum. Until fights join the shared round in Sprint 4, a fighting brother gets 1 per combat turn. When his fight ends he gets a round's energy, so he can always move away.
 - The phase ends when both brothers are finished or you press End Turn.
 - Two brothers can't share a tile.
 
@@ -24,6 +24,7 @@ Each round:
 
 - The fighting brother stays in place and takes one combat action per round: attack, deflect, dodge, escape or smoke bomb.
 - The free brother moves on the map as usual, in the same phase.
+- A fight gets louder every round: heard 4 tiles away in the first, then 3 more each round. Enemies who hear it run 2 tiles a round and join. The command window says who arrives next and when.
 - You choose who goes first. For example, Kage can kill one attacker before Hikaru picks his action.
 - All choices go through one window at the bottom left: command, technique, then target. The camera turns to the highlighted enemy, who glows while everything else behind the brother goes soft.
 
@@ -35,7 +36,9 @@ A brother can assassinate an enemy when all of these are true:
 - He is outside that enemy's vision cone.
 - That enemy has not detected him.
 
-An assassination costs 1 energy and uses the checkers jump you already have: he leaps over the enemy and lands on the tile behind. If that tile is blocked, there is no jump and no kill. Normal pawns die at once. Stronger enemies and bosses take 2 damage instead.
+An assassination costs 1 energy and uses the checkers jump you already have: he leaps over the enemy and lands on the tile behind. If that tile is blocked, there is no jump and no kill. Normal pawns die at once. Stronger enemies and bosses take 2 damage instead, and know exactly who did it.
+
+An enemy next to a brother who has seen him can't be jumped. Clicking his tile costs 1 energy and starts a fight, with the brother going first. The same goes for an enemy a brother has just escaped from, until that enemy's next turn.
 
 This works on enemies who are already fighting the other brother. They face their opponent, so their backs are open.
 
@@ -84,6 +87,9 @@ Each enemy keeps a separate meter from 0 to 100 for each brother. It changes onl
 - The light and shadow rules are applied on top. Walls block sight.
 - A brother who did not move this round adds only half.
 - The meter drops by 20 for each round the enemy does not see him.
+- Every step a brother takes in the cone counts. Each enemy also looks once at the end of his own turn, from where he ended up.
+- An enemy who comes to look keeps searching until his meter is empty, so the meter shows how long he will go on.
+- Escaping a fight leaves the enemy at 80, and he sees nothing until his next turn.
 
 | Meter | Icon over the enemy | What the enemy does |
 |---|---|---|
@@ -95,7 +101,9 @@ A fight starts when a chasing enemy gets into attack range, so being caught stil
 
 **Example.** A guard has a brother in his cone at 3 tiles. The first step adds 35. The second makes 70, and the guard comes to look. A third step makes 105, and he is caught.
 
-**Show the cost first.** Hovering over a tile shows how much each enemy's meter would rise if you step there. In a turn-based game the player should lose to a bad decision, not to a hidden number.
+**Reading an enemy.** The Vision skill decides how much of an enemy's sight is drawn on the floor. Novice shows where he looks and his next step. Expert adds every tile he watches, marked "?" where a step makes him come to look and "!" where it gets you caught. Master adds his whole route. Both brothers start with Expert.
+
+**Show the cost first.** Hovering over a tile shows how each enemy's meter would change if you step there, and in words what he would do. In a turn-based game the player should lose to a bad decision, not to a hidden number.
 
 ### What we borrow from other games
 
@@ -154,7 +162,7 @@ Each sprint ends with something you can play. We start the next one only after y
 - Portraits in the brothers' cards. Clicking a card switches to that brother.
 - A tool that imports a level from your Google Sheet into a level file, so the game no longer contacts Google while running. See `LevelSheet.md`.
 
-**Status:** built, and automated runs of the Tutorial scene pass. Waiting for you to play it.
+**Status:** built and committed.
 
 **Done when:** you can change a level in the sheet, import it, and play it with two different brothers.
 
@@ -164,6 +172,8 @@ Each sprint ends with something you can play. We start the next one only after y
 - Suspicious enemies investigate, search, then return to patrol.
 - Hover preview of the detection cost.
 - Assassination from outside the cone.
+
+**Status:** built, played and committed. All the numbers are in `Assets/Dev/ScriptableObject/Enemy/Detection Rules`.
 
 **Done when:** you can predict from the screen whether a step will get you caught, and you are right.
 
@@ -194,7 +204,7 @@ This is the biggest change, because today a fight takes over the whole game.
 
 ### Sprint 6: one complete level
 
-- One real objective, such as reaching a point or killing a leader. Today only killing everyone wins.
+- One real objective, such as reaching a point or killing a leader. Today killing everyone clears the level, and the brothers can keep walking.
 - Pawn types 1 to 3 from the HLD.
 - Tuning all the numbers above.
 

@@ -16,6 +16,9 @@ public interface ICombatService
     void JoinCombat(BaseEnemy enemy);
     void EndCombat();
 
+    /// <summary>The next enemy on his way to this fight, and in how many rounds he gets there. Null when nobody is.</summary>
+    (BaseEnemy enemy, int rounds)? NextArrival();
+
     // Player turn actions
     void ExecutePlayerCombatAction(SkillNodeSO skill, BaseEnemy targetEnemy);
     void ExecutePlayerPass();

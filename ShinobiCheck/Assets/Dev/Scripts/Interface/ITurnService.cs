@@ -25,8 +25,11 @@ public interface ITurnService
     /// <summary>An enemy has finished acting. When the last one reports, the player phase begins.</summary>
     void ReportEnemyDone(BaseEnemy enemy);
 
-    /// <summary>Combat handing control back to the map, mid-round.</summary>
-    void ResumePlayerPhase();
+    /// <summary>
+    /// Combat handing control back to the map, mid-round. The brother who fought catches his breath:
+    /// he gets a round's energy, so his last blow never leaves him unable to take a step.
+    /// </summary>
+    void ResumePlayerPhase(Player fighter);
 
     void Stop();
 }

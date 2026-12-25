@@ -15,10 +15,10 @@ public class TaskPatrol : BehaviourNode
         {
             _enemy.AdvancePatrol();
             target = _enemy.GetNextPatrolPoint();
-            if (!target) return BehaviourState.Failure;
         }
 
-        _enemy.MoveTowards(target.TilePositionInt);
+        if (_enemy.CharacterPosition == target.TilePositionInt) _enemy.FacePost();     // he guards one spot
+        else _enemy.MoveTowards(target.TilePositionInt);
         return BehaviourState.Success;
     }
 }

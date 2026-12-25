@@ -14,6 +14,7 @@ public class BattleUIHandler : MonoBehaviour
 
     [SerializeField] private CommandWindow _window;
     [SerializeField] private TargetMarker _marker;
+    [SerializeField] private AttackMark _attackMark;
 
     [Header("Deflect")]
     [SerializeField] private GameObject _deflectPanel;
@@ -79,7 +80,7 @@ public class BattleUIHandler : MonoBehaviour
 
     private void ShowCommands(int startAt = AttackRow)
     {
-        var menu = new CommandMenu { glyph = "戦", title = "Command", subtitle = $"{_window.Theme.For(_player).displayName}'s turn" };
+        var menu = new CommandMenu { glyph = "戦", title = "Command", subtitle = Situation() };
 
         menu.options.Add(new CommandOption { glyph = "攻", label = "Attack", opensMenu = true,
             help = "Choose a technique, then who it hits.", choose = () => ShowTechniques() });
@@ -95,6 +96,13 @@ public class BattleUIHandler : MonoBehaviour
             choose = () => { Close(); Combat.ExecutePlayerPass(); } });
 
         Show(menu, startAt);
+    }
+
+    // Help on its way matters more than whose turn it is: it is the reason to finish this or get out.
+    private string Situation()
+    {
+        if (Combat.NextArrival() is not { } next) return $"{_window.Theme.For(_player).displayName}'s turn";
+        return next.rounds == 1 ? $"{next.enemy.DisplayName} arrives this round" : $"{next.enemy.DisplayName} arrives in {next.rounds} rounds";
     }
 
     private void ShowTechniques(int startAt = 0)
@@ -188,8 +196,17 @@ public class BattleUIHandler : MonoBehaviour
         _window.SetFuse(1f);
     }
 
-    public void UpdateQTETimer(float ratio) => _window.SetFuse(ratio);
-    public void HideDefensePrompt() => _window.Hide();
+    public void UpdateQTETimer(float ratio)
+    {
+        _window.SetFuse(ratio);
+        _attackMark.SetTime(ratio);
+    }
+
+    public void HideDefensePrompt()
+    {
+        _window.Hide();
+        _attackMark.SetTime(0f);
+    }
 
     // ─── MESSAGES ─────────────────────────────────────────────────────────────
 

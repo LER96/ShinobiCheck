@@ -9,7 +9,7 @@ public class CharacterAnimationHandler : MonoBehaviour
 
     public virtual void PlayAnimation(string name)
     {
-        _animator.Play(name);
+        _animator.Play(name, 0, 0f);      // from the start: a repeat of the clip still playing is otherwise ignored, and its events with it
     }
 
     protected virtual void SetCharacter(Character character)

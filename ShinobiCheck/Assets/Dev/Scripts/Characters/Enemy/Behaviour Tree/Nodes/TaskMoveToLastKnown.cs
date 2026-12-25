@@ -1,4 +1,3 @@
-using UnityEngine;
 using static Constants;
 
 public class TaskMoveToLastKnown : BehaviourNode
@@ -7,14 +6,7 @@ public class TaskMoveToLastKnown : BehaviourNode
 
     public TaskMoveToLastKnown(BaseEnemy enemy) : base() => _enemy = enemy;
 
+    // Failure when he is there or can't get closer, which falls through to searching.
     public override BehaviourState Evalute()
-    {
-        Vector2Int lastKnown = _enemy.LastKnownPlayerPos;
-
-        if (_enemy.CharacterPosition == lastKnown)
-            return BehaviourState.Failure; // reached it — fall through to wait
-
-        _enemy.MoveTowards(lastKnown);
-        return BehaviourState.Success;
-    }
+        => !_enemy.IsSearching && _enemy.MoveTowards(_enemy.LastKnownPlayerPos) ? BehaviourState.Success : BehaviourState.Failure;
 }

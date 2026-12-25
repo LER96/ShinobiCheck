@@ -7,11 +7,5 @@ public class TaskMoveToTarget : BehaviourNode
     public TaskMoveToTarget(BaseEnemy enemy) : base() => _enemy = enemy;
 
     public override BehaviourState Evalute()
-    {
-        if (_enemy.CharacterPosition == _enemy.TargetPosition)
-            return BehaviourState.Failure;
-
-        _enemy.MoveTowards(_enemy.TargetPosition);
-        return BehaviourState.Success;
-    }
+        => _enemy.MoveTowards(_enemy.LastKnownPlayerPos) ? BehaviourState.Success : BehaviourState.Failure;
 }

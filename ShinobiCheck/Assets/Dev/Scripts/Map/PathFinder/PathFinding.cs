@@ -7,7 +7,8 @@ public class PathFinding
 {
     private List<Position> _movementDirections = new();
 
-    public List<GridTile> FindPath(List<Vector2Int> moveable, GridTile start, GridTile target)
+    /// <param name="goAroundOthers">Treat tiles someone stands on as walls, apart from the target itself.</param>
+    public List<GridTile> FindPath(List<Vector2Int> moveable, GridTile start, GridTile target, bool goAroundOthers = false)
     {
         if (!start || !target ) return null;
 
@@ -43,6 +44,7 @@ public class PathFinding
                 var neighbor = map.GetTile(current.Tile.TilePosition + dir);
                 if (!neighbor || neighbor.TileType == TileType.Block ||
                     closedList.Contains(neighbor)) continue;
+                if (goAroundOthers && neighbor != target && neighbor.CharacterTile) continue;
 
                 int newCost  = current.costFromStart + 1;
                 var existing = openList.FirstOrDefault(n => n.Tile == neighbor);

@@ -20,4 +20,4 @@ MonoBehaviour:
   parent: {fileID: 0}
   effect: {fileID: 11400000, guid: 2ac6cec6a0405634b9e004f66de719cb, type: 2}
   icon: {fileID: 0}
-  description: Shows Enemy Next Step
+  description: Shows where the enemy looks and steps next

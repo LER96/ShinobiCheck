@@ -204,6 +204,7 @@ GameObject:
   m_Component:
   - component: {fileID: 84849982}
   - component: {fileID: 84849983}
+  - component: {fileID: 84849984}
   m_Layer: 0
   m_Name: Grid
   m_TagString: Untagged
@@ -239,6 +240,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8757b34e7341a3e4baf83751d9e18e44, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &84849984
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 84849981}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5e10023837584a641aafb14613fe3257, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemySightDisplay
+  _viewPrefab: {fileID: 5144266091217702527, guid: e67df64816175084c996ce959161145a, type: 3}
+  _fadeTime: 0.25
 --- !u!1 &250169199
 GameObject:
   m_ObjectHideFlags: 0
@@ -1061,6 +1076,7 @@ GameObject:
   - component: {fileID: 1194264232}
   - component: {fileID: 1194264234}
   - component: {fileID: 1194264233}
+  - component: {fileID: 1194264235}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -1124,6 +1140,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharacterRegistry
   _all: []
+--- !u!114 &1194264235
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1194264230}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 454023effb98e68428166f2d59b722bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DetectionService
+  _rules: {fileID: 11400000, guid: 48c724f450592034e8f88f8326d00629, type: 2}
 --- !u!1001 &1200410964
 PrefabInstance:
   m_ObjectHideFlags: 0

@@ -8,9 +8,9 @@ public class TileMap : MonoBehaviour, IMapService
 {
     private Vector2Int _gridSize;
     private GridTile[,] _matrix;
-    private bool _canPress, _isMoving;
+    private bool _canPress;
     private Camera _cam;
-    private GridTile _selected, _previous, _tile;
+    private GridTile _hovered;
 
     public GridTile[,] Matrix  { get => _matrix; set => SetGrid(value); }
     public GridTile[,] Mattrix { get => _matrix; set => SetGrid(value); } // keep for MapReader
@@ -89,11 +89,12 @@ public class TileMap : MonoBehaviour, IMapService
     public void SetBoard()
     {
         if (_matrix == null) return;
-        _selected = _previous = null;      // these belonged to the old board; un-hovering them would mark them walkable
+        Hover(null);                       // it belonged to the old board; un-hovering it would mark it walkable
         ResetBoard();
         SetPlayersPos();
-        if (_canPress)
+        if (_canPress && ServiceLocator.Get<IGameStateService>().CurrentGameState == GameState.Play)
             ServiceLocator.Get<IPartyService>().Active?.ActivateMoveableSkils();
+        EventBus.Trigger(MAP_BOARD_SET);
     }
 
     public void UpdateVisibility(Vector2Int playerPos, int radius)
@@ -135,16 +136,14 @@ public class TileMap : MonoBehaviour, IMapService
     {
         var characters = ServiceLocator.Get<ICharacterService>().All;
         var player     = ServiceLocator.Get<IPartyService>().Active;
-        if (!player) return;
+        if (!player || player.Sight < SightLevel.Range) return;
 
         foreach (var character in characters)
         {
-            if (character is not BaseEnemy enemy) continue;
+            if (character is not BaseEnemy enemy || enemy.IsDead) continue;
             if (!enemy.CharacterTile || !enemy.CharacterTile.IsRevealed) continue;
 
-            foreach (var skillNode in player.Progress.skills)
-                if (skillNode.effect && skillNode.effect is VisionEffectSO vision)
-                    vision.ApplyVisionLogic(enemy);
+            foreach (GridTile tile in enemy.VisibleTiles) tile.Watched = true;
         }
     }
 
@@ -166,6 +165,8 @@ public class TileMap : MonoBehaviour, IMapService
                 if (tile.TileType == TileType.Block) { tile.SetMat(TileType.Block); continue; }
                 tile.CharacterTile = null;
                 tile.JumpingOver   = false;
+                tile.JumpTarget    = null;
+                tile.Watched       = false;
                 tile.SetMat(TileType.Inactive);
             }
     }
@@ -175,6 +176,7 @@ public class TileMap : MonoBehaviour, IMapService
         var characters = ServiceLocator.Get<ICharacterService>().All;
         foreach (var character in characters)
         {
+            if (character.IsDead) continue;      // the fight he died in can end before he is off the list
             GridTile tile = GetTile(character.CharacterPosition);
             if (tile) character.CharacterTile = tile;
         }
@@ -189,44 +191,49 @@ public class TileMap : MonoBehaviour, IMapService
 
     private void MouseOverMap()
     {
+        Player active = ServiceLocator.Get<IPartyService>().Active;
+        if (!active || active.IsMoving) return;
+
+        GridTile tile = MoveUnderMouse();
+        if (tile != _hovered)
+        {
+            if (_hovered) _hovered.SetMat(TileType.Active);
+            Hover(tile);
+        }
+
+        if (tile && Mouse.current.leftButton.wasPressedThisFrame)
+        {
+            _hovered = null;                      // stays green until he lands; the board is redrawn then
+            tile.SetMat(TileType.Selected);
+            EventBus.Trigger<GridTile>(MAP_MOVE_HOVERED, null);
+            active.MoveTo(tile);
+        }
+    }
+
+    // The tile he would move to, or null when the mouse is on anything else.
+    private GridTile MoveUnderMouse()
+    {
         // The command window covers part of the map; a click on it is not a click on the tile behind.
-        if (EventSystem.current && EventSystem.current.IsPointerOverGameObject()) return;
+        if (EventSystem.current && EventSystem.current.IsPointerOverGameObject()) return null;
 
         Ray ray = _cam.ScreenPointToRay(Mouse.current.position.ReadValue());
-        if (!Physics.Raycast(ray, out RaycastHit hit, Mathf.Infinity)) return;
+        if (!Physics.Raycast(ray, out RaycastHit hit, Mathf.Infinity)) return null;
 
-        _tile = hit.collider.GetComponent<GridTile>();
-        if (!_tile) return;
-        if (_tile.TileType == TileType.Inactive ||
-            _tile.TileType == TileType.Block ||
-            _tile.TileType == TileType.Path) return;
+        GridTile tile = hit.collider.GetComponent<GridTile>();
+        if (!tile) return null;
 
-        if (_tile != _previous)
-        {
-            if (_selected != _tile && _tile.Walkable)
-                _tile.SetMat(TileType.Hover);
-            if (_previous && _selected != _previous &&
-                _previous.TileType != TileType.Occupied)
-                _previous.SetMat(TileType.Active);
-            _previous = _tile;
-        }
+        // Pointing at an enemy you can assassinate means the tile behind him.
+        foreach (GridTile move in ServiceLocator.Get<IPartyService>().Active.MoveTiles)
+            if (move.JumpTarget && move.JumpTarget == tile.CharacterTile) tile = move;
 
-        var playerChar = ServiceLocator.Get<IPartyService>().Active;
-        _isMoving = playerChar.IsMoving;
+        return tile.TileType is TileType.Active or TileType.Hover ? tile : null;
+    }
 
-        if (Mouse.current.leftButton.wasPressedThisFrame && !_isMoving)
-        {
-            if (!_tile.Walkable ||
-                _tile.TileType == TileType.Occupied ||
-                _tile.TileType == TileType.Block) return;
-
-            _tile.SetMat(TileType.Selected);
-            if (_selected && _selected != _previous)
-                _selected.SetMat(TileType.Active);
-
-            _selected = _previous = _tile;
-            playerChar.MoveTo(_selected);
-        }
+    private void Hover(GridTile tile)
+    {
+        _hovered = tile;
+        if (tile) tile.SetMat(TileType.Hover);
+        EventBus.Trigger(MAP_MOVE_HOVERED, tile);
     }
 
     // Show the moves of the brother now in control.
