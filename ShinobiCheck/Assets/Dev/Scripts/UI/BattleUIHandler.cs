@@ -1,261 +1,236 @@
-// Inside Assets/Dev/Scripts/UI/BattleUIHandler.cs
-using System.Collections.Generic;
-using UnityEngine;
-using UnityEngine.InputSystem;
-using UnityEngine.UI;
-using TMPro;
 using DG.Tweening;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using static Constants;
 
+/// <summary>
+/// Fills the command window during a fight: command, then technique, then target.
+/// CombatManager says when it is the player's turn; this only turns choices into calls on it.
+/// </summary>
 public class BattleUIHandler : MonoBehaviour
 {
     public static BattleUIHandler Instance { get; private set; }
 
-    [Header("Root Menu Panels")]
-    [SerializeField] private GameObject _mainMenuPanel;
-    [SerializeField] private GameObject _attackSubMenuPanel;
-    [SerializeField] private GameObject _defensePanel;
-    [SerializeField] private Transform _attackButtonsContainer;
+    [SerializeField] private CommandWindow _window;
+    [SerializeField] private TargetMarker _marker;
 
-    [Header("Main Menu Buttons")]
-    [SerializeField] private Button _dodgeButton;
-    [SerializeField] private Button _deflectButton;
-    [SerializeField] private Button _smokeBombButton;
-    [SerializeField] private TextMeshProUGUI _smokeBombCountLabel;
+    [Header("Deflect")]
+    [SerializeField] private GameObject _deflectPanel;
+    [SerializeField] private Image _deflectBackground;
+    [SerializeField] private TMP_Text _deflectTitle;
+    [SerializeField] private DeflectSequenceQTE _deflectSequence;
 
-    [Header("Target Choice")]
-    [SerializeField] private GameObject _targetPanel;
-    [SerializeField] private TextMeshProUGUI _targetLabel;
-    [SerializeField] private Button _previousTargetButton;
-    [SerializeField] private Button _nextTargetButton;
+    [Header("Messages")]
+    [SerializeField] private TMP_Text _message;
+    [SerializeField] private float _messageTime = 0.9f;
+    [SerializeField] private Image _slash;
+    [SerializeField] private TMP_Text _damage;
 
-    [Header("Result Feedback")]
-    [SerializeField] private GameObject _dodgeResultPanel;
-    [SerializeField] private GameObject _deflectResultPanel;
-    [SerializeField] private GameObject _feedbackPanel;        // generic popup (Stunned!, Missed!, ...)
-    [SerializeField] private TextMeshProUGUI _feedbackLabel;
-    [SerializeField] private float _resultDisplayDuration = 0.6f;
+    // Positions in the lists below, so going back lands on the row you came from.
+    private const int AttackRow = 0, DefendRow = 1, ToolsRow = 2;
 
-    [Header("Prefab References")]
-    [SerializeField] private Button _actionButtonPrefab;
+    private Player _player;
+    private Tween  _messageTween, _hitTween;
 
-    [Header("QTE / Deflect Elements")]
-    [SerializeField] private Image _qteProgressBar;
-    [SerializeField] private DeflectSequenceQTE _deflectSequence;   // arrow sequence, player-chosen
-    [Tooltip("Enemy turn only: the single defensive choice during the incoming-attack window. Letting it time out takes full damage.")]
-    [SerializeField] private Button _blockButton;
-
-    private List<Button> _activeSubMenuButtons = new();
+    private ICombatService Combat => ServiceLocator.Get<ICombatService>();
 
     private void Awake()
     {
         Instance = this;
-        if (_blockButton) _blockButton.onClick.AddListener(SelectPassiveBlock);
-        if (_previousTargetButton) _previousTargetButton.onClick.AddListener(PreviousTarget);
-        if (_nextTargetButton) _nextTargetButton.onClick.AddListener(NextTarget);
-        EventBus.Register<Character>(Constants.COMBAT_TARGET_CHANGED, OnTargetChanged);
-        if (_targetPanel) _targetPanel.SetActive(false);
+        _deflectPanel.SetActive(false);
+        _message.gameObject.SetActive(false);
+        _slash.gameObject.SetActive(false);
+        _damage.gameObject.SetActive(false);
+        EventBus.Register(COMBAT_ENDED, OnCombatEnded);
     }
 
     private void OnDestroy()
     {
-        if (_blockButton) _blockButton.onClick.RemoveListener(SelectPassiveBlock);
-        if (_previousTargetButton) _previousTargetButton.onClick.RemoveListener(PreviousTarget);
-        if (_nextTargetButton) _nextTargetButton.onClick.RemoveListener(NextTarget);
-        EventBus.Unregister<Character>(Constants.COMBAT_TARGET_CHANGED, OnTargetChanged);
+        EventBus.Unregister(COMBAT_ENDED, OnCombatEnded);
+        _messageTween?.Kill();
+        _hitTween?.Kill();
     }
 
-    // ─── TARGET CHOICE ────────────────────────────────────────────────────────
-
-    // The target can be changed for as long as either menu is open.
-    private void Update()
+    private void OnCombatEnded()
     {
-        bool choosing = ServiceLocator.TryGet<ICombatService>(out var combat) && combat.InCombat
-                        && (_mainMenuPanel.activeSelf || _attackSubMenuPanel.activeSelf);
-
-        if (_targetPanel && _targetPanel.activeSelf != choosing) _targetPanel.SetActive(choosing);
-        if (choosing && Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame) NextTarget();
+        _window.Hide();
+        _marker.Clear();
+        _deflectPanel.SetActive(false);
     }
 
-    private void NextTarget()     => ServiceLocator.Get<ICombatService>().CycleTarget(1);
-    private void PreviousTarget() => ServiceLocator.Get<ICombatService>().CycleTarget(-1);
+    private void Show(CommandMenu menu, int startAt = 0) => _window.Show(menu, _window.Theme.For(_player), startAt);
 
-    private void OnTargetChanged(Character target)
+    // Every choice that uses up the turn closes the window first: the call can end the
+    // fight or bring up the next prompt straight away.
+    private void Close()
     {
-        if (_targetLabel) _targetLabel.text = $"{target.DisplayName}   HP {target.CurrentHP:0.#}/{target.MaxHP:0.#}";
-
-        bool hasChoice = ServiceLocator.Get<ICombatService>().CombatEnemies.Count > 1;
-        if (_previousTargetButton) _previousTargetButton.gameObject.SetActive(hasChoice);
-        if (_nextTargetButton) _nextTargetButton.gameObject.SetActive(hasChoice);
+        _window.Hide();
+        _marker.Clear();
     }
+
+    // ─── PLAYER TURN ──────────────────────────────────────────────────────────
 
     public void SetupPlayerTurnMenu(Player player)
     {
-        _attackSubMenuPanel.SetActive(false);
-        _defensePanel.SetActive(false);
-        _mainMenuPanel.SetActive(true);
-        
-        int bombs = player.PlayerData.SmokeBombs;
-        if (_smokeBombButton) _smokeBombButton.interactable = bombs > 0;
-        if (_smokeBombCountLabel) _smokeBombCountLabel.text = $"x{bombs}";
+        _player = player;
+        ShowCommands();
     }
 
-    // ─── MAIN MENU BUTTON HANDLERS ────────────────────────────────────────────
-
-    public void OnAttackMenuPressed()
+    private void ShowCommands(int startAt = AttackRow)
     {
-        _mainMenuPanel.SetActive(false);
-        _attackSubMenuPanel.SetActive(true);
+        var menu = new CommandMenu { glyph = "戦", title = "Command", subtitle = $"{_window.Theme.For(_player).displayName}'s turn" };
 
-        foreach (var btn in _activeSubMenuButtons) Destroy(btn.gameObject);
-        _activeSubMenuButtons.Clear();
+        menu.options.Add(new CommandOption { glyph = "攻", label = "Attack", opensMenu = true,
+            help = "Choose a technique, then who it hits.", choose = () => ShowTechniques() });
+        menu.options.Add(new CommandOption { glyph = "守", label = "Defend", opensMenu = true,
+            help = "Dodge everything this round, or deflect and strike back.", choose = ShowDefend });
+        menu.options.Add(new CommandOption { glyph = "具", label = "Tools", opensMenu = true,
+            help = "The things you carry.", choose = ShowTools });
+        menu.options.Add(new CommandOption { glyph = "逃", label = "Escape",
+            help = $"{Combat.EscapeChance(false):P0} chance to slip away. If it fails you lose the turn.",
+            choose = () => { Close(); Combat.ExecutePlayerRun(); } });
+        menu.options.Add(new CommandOption { glyph = "待", label = "Wait",
+            help = "Do nothing this turn and save your energy.",
+            choose = () => { Close(); Combat.ExecutePlayerPass(); } });
 
-        Player player = ServiceLocator.Get<IPartyService>().Active;
-        var combatService = ServiceLocator.Get<ICombatService>();
+        Show(menu, startAt);
+    }
 
-        foreach (SkillNodeSO skill in player.PlayerData.SkillsCollected)
+    private void ShowTechniques(int startAt = 0)
+    {
+        _marker.Clear();
+        var menu = new CommandMenu { glyph = "攻", title = "Attack", subtitle = "Choose a technique",
+                                     back = () => ShowCommands(AttackRow) };
+
+        foreach (SkillNodeSO skill in _player.PlayerData.SkillsCollected)
         {
-            if (skill.tree == Constants.SkillType.Attack || skill.id > 0)
+            if (skill.tree != SkillType.Attack) continue;
+            int row = menu.options.Count;
+            menu.options.Add(new CommandOption
             {
-                Button newBtn = Instantiate(_actionButtonPrefab, _attackButtonsContainer);
-                var labels = newBtn.GetComponentsInChildren<TextMeshProUGUI>();   // name on the left, cost on the right
-                labels[0].text = skill.skillName;
-                labels[1].text = $"{skill.staminaCost} SP";
-                newBtn.interactable = player.CanAfford(skill.staminaCost);
-
-                newBtn.onClick.AddListener(() =>
-                {
-                    // Close first: the attack can end the fight or start the next turn at once.
-                    _attackSubMenuPanel.SetActive(false);
-                    combatService.ExecutePlayerCombatAction(skill, combatService.Target);
-                });
-
-                _activeSubMenuButtons.Add(newBtn);
-            }
+                glyph = skill.glyph, label = skill.skillName, cost = skill.staminaCost, help = skill.description,
+                disabledReason = _player.CanAfford(skill.staminaCost) ? null : "Not enough energy.",
+                choose = () => { if (skill.HitsEveryone) Attack(skill); else ShowTargets(skill, row); }
+            });
         }
+        Show(menu, startAt);
     }
 
-    // Player spends turn in full dodge stance — next enemy phase all attacks miss.
-    public void OnDodgePressed()
+    private void ShowTargets(SkillNodeSO skill, int skillRow)
     {
-        _mainMenuPanel.SetActive(false);
-        ServiceLocator.Get<ICombatService>().ExecutePlayerDodge();
+        var menu = new CommandMenu { glyph = "敵", title = skill.skillName, subtitle = "Choose a target",
+                                     back = () => ShowTechniques(skillRow) };
+
+        foreach (BaseEnemy enemy in Combat.CombatEnemies)
+            menu.options.Add(new CommandOption
+            {
+                icon = _window.Theme.pawn, label = enemy.DisplayName, health = enemy,
+                highlight = () => { Combat.AimAt(enemy); _marker.Follow(enemy); },
+                choose    = () => Attack(skill)
+            });
+
+        Show(menu, Combat.CombatEnemies.IndexOf(Combat.Target));
     }
 
-    // Player chooses to deflect -> play the timed arrow sequence. Nail it to counter this round.
-    public void OnDeflectPressed()
+    private void Attack(SkillNodeSO skill)
     {
-        _mainMenuPanel.SetActive(false);
+        Close();
+        Combat.ExecutePlayerCombatAction(skill, Combat.Target);
+    }
 
-        if (_deflectSequence == null)
+    private void ShowDefend()
+    {
+        var menu = new CommandMenu { glyph = "守", title = "Defend", subtitle = "Choose a stance",
+                                     back = () => ShowCommands(DefendRow) };
+        menu.options.Add(new CommandOption { glyph = "避", label = "Dodge", help = "Every attack this round misses you.",
+            choose = () => { Close(); Combat.ExecutePlayerDodge(); } });
+        menu.options.Add(new CommandOption { glyph = "弾", label = "Deflect",
+            help = "Press the arrows in order and every attack is countered.", choose = StartDeflect });
+        Show(menu);
+    }
+
+    private void ShowTools()
+    {
+        int bombs = _player.PlayerData.SmokeBombs;
+        var menu = new CommandMenu { glyph = "具", title = "Tools", subtitle = "Choose a tool",
+                                     back = () => ShowCommands(ToolsRow) };
+        menu.options.Add(new CommandOption { glyph = "煙", label = "Smoke bomb", count = bombs,
+            help = $"{Combat.EscapeChance(true):P0} chance to escape.",
+            disabledReason = bombs > 0 ? null : "You have none left.",
+            choose = () => { Close(); Combat.ExecutePlayerSmokeBomb(); } });
+        Show(menu);
+    }
+
+    private void StartDeflect()
+    {
+        Close();
+        ShinobiThemeSO.BrotherLook look = _window.Theme.For(_player);
+        _deflectBackground.color = look.panel;
+        _deflectTitle.color      = look.text;
+        _deflectPanel.SetActive(true);
+        _deflectSequence.Begin(success =>
         {
-            ((CombatManager)ServiceLocator.Get<ICombatService>()).ExecutePlayerDeflect(true);
-            return;
-        }
-
-        // The sequence lives under the defense panel, so that has to come up with it.
-        // Block belongs to the enemy phase only — keep it out of the player's deflect.
-        _defensePanel.SetActive(true);
-        if (_blockButton) _blockButton.gameObject.SetActive(false);
-        _deflectSequence.Begin(OnDeflectResolved);
-    }
-
-    private void OnDeflectResolved(bool success)
-    {
-        _deflectSequence.gameObject.SetActive(false);
-        _defensePanel.SetActive(false);
-        ((CombatManager)ServiceLocator.Get<ICombatService>()).ExecutePlayerDeflect(success);
-    }
-
-    // Chance-based escape.
-    public void OnEscapePressed()
-    {
-        _mainMenuPanel.SetActive(false);
-        ServiceLocator.Get<ICombatService>().ExecutePlayerRun();
-    }
-
-    // Guaranteed escape using a smoke bomb item.
-    public void OnSmokeBombPressed()
-    {
-        _mainMenuPanel.SetActive(false);
-        ServiceLocator.Get<ICombatService>().ExecutePlayerSmokeBomb();
-    }
-
-    public void OnPassPressed()
-    {
-        _mainMenuPanel.SetActive(false);
-        ServiceLocator.Get<ICombatService>().ExecutePlayerPass();
-    }
-
-    public void OnBackToMainMenu()
-    {
-        _attackSubMenuPanel.SetActive(false);
-        _mainMenuPanel.SetActive(true);
-    }
-
-    // ─── RESULT FEEDBACK ──────────────────────────────────────────────────────
-
-    public void ShowDodgeResult()
-    {
-        if (!_dodgeResultPanel) return;
-        _dodgeResultPanel.SetActive(true);
-        DOVirtual.DelayedCall(_resultDisplayDuration, () =>
-        {
-            if (_dodgeResultPanel) _dodgeResultPanel.SetActive(false);
+            _deflectPanel.SetActive(false);
+            Combat.ExecutePlayerDeflect(success);
         });
     }
 
-    public void ShowDeflectResult()
+    // ─── ENEMY TURN ───────────────────────────────────────────────────────────
+
+    // Block is the only answer here: dodging and deflecting are chosen on the player's own turn.
+    public void ShowDefensePrompt(BaseEnemy attacker)
     {
-        if (!_deflectResultPanel) return;
-        _deflectResultPanel.SetActive(true);
-        DOVirtual.DelayedCall(_resultDisplayDuration, () =>
-        {
-            if (_deflectResultPanel) _deflectResultPanel.SetActive(false);
-        });
+        var menu = new CommandMenu { glyph = "守", title = $"{attacker.DisplayName} attacks",
+                                     subtitle = "Block before the line burns out" };
+        menu.options.Add(new CommandOption { glyph = "守", label = "Block", key = "Enter", choose = Combat.BlockAttack });
+        Show(menu);
+        _window.SetFuse(1f);
     }
 
-    // Generic floating popup used for status feedback (Stunned!, Blinded — missed!, ...).
+    public void UpdateQTETimer(float ratio) => _window.SetFuse(ratio);
+    public void HideDefensePrompt() => _window.Hide();
+
+    // ─── MESSAGES ─────────────────────────────────────────────────────────────
+
     public void ShowFeedback(string message)
     {
-        if (!_feedbackPanel) return;
-        if (_feedbackLabel) _feedbackLabel.text = message;
-        _feedbackPanel.SetActive(true);
-        DOVirtual.DelayedCall(_resultDisplayDuration, () =>
-        {
-            if (_feedbackPanel) _feedbackPanel.SetActive(false);
-        });
+        _messageTween?.Kill();
+        _message.text  = message;
+        _message.alpha = 1f;
+        _message.gameObject.SetActive(true);
+        _messageTween = DOTween.Sequence()
+            .AppendInterval(_messageTime)
+            .Append(DOVirtual.Float(1f, 0f, 0.25f, a => _message.alpha = a))
+            .OnComplete(() => _message.gameObject.SetActive(false));
     }
 
-    // ─── DEFENSE / QTE TIMED ACTIONS ──────────────────────────────────────────
-
-    // Enemy is swinging: offer Block for the length of the defense window.
-    // Deflect is not on the table here — the player commits to that on their own turn.
-    public void ShowDefensePrompt(BaseEnemy attackingEnemy)
+    /// <summary>A brush cut and the damage number over whoever was hit.</summary>
+    public void ShowHit(Character target, float damage)
     {
-        _mainMenuPanel.SetActive(false);
-        _attackSubMenuPanel.SetActive(false);
-        if (_deflectSequence) _deflectSequence.gameObject.SetActive(false);
+        if (!WorldAnchor.Place(_slash.transform, target.transform.position + Vector3.up)) return;
+        _damage.transform.position = _slash.transform.position;
 
-        _defensePanel.SetActive(true);
-        if (_blockButton)
-        {
-            _blockButton.gameObject.SetActive(true);
-            _blockButton.interactable = true;
-        }
-    }
+        _hitTween?.Kill();
+        _slash.fillAmount = 0f;
+        _slash.color      = Color.white;
+        _damage.text      = $"{damage:0.#}";
+        _damage.alpha     = 1f;
+        _slash.gameObject.SetActive(true);
+        _damage.gameObject.SetActive(true);
 
-    public void UpdateQTETimer(float ratio)
-    {
-        if (_qteProgressBar) _qteProgressBar.fillAmount = ratio;
-    }
-
-    public void HideDefensePrompt() => _defensePanel.SetActive(false);
-
-    // Wired in Awake; also safe to hook from the Inspector. Locks after one press so the
-    // choice can't be spammed for the rest of the window.
-    public void SelectPassiveBlock()
-    {
-        if (_blockButton) _blockButton.interactable = false;
-        ((CombatManager)ServiceLocator.Get<ICombatService>()).SetPlayerDefenseChoice(CombatManager.DefenseChoice.Block);
+        _hitTween = DOTween.Sequence()
+            .Append(DOVirtual.Float(0f, 1f, 0.15f, f => _slash.fillAmount = f))
+            .AppendInterval(0.45f)
+            .Append(DOVirtual.Float(1f, 0f, 0.25f, a =>
+            {
+                _slash.color  = new Color(1f, 1f, 1f, a);
+                _damage.alpha = a;
+            }))
+            .OnComplete(() =>
+            {
+                _slash.gameObject.SetActive(false);
+                _damage.gameObject.SetActive(false);
+            });
     }
 }

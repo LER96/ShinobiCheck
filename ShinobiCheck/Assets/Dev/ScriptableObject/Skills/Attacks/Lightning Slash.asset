@@ -21,7 +21,8 @@ MonoBehaviour:
   parent: {fileID: 0}
   effect: {fileID: 0}
   icon: {fileID: 0}
-  description: 
+  description: Your hardest hit.
+  glyph: "\u96F7"
   staminaCost: 2
   combatDamageModifier: 1.8
   isWeapon: 0

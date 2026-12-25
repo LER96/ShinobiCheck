@@ -21,7 +21,8 @@ MonoBehaviour:
   parent: {fileID: 0}
   effect: {fileID: 0}
   icon: {fileID: 0}
-  description: 
+  description: A lighter hit, thrown from where you stand.
+  glyph: "\u6295"
   staminaCost: 1
   combatDamageModifier: 0.6
   isWeapon: 1

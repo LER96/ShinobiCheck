@@ -21,7 +21,8 @@ MonoBehaviour:
   parent: {fileID: 0}
   effect: {fileID: 0}
   icon: {fileID: 0}
-  description: 
+  description: Short sword. A clean, reliable cut.
+  glyph: "\u5200"
   staminaCost: 1
   combatDamageModifier: 1
   isWeapon: 1

@@ -9,8 +9,8 @@ public interface ICombatService
     /// <summary>The enemy the player's next attack will hit.</summary>
     BaseEnemy Target { get; }
 
-    /// <summary>Aim at the next (+1) or previous (-1) enemy. Only on the player's turn.</summary>
-    void CycleTarget(int step);
+    /// <summary>Pick who the next attack hits and turn the camera to him. Only on the player's turn.</summary>
+    void AimAt(BaseEnemy enemy);
 
     void StartCombat(Character initiator, Character target);
     void JoinCombat(BaseEnemy enemy);
@@ -22,4 +22,9 @@ public interface ICombatService
     void ExecutePlayerDodge();
     void ExecutePlayerRun();
     void ExecutePlayerSmokeBomb();
+    void ExecutePlayerDeflect(bool success);
+    float EscapeChance(bool withSmoke);
+
+    // Enemy turn
+    void BlockAttack();
 }

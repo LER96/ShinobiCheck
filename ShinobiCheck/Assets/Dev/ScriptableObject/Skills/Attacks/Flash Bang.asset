@@ -21,7 +21,8 @@ MonoBehaviour:
   parent: {fileID: 0}
   effect: {fileID: 0}
   icon: {fileID: 0}
-  description: 
+  description: Blinds every enemy. Their next attacks miss.
+  glyph: "\u5149"
   staminaCost: 1
   combatDamageModifier: 0
   isWeapon: 0

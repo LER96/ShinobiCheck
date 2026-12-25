@@ -7,6 +7,7 @@ public class Player : Character
 {
     private PlayerSO _data;
 
+    [SerializeField] private BrotherId _brother;
     [SerializeField] private Transform _centerBody;
     [SerializeField] private int _radarRadius;
     [SerializeField] private int _xpToNextLevel;
@@ -18,6 +19,7 @@ public class Player : Character
     private List<PlayerXpPerLevel> _xps = new();
 
     public bool      IsMoving     => _isMoving;
+    public BrotherId Brother { get => _brother; set => _brother = value; }
     public PlayerSO  PlayerData   => _data;
     public Transform Center       => _centerBody;
     public int RadarRadius  { get => _radarRadius;        set => SetRadius(value); }
@@ -103,8 +105,9 @@ public class Player : Character
     {
         if (!CanAfford(1)) return;         // out of energy: no tiles to offer
 
+        // An empty effect slot is not a plain null in the editor and can pass the type test alone.
         foreach (var skill in _data.SkillsCollected)
-            if (skill.effect is MobilityEffectSO mobility)
+            if (skill.effect && skill.effect is MobilityEffectSO mobility)
                 mobility.Apply(this);
     }
 

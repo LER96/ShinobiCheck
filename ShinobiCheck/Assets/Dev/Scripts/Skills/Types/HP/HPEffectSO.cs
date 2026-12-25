@@ -6,6 +6,6 @@ public class HPEffectSO : SkillEffectSO
     public int maxAmount;
     public override void Apply(Player player)
     {
-        player.MaxHP = maxAmount;
+        player.MaxHP = Mathf.Max(player.MaxHP, maxAmount);   // an upgrade never takes hearts away
     }
 }

@@ -135,6 +135,7 @@ public class LevelLoader : MonoBehaviour, ILevelService
             Player brother = Instantiate(loadout.prefab, _charactersHolder);
             brother.name = $"{spawn.brother} ({loadout.data.name})";
             Track(brother.gameObject);
+            brother.Brother = spawn.brother;
 
             // Initialize before Start() runs, so the character joins the game
             // already configured rather than self-configuring from the prefab.

@@ -19,6 +19,8 @@ public class SkillNodeSO : ScriptableObject
     [Header("Visual")]
     public Sprite icon;
     [TextArea] public string description;
+    [Tooltip("One Japanese character, painted beside the name in the attack list.")]
+    public string glyph = "術";
     
     [Header("Combat Data")]
     public int staminaCost; // How much energy/stamina this attack consumes
@@ -31,4 +33,7 @@ public class SkillNodeSO : ScriptableObject
     public StatusType appliesStatus = StatusType.None;
     [Tooltip("How many enemy phases the status lasts.")]
     public int statusTurns;
+
+    // No damage and a status effect: it lands on every enemy, so there is no target to pick.
+    public bool HitsEveryone => combatDamageModifier <= 0f && appliesStatus != StatusType.None;
 }

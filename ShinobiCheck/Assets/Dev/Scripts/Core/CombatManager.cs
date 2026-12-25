@@ -190,25 +190,20 @@ public class CombatManager : MonoBehaviour, ICombatService
         _player.UseEnergy(_energyPerCombatTurn);
         Debug.Log("[Battle] Player Turn!");
         EventBus.Trigger(COMBAT_ACTIVE_COMBATANT, (Character)_player);
-        BattleUIHandler.Instance.SetupPlayerTurnMenu(_player);
 
         // Keep last turn's target if he is still in the fight, and bring the camera back to him.
         AimAt(_combatEnemies.Contains(_target) ? _target : _combatEnemies[0]);
+        BattleUIHandler.Instance.SetupPlayerTurnMenu(_player);
     }
 
-    public void CycleTarget(int step)
+    public void AimAt(BaseEnemy enemy)
     {
-        if (!_isPlayerTurn || _combatEnemies.Count < 2) return;
-        int count = _combatEnemies.Count;
-        AimAt(_combatEnemies[(_combatEnemies.IndexOf(_target) + step + count) % count]);
-    }
-
-    private void AimAt(BaseEnemy enemy)
-    {
+        if (!_isPlayerTurn || !_combatEnemies.Contains(enemy)) return;
         _target = enemy;
         FrameEnemy(enemy);
-        EventBus.Trigger(COMBAT_TARGET_CHANGED, (Character)enemy);
     }
+
+    public void BlockAttack() => SetPlayerDefenseChoice(DefenseChoice.Block);
 
     public void SetPlayerDefenseChoice(DefenseChoice choice)
     {
@@ -231,6 +226,7 @@ public class CombatManager : MonoBehaviour, ICombatService
 
         // Per-weapon/skill damage: base damage scaled by the action's modifier.
         float damage = _player.Data.Damage * Mathf.Max(0f, skill.combatDamageModifier);
+        if (damage > 0f) BattleUIHandler.Instance.ShowHit(targetEnemy, damage);
         targetEnemy.TakeDamage(damage);
         Debug.Log($"[Battle] {skill.skillName} dealt {damage} (x{skill.combatDamageModifier}).");
         CleanDeadEnemies();
@@ -371,7 +367,7 @@ public class CombatManager : MonoBehaviour, ICombatService
             if (currentEnemy.HasStatus(StatusType.Stun))
             {
                 Debug.Log($"[Battle] {currentEnemy.name} is stunned and loses its turn!");
-                BattleUIHandler.Instance.ShowFeedback("Stunned!");
+                BattleUIHandler.Instance.ShowFeedback("Stunned. He can't move.");
                 currentEnemy.TickStatuses();
                 yield return new WaitForSeconds(0.8f);
                 continue;
@@ -379,7 +375,7 @@ public class CombatManager : MonoBehaviour, ICombatService
             if (currentEnemy.HasStatus(StatusType.Blind))
             {
                 Debug.Log($"[Battle] {currentEnemy.name} is blinded — its attack misses!");
-                BattleUIHandler.Instance.ShowFeedback("Blinded — missed!");
+                BattleUIHandler.Instance.ShowFeedback("Blinded. The attack misses.");
                 currentEnemy.TickStatuses();
                 yield return new WaitForSeconds(0.8f);
                 continue;
@@ -388,7 +384,7 @@ public class CombatManager : MonoBehaviour, ICombatService
             if (_playerIsDodging)
             {
                 Debug.Log($"[Battle] {currentEnemy.name} attacks but the player dodges!");
-                BattleUIHandler.Instance.ShowDodgeResult();
+                BattleUIHandler.Instance.ShowFeedback("Dodged.");
                 yield return new WaitForSeconds(0.8f);
                 continue;
             }
@@ -397,7 +393,7 @@ public class CombatManager : MonoBehaviour, ICombatService
             {
                 Debug.Log($"[Battle] {currentEnemy.name} attacks — DEFLECT! Counter-striking.");
                 currentEnemy.TakeDamage(_player.Data.Damage * 0.5f);
-                BattleUIHandler.Instance.ShowDeflectResult();
+                BattleUIHandler.Instance.ShowFeedback("Deflected. You strike back.");
                 CleanDeadEnemies();
                 yield return new WaitForSeconds(0.8f);
                 continue;
@@ -440,6 +436,7 @@ public class CombatManager : MonoBehaviour, ICombatService
         {
             case DefenseChoice.Block:
                 Debug.Log("[Combat] Attack Blocked! Reduced damage taken.");
+                BattleUIHandler.Instance.ShowFeedback("Blocked.");
                 _player.TakeDamage(Mathf.Max(0, baseDamage * 0.5f));
                 break;
 
@@ -451,6 +448,7 @@ public class CombatManager : MonoBehaviour, ICombatService
 
             default:
                 Debug.Log("[Combat] Defense failed or timed out! Full damage taken.");
+                BattleUIHandler.Instance.ShowFeedback($"Hit for {baseDamage:0.#}.");
                 _player.TakeDamage(baseDamage);
                 break;
         }

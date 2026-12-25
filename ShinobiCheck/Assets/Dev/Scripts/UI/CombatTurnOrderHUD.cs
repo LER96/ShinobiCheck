@@ -14,6 +14,7 @@ public class CombatTurnOrderHUD : MonoBehaviour
     [SerializeField] private Transform _slotContainer;
     [SerializeField] private GameObject _root;   // wrapper toggled on/off with combat
     [SerializeField] private int _maxSlots = 8;
+    [SerializeField] private ShinobiThemeSO _theme;
 
     private readonly List<TurnOrderSlotUI> _slots = new();
     private Character _active;
@@ -69,7 +70,7 @@ public class CombatTurnOrderHUD : MonoBehaviour
         for (int i = 0; i < _slots.Count; i++)
         {
             if (i < shown)
-                _slots[i].Bind(order[i], order[i] == _active);
+                _slots[i].Bind(order[i], order[i] == _active, i % 2 == 0, _theme);
             else
                 _slots[i].gameObject.SetActive(false);
         }

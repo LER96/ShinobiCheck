@@ -25,7 +25,7 @@ Each round:
 - The fighting brother stays in place and takes one combat action per round: attack, deflect, dodge, escape or smoke bomb.
 - The free brother moves on the map as usual, in the same phase.
 - You choose who goes first. For example, Kage can kill one attacker before Hikaru picks his action.
-- With several enemies in the fight, you pick which one to attack with Tab or the arrows, and the camera turns to him.
+- All choices go through one window at the bottom left: command, technique, then target. The camera turns to the highlighted enemy.
 
 ### Assassination
 
@@ -150,7 +150,7 @@ Each sprint ends with something you can play. We start the next one only after y
 ### Sprint 1: two real brothers
 
 - Hikaru and Kage each get their own data, HP, energy and skills, kept separate from the asset files.
-- Portraits for both brothers, showing HP and energy. Tab and a Switch button already work.
+- Portraits in the brothers' cards. The cards, with HP and energy, are already on screen.
 - A tool that imports a level from your Google Sheet into a level file, so the game no longer contacts Google while running.
 
 **Done when:** you can change a level in the sheet, import it, and play it with two different brothers.

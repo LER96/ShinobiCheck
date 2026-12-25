@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using System.Collections.Generic;
 using static Constants;
@@ -142,7 +143,7 @@ public class TileMap : MonoBehaviour, IMapService
             if (!enemy.CharacterTile || !enemy.CharacterTile.IsRevealed) continue;
 
             foreach (var skillNode in player.PlayerData.SkillsCollected)
-                if (skillNode.effect is VisionEffectSO vision)
+                if (skillNode.effect && skillNode.effect is VisionEffectSO vision)
                     vision.ApplyVisionLogic(enemy);
         }
     }
@@ -188,6 +189,9 @@ public class TileMap : MonoBehaviour, IMapService
 
     private void MouseOverMap()
     {
+        // The command window covers part of the map; a click on it is not a click on the tile behind.
+        if (EventSystem.current && EventSystem.current.IsPointerOverGameObject()) return;
+
         Ray ray = _cam.ScreenPointToRay(Mouse.current.position.ReadValue());
         if (!Physics.Raycast(ray, out RaycastHit hit, Mathf.Infinity)) return;
 
