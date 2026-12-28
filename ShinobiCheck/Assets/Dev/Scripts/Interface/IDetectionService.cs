@@ -8,6 +8,9 @@ public interface IDetectionService
 {
     DetectionRulesSO Rules { get; }
 
+    /// <summary>How much an enemy this far away notices of him in one look.</summary>
+    int Gain(Player brother, int distance, bool moved);
+
     /// <summary>Everyone who would notice something if he moved there now. Changes nothing.</summary>
     List<DetectionForecast> Forecast(Player brother, GridTile destination);
 

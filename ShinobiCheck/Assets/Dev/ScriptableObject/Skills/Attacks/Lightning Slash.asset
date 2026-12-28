@@ -16,9 +16,9 @@ MonoBehaviour:
   skillName: Lightning Slash
   tree: 7
   tier: 0
-  pointCost: 1
+  pointCost: 2
   requiredLevel: 0
-  parent: {fileID: 0}
+  parent: {fileID: 11400000, guid: ebf16f3d769bffe48b3757f91d005fd8, type: 2}
   effect: {fileID: 0}
   icon: {fileID: 0}
   description: Your hardest hit.
@@ -28,3 +28,4 @@ MonoBehaviour:
   isWeapon: 0
   appliesStatus: 0
   statusTurns: 0
+  extraTargets: 0

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Kunai Throw
   m_EditorClassIdentifier: Assembly-CSharp::SkillNodeSO
   id: 2
-  skillName: Kunai Throw
+  skillName: Kunai
   tree: 7
   tier: 0
   pointCost: 1
@@ -21,10 +21,11 @@ MonoBehaviour:
   parent: {fileID: 0}
   effect: {fileID: 0}
   icon: {fileID: 0}
-  description: A lighter hit, thrown from where you stand.
+  description: Two light knives at once. The second hits another enemy.
   glyph: "\u6295"
   staminaCost: 1
   combatDamageModifier: 0.6
   isWeapon: 1
   appliesStatus: 0
   statusTurns: 0
+  extraTargets: 1

@@ -37,6 +37,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: ebf16f3d769bffe48b3757f91d005fd8, type: 2}
   - {fileID: 11400000, guid: 6c2260c447cd9254e9b5da2e184df2f6, type: 2}
   - {fileID: 11400000, guid: 20e0594d0b2250944b75bff292638258, type: 2}
+  _statRules: {fileID: 11400000, guid: 6bd5aaf661c8abb44a6bde1b2756e002, type: 2}
   levelXPRequire:
   - level: 1
     xp: 100

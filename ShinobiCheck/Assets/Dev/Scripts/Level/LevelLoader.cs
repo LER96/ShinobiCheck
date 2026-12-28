@@ -21,6 +21,8 @@ public class LevelLoader : MonoBehaviour, ILevelService
     [Header("Grid")]
     [SerializeField] private GridTile _tilePrefab;
     [SerializeField] private Transform _tilesHolder;
+    [Tooltip("Stands on every wall tile, so the player can see what blocks his way and his sight.")]
+    [SerializeField] private GameObject _wallPrefab;
 
     [Header("Spawning")]
     [SerializeField] private Transform _charactersHolder;
@@ -42,6 +44,9 @@ public class LevelLoader : MonoBehaviour, ILevelService
 
     private void Start()
     {
+        LevelSO chosen = ServiceLocator.Get<ICampaignService>().SelectedLevel;      // picked in the dojo
+        if (chosen) _level = chosen;
+        TileReservations.Clear();
         if (_loadOnStart && _level) StartCoroutine(LoadAfterSceneSettles());
     }
 
@@ -117,7 +122,15 @@ public class LevelLoader : MonoBehaviour, ILevelService
             tile.SetTile(level.GetTile(x, y), new Position(x, y));
             _matrix[y, x] = tile;
             Track(tile.gameObject);
+            if (_wallPrefab && tile.TileType == TileType.Block) PlaceWall(tile);
         }
+    }
+
+    private void PlaceWall(GridTile tile)
+    {
+        // Not a child of the tile, which is stretched. The floor under it would shine through where the light fades.
+        Track(Instantiate(_wallPrefab, tile.transform.position, Quaternion.identity));
+        foreach (Renderer floor in tile.GetComponentsInChildren<Renderer>()) floor.enabled = false;
     }
 
     private void SpawnBrothers(LevelSO level)

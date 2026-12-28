@@ -18,6 +18,11 @@ public class BaseEnemySO : CharacterSO
     [Tooltip("An assassination hurts him instead of killing him at once.")]
     [SerializeField] bool _strong;
 
+    [Header("Look")]
+    [Tooltip("1 = the size of a pawn.")]
+    [SerializeField] float _size = 1f;
+    [SerializeField] Color _colour = Color.white;
+
     [Header("Spawning")]
     [Tooltip("Optional. Prefab to spawn for this archetype. Leave empty to use LevelLoader's default enemy prefab.")]
     [SerializeField] BaseEnemy _prefab;
@@ -32,5 +37,7 @@ public class BaseEnemySO : CharacterSO
     public int AttackRange => _attackRange;
     public int AlertRadius => _alertRadius;
     public bool IsStrong => _strong;
+    public float Size => _size;
+    public Color Colour => _colour;
 
 }

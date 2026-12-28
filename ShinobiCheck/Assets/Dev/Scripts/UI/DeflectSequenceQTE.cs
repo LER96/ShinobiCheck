@@ -34,17 +34,17 @@ public class DeflectSequenceQTE : MonoBehaviour
     private readonly List<Direction> _sequence = new();
     private readonly List<QTEStepIcon> _icons = new();
     private int _index;
-    private float _timer;
+    private float _timer, _total;
     private bool _active;
     private Action<bool> _onComplete;
 
     /// <summary>Start a fresh random arrow sequence. <paramref name="onComplete"/> fires true on success.</summary>
-    public void Begin(Action<bool> onComplete)
+    public void Begin(float extraSeconds, Action<bool> onComplete)
     {
         _onComplete = onComplete;
         BuildSequence();
         _index = 0;
-        _timer = _timeLimit;
+        _timer = _total = _timeLimit + extraSeconds;
         _active = _sequence.Count > 0;
         if (_timerBar) _timerBar.fillAmount = 1f;
         gameObject.SetActive(true);
@@ -85,7 +85,7 @@ public class DeflectSequenceQTE : MonoBehaviour
         if (!_active) return;
 
         _timer -= Time.deltaTime;
-        if (_timerBar) _timerBar.fillAmount = Mathf.Clamp01(_timer / _timeLimit);
+        if (_timerBar) _timerBar.fillAmount = Mathf.Clamp01(_timer / _total);
         if (_timer <= 0f) { Finish(false); return; } // timed out
 
         if (!TryReadDirection(out Direction pressed)) return;

@@ -64,10 +64,8 @@ public class CombatAbilityBar : MonoBehaviour
         _buttons.Clear();
         _builtFor = ps.Active;                 // each brother has his own abilities
 
-        foreach (SkillNodeSO skill in ps.Active.Progress.skills)
+        foreach (SkillNodeSO skill in ps.Active.Progress.Attacks)
         {
-            if (skill == null || skill.tree != SkillType.Attack) continue;
-
             Transform parent = skill.isWeapon ? _weaponContainer : _skillContainer;
             if (parent == null) parent = transform;
 

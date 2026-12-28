@@ -17,6 +17,9 @@ public class PlayerSO : CharacterSO
     [FormerlySerializedAs("RadarRadius")]  [SerializeField] int _radarRadius;
     [FormerlySerializedAs("_skillCollected")] [SerializeField] List<SkillNodeSO> _startSkills = new();
 
+    [Header("Stats")]
+    [SerializeField] StatRulesSO _statRules;
+
     [Header("Levels")]
     [SerializeField] List<PlayerXpPerLevel> levelXPRequire = new();
 
@@ -26,6 +29,7 @@ public class PlayerSO : CharacterSO
     public int StartSmokeBombs  => _startSmokeBombs;
     public int StartStealth     => _startStealth;
     public int RadarRadius      => _radarRadius;
+    public StatRulesSO StatRules => _statRules ? _statRules : CreateInstance<StatRulesSO>();   // the defaults, when none is set
     public IReadOnlyList<SkillNodeSO> StartSkills => _startSkills;
     public List<PlayerXpPerLevel> XpPerLevels => levelXPRequire;
 }

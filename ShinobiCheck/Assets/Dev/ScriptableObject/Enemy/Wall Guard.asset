@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d3a8b7c8e2c349449b45d1c0f1c6df72, type: 3}
+  m_Name: Wall Guard
+  m_EditorClassIdentifier: Assembly-CSharp::BaseEnemySO
+  _stats: {fileID: 11400000, guid: f4316324f1a37f0429d3d30f1966e496, type: 2}
+  _displayName: Wall guard
+  _portrait: {fileID: 0}
+  _moveablePositions:
+  - {x: 1, y: 0}
+  - {x: 0, y: 1}
+  - {x: -1, y: 0}
+  - {x: 0, y: -1}
+  _enemyID: wallguard
+  _steps: 0
+  _xpGain: 50
+  _moveSpeed: 3
+  _visionAngle: 40
+  _visionRange: 5
+  _attackRange: 1
+  _alertRadius: 4
+  _strong: 0
+  _size: 1
+  _colour: {r: 0.7882353, g: 0.68235296, b: 0.5176471, a: 1}
+  _prefab: {fileID: 4464912512115216637, guid: 6bab631327e5dc0479e63a150acd4a23, type: 3}

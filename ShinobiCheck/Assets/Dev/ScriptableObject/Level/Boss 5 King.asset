@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0800e4dcb89d9c74bb419382b6e7435a, type: 3}
+  m_Name: Boss 5 King
+  m_EditorClassIdentifier: Assembly-CSharp::LevelSO
+  levelId: boss_5_king
+  displayName: The King
+  briefing: He took everything from you and your brother. He has nobody left to send.
+    Finish it.
+  missionXp: 700
+  objectives:
+  - type: 0
+    amount: 0
+    xp: 420
+  - type: 1
+    amount: 35
+    xp: 280
+  - type: 3
+    amount: 0
+    xp: 210
+  bossEmblem: {fileID: 21300000, guid: b9f69f6a94d948040baf4621ab49d700, type: 3}
+  scene: Tutorial
+  sheetLink: 
+  sheetTab: 
+  environmentPrefab: {fileID: 0}
+  maxWeaponsCarried: 3
+  gridSize: {x: 5, y: 8}
+  _tiles: 06000000060000000600000006000000060000000600000006000000060000000600000006000000060000000600000006000000060000000600000006000000060000000600000006000000060000000600000007000000060000000700000006000000060000000600000006000000060000000600000007000000060000000600000006000000070000000600000006000000060000000600000006000000
+  playerSpawns:
+  - cell: {x: 1, y: 0}
+    brother: 0
+  - cell: {x: 3, y: 0}
+    brother: 1
+  enemySpawns:
+  - id: E1
+    archetype: {fileID: 11400000, guid: 0488f3c8e931c384e90544385b61e627, type: 2}
+    cell: {x: 2, y: 7}
+    patrolPath:
+    - {x: 1, y: 6}
+    - {x: 3, y: 6}
+  - id: E2
+    archetype: {fileID: 11400000, guid: eae49b5d7eef64c4faaacdc013c58bc7, type: 2}
+    cell: {x: 1, y: 5}
+    patrolPath:
+    - {x: 3, y: 5}
+  - id: E3
+    archetype: {fileID: 11400000, guid: f054083bf067e7e41afab60b735a87e3, type: 2}
+    cell: {x: 4, y: 5}
+    patrolPath:
+    - {x: 2, y: 4}
+    - {x: 0, y: 5}

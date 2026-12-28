@@ -18,6 +18,9 @@ public class DetectionService : MonoBehaviour, IDetectionService
     private void Awake()     => ServiceLocator.Register<IDetectionService>(this);
     private void OnDestroy() => ServiceLocator.Unregister<IDetectionService>();
 
+    public int Gain(Player brother, int distance, bool moved) =>
+        Mathf.CeilToInt(_rules.Gain(distance, moved) * brother.Stats.NoticedFactor - 0.001f);
+
     public List<DetectionForecast> Forecast(Player brother, GridTile destination)
     {
         var steps = new List<DetectionForecast>();
@@ -40,7 +43,7 @@ public class DetectionService : MonoBehaviour, IDetectionService
             else if (!opponent && enemy.Sees(landing))
             {
                 step.sees   = true;
-                step.after += _rules.Gain(Map.GetDistance(enemy.CharacterPosition, landing), true);
+                step.after += Gain(brother, Map.GetDistance(enemy.CharacterPosition, landing), true);
             }
 
             if (victim && enemy != victim && (enemy.Sees(landing) || enemy.Sees(victim.CharacterPosition)))
@@ -93,7 +96,7 @@ public class DetectionService : MonoBehaviour, IDetectionService
             if (!enemy.Sees(brother.CharacterPosition)) continue;
 
             int before = enemy.Awareness.Of(brother.Brother);
-            int gain   = _rules.Gain(Map.GetDistance(enemy.CharacterPosition, brother.CharacterPosition), brother.MovedThisRound);
+            int gain   = Gain(brother, Map.GetDistance(enemy.CharacterPosition, brother.CharacterPosition), brother.MovedThisRound);
             enemy.Notice(brother, before + gain, true);
             if (before < DetectionRulesSO.Caught && before + gain >= DetectionRulesSO.Caught) RaiseAlarm(enemy, brother);
         }

@@ -13,12 +13,26 @@ MonoBehaviour:
   m_Name: Level 01
   m_EditorClassIdentifier: Assembly-CSharp::LevelSO
   levelId: level_01
-  displayName: Level 01
-  briefing: 
+  displayName: The Quiet Gate
+  briefing: Two pawns keep the outer gate of the Bishop's temple. Neither expects
+    company. Learn how they walk, and be gone before the bell.
+  missionXp: 100
+  objectives:
+  - type: 0
+    amount: 0
+    xp: 60
+  - type: 1
+    amount: 15
+    xp: 40
+  - type: 3
+    amount: 0
+    xp: 30
+  bossEmblem: {fileID: 0}
+  scene: Tutorial
   sheetLink: https://docs.google.com/spreadsheets/d/1OWabOniR6-qyCdPxv7WRrhPXqofyVf1oJ-XIeeb1gGw/edit
   sheetTab: ShinobiCheck_Level_01
   environmentPrefab: {fileID: 0}
-  maxWeaponsCarried: 2
+  maxWeaponsCarried: 3
   gridSize: {x: 5, y: 8}
   _tiles: 06000000060000000600000006000000060000000600000006000000060000000600000006000000060000000600000006000000070000000600000006000000060000000600000007000000060000000600000007000000060000000700000006000000060000000700000006000000070000000600000006000000060000000600000006000000060000000600000006000000060000000600000006000000
   playerSpawns:

@@ -19,6 +19,15 @@ public class LevelSO : ScriptableObject
     public string displayName;
     [TextArea] public string briefing;
 
+    [Header("Mission")]
+    [Tooltip("XP each brother gets for finishing it.")]
+    public int missionXp = 100;
+    public List<MissionObjective> objectives = new();
+    [Tooltip("A boss level: his chess piece, shown on the map. Empty for the others.")]
+    public Sprite bossEmblem;
+    [Tooltip("The scene this level is played in, in Assets/Scenes.")]
+    public string scene = "Tutorial";
+
     [Header("Google Sheet")]
     [Tooltip("The sheet's link. Share it as 'Anyone with the link can view'.")]
     public string sheetLink;
@@ -31,8 +40,8 @@ public class LevelSO : ScriptableObject
     public GameObject environmentPrefab;
 
     [Header("Loadout Rules")]
-    [Tooltip("How many weapons the player may carry into this level.")]
-    public int maxWeaponsCarried = 2;
+    [Tooltip("How many weapons each brother may carry into this level.")]
+    public int maxWeaponsCarried = 3;
 
     [Header("Grid")]
     public Vector2Int gridSize;

@@ -70,7 +70,7 @@ public class TurnService : MonoBehaviour, ITurnService
     public void EndPlayerPhaseIfExhausted()
     {
         foreach (Player brother in ServiceLocator.Get<IPartyService>().Brothers)
-            if (brother.CanAfford(1)) return;
+            if (brother.CanAct) return;
         EndPlayerPhase();
     }
 
@@ -113,7 +113,7 @@ public class TurnService : MonoBehaviour, ITurnService
 
         // Before the broadcast, so the board already offers the moves this pays for.
         foreach (Player brother in ServiceLocator.Get<IPartyService>().Brothers)
-            brother.UseEnergy(_energyPerRound);
+            brother.BeginRound(_energyPerRound);
 
         EventBus.Trigger(TURN_PHASE_CHANGED, _phase);
         EventBus.Trigger(GAME_PLAYER_TURN);

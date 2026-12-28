@@ -15,4 +15,12 @@ MonoBehaviour:
   _archetypes:
   - {fileID: 11400000, guid: c884a2fa09a7e1b48a12a6ec30668a1a, type: 2}
   - {fileID: 11400000, guid: e89de4436ae0e974ba747385da0425fa, type: 2}
+  - {fileID: 11400000, guid: 78fcbc449588b144b991198a178d3a40, type: 2}
+  - {fileID: 11400000, guid: f054083bf067e7e41afab60b735a87e3, type: 2}
+  - {fileID: 11400000, guid: eae49b5d7eef64c4faaacdc013c58bc7, type: 2}
+  - {fileID: 11400000, guid: 9c7423b6c3e44e041b8928fc276801d0, type: 2}
+  - {fileID: 11400000, guid: ee65c4b47fc754946b947b5d64f19702, type: 2}
+  - {fileID: 11400000, guid: ea1735d8808ebd141af5530c89bca0cc, type: 2}
+  - {fileID: 11400000, guid: dbbacf18290bc7040b3f2fd86b9f3da1, type: 2}
+  - {fileID: 11400000, guid: 0488f3c8e931c384e90544385b61e627, type: 2}
   _fallback: {fileID: 11400000, guid: c884a2fa09a7e1b48a12a6ec30668a1a, type: 2}

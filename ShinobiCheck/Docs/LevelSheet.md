@@ -12,7 +12,7 @@ Every cell is one tile. The colour says what it is, and the text says who it bel
 
 - Use the pure colours from the top rows of the Google palette. The import tells you about any colour it doesn't know.
 - With only one green cell, the other brother starts on the closest free tile.
-- The enemy types are the ones in `Enemy Catalog`: `guard` and `scout`. An enemy with no type keeps the one it has in the level file. A new one becomes a guard.
+- The enemy types are the ones in `Enemy Catalog`: `guard`, `scout`, `monk`, `rider` and `wallguard`, and the bosses `bishop`, `knight`, `rook`, `queen` and `king`. An enemy with no type keeps the one it has in the level file. A new one becomes a guard.
 
 ## Importing
 

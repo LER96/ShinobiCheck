@@ -4,6 +4,7 @@ public class CharacterAnimationHandler : MonoBehaviour
 {
     [SerializeField] protected Animator _animator;
     [SerializeField] protected Character _character;
+    public float Speed { set => _animator.speed = value; }
     public Character Character { get => _character; set=> SetCharacter(value); }
 
 

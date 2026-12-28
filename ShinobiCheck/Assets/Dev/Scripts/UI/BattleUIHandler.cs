@@ -111,9 +111,8 @@ public class BattleUIHandler : MonoBehaviour
         var menu = new CommandMenu { glyph = "攻", title = "Attack", subtitle = "Choose a technique",
                                      back = () => ShowCommands(AttackRow) };
 
-        foreach (SkillNodeSO skill in _player.Progress.skills)
+        foreach (SkillNodeSO skill in _player.Progress.Attacks)
         {
-            if (skill.tree != SkillType.Attack) continue;
             int row = menu.options.Count;
             menu.options.Add(new CommandOption
             {
@@ -177,7 +176,7 @@ public class BattleUIHandler : MonoBehaviour
         _deflectBackground.color = look.panel;
         _deflectTitle.color      = look.text;
         _deflectPanel.SetActive(true);
-        _deflectSequence.Begin(success =>
+        _deflectSequence.Begin(_player.Stats.ExtraSeconds, success =>
         {
             _deflectPanel.SetActive(false);
             Combat.ExecutePlayerDeflect(success);

@@ -1,0 +1,76 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d07a5d35f3b9c93478a565d7a304e79a, type: 3}
+  m_Name: Campaign
+  m_EditorClassIdentifier: Assembly-CSharp::CampaignSO
+  brothers:
+  - {fileID: 11400000, guid: bece6baf2cccea94e8e843cddb631ebc, type: 2}
+  - {fileID: 11400000, guid: b1520178f0ec9d5408d1e7e1cacec659, type: 2}
+  regions:
+  - title: Bishop region
+    ruler: the Bishop
+    picture: {fileID: 21300000, guid: 7c0d03ac782f4514892c7e9a79034184, type: 3}
+    emblem: {fileID: 21300000, guid: 0def43b9636375742b63e7ec6dbcd1c6, type: 3}
+    levels:
+    - {fileID: 11400000, guid: ae233aa6dfd589d4ab4a2663530ab93c, type: 2}
+    - {fileID: 11400000, guid: 56b57eaa80f47dd4cb639bc53bcf7d84, type: 2}
+    bosses:
+    - {fileID: 11400000, guid: b392e1a1aae71be43b20f8f96c26cd2f, type: 2}
+  - title: Knight region
+    ruler: the Knight
+    picture: {fileID: 21300000, guid: 33d32841aed8ecf4687b561bb612e6f6, type: 3}
+    emblem: {fileID: 21300000, guid: 134e50cd556d5ca49adb8f7f8092152d, type: 3}
+    levels:
+    - {fileID: 11400000, guid: f728ca7d4a7cdf84ba0a2ce027ad73b9, type: 2}
+    - {fileID: 11400000, guid: a11ef6144c883604fbc34409ad2bc0d8, type: 2}
+    bosses:
+    - {fileID: 11400000, guid: cf5e5e8abb93ec24c957b207ff8cf525, type: 2}
+  - title: Rook region
+    ruler: the Rook
+    picture: {fileID: 21300000, guid: 5cfc7288792cfcd4c9ec8a570502dd02, type: 3}
+    emblem: {fileID: 21300000, guid: 1df6b0f22310d0f4481871c55bd93094, type: 3}
+    levels:
+    - {fileID: 11400000, guid: d63127d81d51b074bb184bdcc3ed525f, type: 2}
+    - {fileID: 11400000, guid: f7c80e55a699b7840bb2f2de40d51139, type: 2}
+    bosses:
+    - {fileID: 11400000, guid: d00cda4283294004fbb7252431b2dbb8, type: 2}
+  - title: The King's land
+    ruler: the King
+    picture: {fileID: 21300000, guid: 5951459d99af1db48af71702538b91dd, type: 3}
+    emblem: {fileID: 21300000, guid: b9f69f6a94d948040baf4621ab49d700, type: 3}
+    levels:
+    - {fileID: 11400000, guid: b091829c4efcff64987404ceb1c31309, type: 2}
+    - {fileID: 11400000, guid: 25ccb73532e5ff5458952dc2f37f52bd, type: 2}
+    bosses:
+    - {fileID: 11400000, guid: 7a6d369b1d5f24944af1f99d264d5b14, type: 2}
+    - {fileID: 11400000, guid: 1c98bab44efe18d44853df9772b05e89, type: 2}
+  branches:
+  - title: Blade
+    skills:
+    - {fileID: 11400000, guid: ebf16f3d769bffe48b3757f91d005fd8, type: 2}
+    - {fileID: 11400000, guid: 6c2260c447cd9254e9b5da2e184df2f6, type: 2}
+  - title: Range
+    skills:
+    - {fileID: 11400000, guid: f87196d588599384695f240434a841be, type: 2}
+    - {fileID: 11400000, guid: 9e9b493d43e053449b4b0b098c56a524, type: 2}
+    - {fileID: 11400000, guid: 2b1c17b9aed8ebd4eac8b7ce1aa4c789, type: 2}
+  - title: Tricks
+    skills:
+    - {fileID: 11400000, guid: 20e0594d0b2250944b75bff292638258, type: 2}
+  - title: Movement
+    skills:
+    - {fileID: 11400000, guid: 580da35a13518ce4494fe7e7b5cedfe7, type: 2}
+  - title: Vision
+    skills:
+    - {fileID: 11400000, guid: 8498046db1a644e4a9badc2bad498084, type: 2}
+    - {fileID: 11400000, guid: cd25e87517a7b9244acef172cc060337, type: 2}
+    - {fileID: 11400000, guid: 15104696df7d513478343238391e6aed, type: 2}

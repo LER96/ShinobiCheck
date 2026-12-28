@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 17c743af79463064e9f72149bbb84589, type: 3}
+  m_Name: Blade Hook
+  m_EditorClassIdentifier: Assembly-CSharp::SkillNodeSO
+  id: 6
+  skillName: Blade Hook
+  tree: 7
+  tier: 0
+  pointCost: 2
+  requiredLevel: 0
+  parent: {fileID: 11400000, guid: 9e9b493d43e053449b4b0b098c56a524, type: 2}
+  effect: {fileID: 0}
+  icon: {fileID: 0}
+  description: A blade on a rope. It pulls an enemy off his feet, and he loses his
+    next turn.
+  glyph: "\u9396"
+  staminaCost: 1
+  combatDamageModifier: 0.5
+  isWeapon: 1
+  appliesStatus: 2
+  statusTurns: 1
+  extraTargets: 0

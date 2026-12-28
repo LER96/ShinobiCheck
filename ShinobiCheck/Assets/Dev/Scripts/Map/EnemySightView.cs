@@ -164,12 +164,12 @@ public class EnemySightView : MonoBehaviour
         int used = 0;
         if (sees)
         {
-            DetectionRulesSO rules = ServiceLocator.Get<IDetectionService>().Rules;
+            var detection = ServiceLocator.Get<IDetectionService>();
             var map = ServiceLocator.Get<IMapService>();
             foreach (GridTile tile in enemy.VisibleTiles)
             {
                 if (tile.CharacterTile) continue;
-                int gain = rules.Gain(map.GetDistance(enemy.CharacterPosition, tile.TilePositionInt), true);
+                int gain = detection.Gain(active, map.GetDistance(enemy.CharacterPosition, tile.TilePositionInt), true);
                 EnemyState then = enemy.Awareness.StateAt(enemy.Awareness.Of(active.Brother) + gain);
                 if (then == EnemyState.Patrol) continue;
 

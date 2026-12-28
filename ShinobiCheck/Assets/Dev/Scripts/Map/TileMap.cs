@@ -123,7 +123,7 @@ public class TileMap : MonoBehaviour, IMapService
                 foreach (Player brother in party.Brothers)
                 {
                     if (!brother || !brother.gameObject.activeInHierarchy) continue;
-                    if (Vector2Int.Distance(brother.CharacterPosition, tile.TilePositionInt) > brother.RadarRadius)
+                    if (Vector2Int.Distance(brother.CharacterPosition, tile.TilePositionInt) > brother.Stats.SenseTiles)
                         continue;
                     revealed = true;
                     break;

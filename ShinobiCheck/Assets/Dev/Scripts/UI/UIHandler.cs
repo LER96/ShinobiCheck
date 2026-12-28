@@ -36,14 +36,17 @@ public class UIHandler : MonoBehaviour
 
     private void Refresh()
     {
-        if (!ServiceLocator.TryGet<IGameStateService>(out var game) || game.CurrentGameState == GameState.Battle) return;
+        if (!ServiceLocator.TryGet<IGameStateService>(out var game) || game.CurrentGameState is GameState.Start or GameState.Battle) return;
 
         var turns = ServiceLocator.Get<ITurnService>();
         var party = ServiceLocator.Get<IPartyService>();
+        var mission = ServiceLocator.Get<IMissionService>();
         if (game.CurrentGameState == GameState.GameOver)
         {
-            _window.Show(new CommandMenu { glyph = "忍", title = "You have fallen", keyboard = false, subtitle = "Both brothers are down" },
-                         _window.Theme.For(party.Active));
+            var over = new CommandMenu { glyph = "忍", title = "You have fallen", keyboard = false, subtitle = "Both brothers are down" };
+            over.options.Add(new CommandOption { glyph = "戦", label = "Try again", choose = mission.Retry });
+            over.options.Add(new CommandOption { glyph = "道", label = "Return to the dojo", choose = mission.Leave });
+            _window.Show(over, _window.Theme.For(party.Active));
             return;
         }
         if (game.CurrentGameState != GameState.Play || turns.Phase != TurnPhase.Player || !party.Active)
@@ -60,7 +63,8 @@ public class UIHandler : MonoBehaviour
         bool cleared = ServiceLocator.Get<ICharacterService>().Enemies.All(e => e.IsDead);
         string who = theme.For(party.Active).displayName;
         var menu = new CommandMenu { glyph = "忍", title = cleared ? "Level cleared" : "Move", keyboard = false,
-                                     subtitle = !party.Active.CanAfford(1) ? $"{who} is out of energy this round"
+                                     subtitle = !party.Active.CanAct ? $"{who} is out of energy this round"
+                                              : party.Active.FreeSteps > 0 ? $"{who} has {party.Active.FreeSteps} free step{(party.Active.FreeSteps > 1 ? "s" : "")}"
                                               : cleared ? "No enemies are left" : $"{who} is ready" };
         menu.options.Add(new CommandOption { glyph = "替", key = "Tab",
             label = other ? $"Switch to {theme.For(other).displayName}" : "Switch",
@@ -68,6 +72,7 @@ public class UIHandler : MonoBehaviour
             choose = () => party.ToggleActive() });
         menu.options.Add(new CommandOption { glyph = "了", label = "End turn", key = "Q",
             choose = turns.EndPlayerPhase });
+        if (cleared) menu.options.Add(new CommandOption { glyph = "道", label = "Return to the dojo", choose = mission.Leave });
 
         _window.Show(menu, theme.For(party.Active));
     }

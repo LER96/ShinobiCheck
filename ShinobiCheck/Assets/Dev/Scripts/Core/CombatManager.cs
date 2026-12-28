@@ -227,25 +227,44 @@ public class CombatManager : MonoBehaviour, ICombatService
             skill.effect.Apply(_player);
 
         // Per-weapon/skill damage: base damage scaled by the action's modifier.
-        float damage = _player.Data.Damage * Mathf.Max(0f, skill.combatDamageModifier);
+        float damage = _player.Damage * Mathf.Max(0f, skill.combatDamageModifier);
         if (damage > 0f) BattleUIHandler.Instance.ShowHit(targetEnemy, damage);
+        List<BaseEnemy> alsoHit = _combatEnemies.FindAll(e => e != targetEnemy);
         targetEnemy.TakeDamage(damage);
+        for (int i = 0; i < skill.extraTargets && i < alsoHit.Count; i++) alsoHit[i].TakeDamage(damage);
         Debug.Log($"[Battle] {skill.skillName} dealt {damage} (x{skill.combatDamageModifier}).");
         CleanDeadEnemies();
 
-        // Crowd-control skills (Sand Blind, Flash Bang) hit every surviving enemy.
+        // Crowd-control skills (Sand Blind, Flash Bang) hit every surviving enemy, a weapon only its target.
         if (skill.appliesStatus != StatusType.None && skill.statusTurns > 0)
         {
             foreach (BaseEnemy enemy in _combatEnemies)
-                if (enemy && enemy.gameObject.activeInHierarchy)
+                if (!enemy.IsDead && (skill.HitsEveryone || enemy == targetEnemy))
                     enemy.ApplyStatus(skill.appliesStatus, skill.statusTurns);
-            Debug.Log($"[Battle] {skill.skillName} inflicted {skill.appliesStatus} ({skill.statusTurns} turns) on all enemies.");
+            Debug.Log($"[Battle] {skill.skillName} inflicted {skill.appliesStatus} ({skill.statusTurns} turns).");
         }
 
         if (_combatEnemies.Count == 0)
             EndCombat(CombatOutcome.EnemiesDefeated);
+        else if (damage > 0f && Random.value < _player.Stats.SecondStrike)
+            StartCoroutine(StrikeAgain(targetEnemy, damage));
         else
             AdvanceToEnemyPhase();
+    }
+
+    // Tempo. If the first blow killed him, the second goes to whoever is next.
+    private IEnumerator StrikeAgain(BaseEnemy target, float damage)
+    {
+        _isPlayerTurn = false;
+        yield return new WaitForSeconds(0.5f);
+        if (!_inCombat) yield break;
+
+        if (!_combatEnemies.Contains(target)) target = _combatEnemies[0];
+        FrameEnemy(target);
+        BattleUIHandler.Instance.ShowFeedback("Second strike.");
+        BattleUIHandler.Instance.ShowHit(target, damage);
+        target.TakeDamage(damage);
+        if (_inCombat) AdvanceToEnemyPhase();
     }
 
     public void ExecutePlayerPass()
@@ -278,8 +297,8 @@ public class CombatManager : MonoBehaviour, ICombatService
     // Escape chance for the current player, optionally boosted by throwing a smoke bomb.
     public float EscapeChance(bool withSmoke)
     {
-        float stealth = _player ? _player.Progress.stealth : 0f;
-        float chance = _runBaseChance + stealth * _stealthEscapeScale + (withSmoke ? _smokeEscapeBonus : 0f);
+        float stealth = _player ? _player.Progress.stealth * _stealthEscapeScale + _player.Stats.ExtraEscape : 0f;
+        float chance = _runBaseChance + stealth + (withSmoke ? _smokeEscapeBonus : 0f);
         return Mathf.Clamp(chance, 0f, _maxEscapeChance);
     }
 
@@ -394,7 +413,7 @@ public class CombatManager : MonoBehaviour, ICombatService
             if (_playerIsDeflecting)
             {
                 Debug.Log($"[Battle] {currentEnemy.name} attacks — DEFLECT! Counter-striking.");
-                currentEnemy.TakeDamage(_player.Data.Damage * 0.5f);
+                currentEnemy.TakeDamage(_player.Damage * 0.5f);
                 BattleUIHandler.Instance.ShowFeedback("Deflected. You strike back.");
                 CleanDeadEnemies();
                 yield return new WaitForSeconds(0.8f);
@@ -406,11 +425,12 @@ public class CombatManager : MonoBehaviour, ICombatService
             _currentDefenseChoice = DefenseChoice.None;
             BattleUIHandler.Instance.ShowDefensePrompt(currentEnemy);
 
-            float timer = _defenseWindow;
+            float window = _defenseWindow + _player.Stats.ExtraSeconds;
+            float timer  = window;
             while (_waitingForPlayerDefense && timer > 0 && _inCombat)
             {
                 timer -= Time.deltaTime;
-                BattleUIHandler.Instance.UpdateQTETimer(timer / _defenseWindow);
+                BattleUIHandler.Instance.UpdateQTETimer(timer / window);
                 yield return null;
             }
 
@@ -439,12 +459,12 @@ public class CombatManager : MonoBehaviour, ICombatService
             case DefenseChoice.Block:
                 Debug.Log("[Combat] Attack Blocked! Reduced damage taken.");
                 BattleUIHandler.Instance.ShowFeedback("Blocked.");
-                _player.TakeDamage(Mathf.Max(0, baseDamage * 0.5f));
+                _player.TakeDamage(baseDamage * _player.Stats.ThroughBlock);
                 break;
 
             case DefenseChoice.DeflectSuccess:
                 Debug.Log("[Combat] PERFECT DEFLECT! Counter-striking enemy.");
-                enemy.TakeDamage(_player.Data.Damage * 0.5f);
+                enemy.TakeDamage(_player.Damage * 0.5f);
                 CleanDeadEnemies();
                 break;
 

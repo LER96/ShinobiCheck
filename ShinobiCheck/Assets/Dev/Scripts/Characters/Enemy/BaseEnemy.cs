@@ -140,6 +140,17 @@ public class BaseEnemy : Character
 
         if (string.IsNullOrEmpty(_id)) _id = _enemyData.ID;
         base.SetData();
+        Dress();
+    }
+
+    // Bosses are pawns in another size and colour until they have models of their own.
+    private void Dress()
+    {
+        transform.localScale *= _enemyData.Size;
+        if (_enemyData.Colour == Color.white) return;
+        var block = new MaterialPropertyBlock();
+        block.SetColor("_BaseColor", _enemyData.Colour);
+        foreach (MeshRenderer part in GetComponentsInChildren<MeshRenderer>()) part.SetPropertyBlock(block);
     }
 
     // ─── Detection ────────────────────────────────────────────────────────────
@@ -160,7 +171,9 @@ public class BaseEnemy : Character
     /// <summary>His meter for this brother is now this full. DetectionService decides by how much.</summary>
     public void Notice(Player brother, int meter, bool seen)
     {
+        bool wasChasing = _awareness.State == EnemyState.Combat;
         _awareness.Set(brother.Brother, meter, seen);
+        if (!wasChasing && _awareness.State == EnemyState.Combat) EventBus.Trigger(BROTHER_CAUGHT, brother);
 
         // The brother he is surest about is the one he goes after.
         if (_awareness.Of(brother.Brother) >= _awareness.Highest)
@@ -358,9 +371,7 @@ public class BaseEnemy : Character
     public override void Death()
     {
         TileReservations.ReleaseFor(this);   // free any tile this enemy had claimed
-        // TODO(step 3): XP is shared party progression — this belongs on PartySO,
-        // not on whichever brother happened to be active.
-        ServiceLocator.Get<IPartyService>()?.Active?.AddXP(_gainXP);
+        ServiceLocator.Get<IMissionService>().AddKill(ServiceLocator.Get<IPartyService>().Active, _gainXP);
 
         // base.Death() raises CHARACTER_DIE and deactivates the GameObject.
         // The deactivation used to be a side effect of GameManager's roster
@@ -381,7 +392,7 @@ public class BaseEnemy : Character
 
         var map = ServiceLocator.Get<IMapService>();
         GridTile target = map.GetTile(targetPos);
-        _path = _pathFinding.FindPath(_moveableSteps, _currentTile, target) ?? new List<GridTile>();   // null = no way there
+        _path = _pathFinding.FindPathNear(_moveableSteps, _currentTile, target, _attackRange) ?? new List<GridTile>();   // null = no way there
 
         if (_path.Count <= 1) return false;
 
@@ -415,7 +426,7 @@ public class BaseEnemy : Character
             if (goal == _currentTile) goal = map.GetTile(_patrolPath[(_currentPathIndex + 1) % _patrolPath.Count]);
         }
 
-        route = _pathFinding.FindPath(_moveableSteps, _currentTile, goal) ?? route;
+        route = _pathFinding.FindPathNear(_moveableSteps, _currentTile, goal, _attackRange) ?? route;
         if (route.Count > 0) route.RemoveAt(0);                    // the tile he is on
         if (route.Count == 0) return route;
 
@@ -466,8 +477,8 @@ public class BaseEnemy : Character
 
         var map = ServiceLocator.Get<IMapService>();
         GridTile target = map.GetTile(targetPos);
-        _path = _pathFinding.FindPath(_moveableSteps, _currentTile, target, true)       // round those already fighting
-             ?? _pathFinding.FindPath(_moveableSteps, _currentTile, target)             // no gap yet: wait close by
+        _path = _pathFinding.FindPathNear(_moveableSteps, _currentTile, target, _attackRange, true)     // round those already fighting
+             ?? _pathFinding.FindPathNear(_moveableSteps, _currentTile, target, _attackRange)         // no gap yet: wait close by
              ?? new List<GridTile>();
 
         if (_path.Count <= 1)
@@ -495,9 +506,8 @@ public class BaseEnemy : Character
     public int StepsUntilInReach(Vector2Int cell)
     {
         var map  = ServiceLocator.Get<IMapService>();
-        var path = _pathFinding.FindPath(_moveableSteps, map.GetTile(_characterPos), map.GetTile(cell), true);
-        if (path == null) return -1;
-        return Mathf.Max(0, path.FindIndex(t => map.GetDistance(t.TilePositionInt, cell) <= _attackRange));
+        var path = _pathFinding.FindPathNear(_moveableSteps, map.GetTile(_characterPos), map.GetTile(cell), _attackRange, true);
+        return path?.FindIndex(t => map.GetDistance(t.TilePositionInt, cell) <= _attackRange) ?? -1;
     }
 
     private IEnumerator CombatStepRoutine(GridTile target, System.Action onComplete)
@@ -514,7 +524,7 @@ public class BaseEnemy : Character
         _characterPos = new Vector2Int(target.TilePosition.X, target.TilePosition.Y);
 
         bool moved = false;
-        transform.DOMove(target.transform.position, _movementSpeed)
+        MoveBody(target)
             .OnComplete(() =>
             {
                 TileReservations.Release(target);
@@ -533,8 +543,15 @@ public class BaseEnemy : Character
     {
         _currentTile  = tile;
         _characterPos = tile.TilePositionInt;
-        transform.DOMove(_currentTile.transform.position, _movementSpeed)
-            .OnComplete(() => OnMoveComplete(tile));
+        MoveBody(tile).OnComplete(() => OnMoveComplete(tile));
+    }
+
+    // Slides one tile, and leaps a longer step such as a knight's, over whatever is between.
+    private Tween MoveBody(GridTile tile)
+    {
+        Vector3 to = tile.transform.position;
+        bool leaps = Vector3.Distance(transform.position, to) > tile.transform.localScale.x * 1.6f;
+        return leaps ? transform.DOJump(to, 2f, 1, _movementSpeed * 1.5f) : transform.DOMove(to, _movementSpeed);
     }
 
     private void OnMoveComplete(GridTile tile)

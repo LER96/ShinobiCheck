@@ -12,12 +12,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 17c743af79463064e9f72149bbb84589, type: 3}
   m_Name: JumpStff
   m_EditorClassIdentifier: 
-  skillName: 'Jump '
+  id: 0
+  skillName: Jump Staff
   tree: 3
   tier: 2
-  pointCost: 1
+  pointCost: 2
   requiredLevel: 0
   parent: {fileID: 11400000, guid: 287fef14284bb5e45b0b3d545bb82fb2, type: 2}
   effect: {fileID: 11400000, guid: 68ac43c79ac45ff4a885642b5f234029, type: 2}
   icon: {fileID: 0}
-  description: Jump over enemies and blocks
+  description: Vault over a wall to the tile behind it.
+  glyph: "\u8DF3"
+  staminaCost: 0
+  combatDamageModifier: 1
+  isWeapon: 0
+  appliesStatus: 0
+  statusTurns: 0

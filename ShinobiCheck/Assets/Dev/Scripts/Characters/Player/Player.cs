@@ -14,6 +14,8 @@ public class Player : Character
 
     private bool      _isMoving;
     private int       _lastMovedRound;
+    private float     _light;                       // radius of his circle of light, before Senses
+    private int       _freeSteps;                   // left this round, from Swiftness
     private BaseEnemy _victim;                      // the enemy this move leaps over
     private List<DetectionForecast> _step;          // what this move does to every meter
 
@@ -41,6 +43,7 @@ public class Player : Character
     private void Wire()
     {
         _maskPositionUpdater = GetComponent<MaskPositionUpdater>();
+        if (_maskPositionUpdater) _light = _maskPositionUpdater.Radius;
         EventBus.Register<Player>(PARTY_ACTIVE_CHANGED, OnActiveBrotherChanged);
 
         // Camera and HUD follow the party's active brother, not whoever spawned
@@ -65,24 +68,37 @@ public class Player : Character
     protected override void SetData()
     {
         if (_characterData is not PlayerSO start) return;
-        _progress  ??= new PlayerProgress(start);
+        _progress  ??= ServiceLocator.Get<ICampaignService>().ProgressOf(start);
         _radarRadius = _progress.radarRadius;
         base.SetData();
         foreach (var skill in _progress.skills)
             if (skill.effect) skill.effect.Apply(this);
+
+        // Stats come on top of whatever the skills set.
+        _maxHP      += Stats.ExtraHealth;
+        _currentHp   = _maxHP;
+        MaxEnergy   += Stats.ExtraEnergy;
+        if (_maskPositionUpdater) _maskPositionUpdater.Radius = _light + Stats.ExtraLight;
+        _freeSteps   = Stats.FreeSteps;
+        _animationHandler.Speed = Stats.SpeedFactor;
     }
 
-    public void AddXP(int amount)
+    public BrotherStats Stats => _progress.stats;
+    public float Damage => Data.Damage * Stats.DamageFactor;
+    public int   FreeSteps => _freeSteps;
+    /// <summary>Has he anything left to do on the map this round?</summary>
+    public bool  CanAct => CanAfford(1) || _freeSteps > 0;
+
+    public void BeginRound(int energy)
     {
-        if (!_progress.AddXp(amount)) return;
-        SetData();                              // only the brother who earned it
-        EventBus.Trigger(PLAYER_LEVELED_UP);
+        _freeSteps = Stats.FreeSteps;
+        UseEnergy(energy + Stats.ExtraRecovery);
     }
 
     private void SetRadius(int range)
     {
         _radarRadius = range;
-        _maskPositionUpdater.Radius = _radarRadius;
+        _light = _radarRadius;
     }
 
     /// <summary>How much of an enemy's sight his Vision skills let him read.</summary>
@@ -101,7 +117,7 @@ public class Player : Character
 
     public void ActivateMoveableSkils()
     {
-        if (!CanAfford(1)) return;         // out of energy: no tiles to offer
+        if (!CanAct) return;               // out of energy: no tiles to offer
 
         // An empty effect slot is not a plain null in the editor and can pass the type test alone.
         foreach (var skill in _progress.skills)
@@ -121,7 +137,10 @@ public class Player : Character
 
     public override void MoveTo(GridTile tile)
     {
-        if (_isMoving || !UseEnergy(-1)) return;
+        if (_isMoving) return;
+        bool isStep = !tile.JumpTarget && tile.CharacterTile is not BaseEnemy;
+        if (isStep && _freeSteps > 0) { _freeSteps--; SetUIRatio(); }
+        else if (!UseEnergy(-1)) return;
 
         _step = ServiceLocator.Get<IDetectionService>().Forecast(this, tile);
         _lastMovedRound = ServiceLocator.Get<ITurnService>().Round;
@@ -156,11 +175,13 @@ public class Player : Character
     }
 
     /// <summary>
-    /// He can kill an enemy beside him who neither sees him nor has caught him. One who just
-    /// lost him in a fight is on his guard.
+    /// He can kill an enemy beside him who doesn't see him right now, even one who caught him
+    /// earlier. One who just lost him in a fight is on his guard.
     /// </summary>
     public bool CanAssassinate(BaseEnemy enemy) =>
-        !enemy.LostSight && !enemy.Sees(this) && enemy.Awareness.Of(_brother) < DetectionRulesSO.Caught;
+        !enemy.LostSight && !enemy.Sees(this);
+
+    public bool IsCaughtBy(BaseEnemy enemy) => enemy.Awareness.Of(_brother) >= DetectionRulesSO.Caught;
 
     // The blade lands during the leap, on the attack animation's event. Landing calls it again in case that was missed.
     public void Attack()
@@ -170,7 +191,7 @@ public class Player : Character
         _victim = null;
 
         Debug.Log($"[Assassination] {name} -> {victim.name}");
-        victim.TakeDamage(victim.IsStrong ? ServiceLocator.Get<IDetectionService>().Rules.DamageToStrong : victim.CurrentHP);
+        victim.TakeDamage(victim.IsStrong ? ServiceLocator.Get<IDetectionService>().Rules.DamageToStrong * Stats.DamageFactor : victim.CurrentHP);
     }
 
     // He has been seen, so there is no surprise left: the fight starts, and he strikes first.

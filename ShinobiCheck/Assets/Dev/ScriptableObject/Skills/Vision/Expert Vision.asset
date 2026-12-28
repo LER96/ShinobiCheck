@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 17c743af79463064e9f72149bbb84589, type: 3}
   m_Name: Expert Vision
   m_EditorClassIdentifier: 
+  id: 0
   skillName: Expert Vision
   tree: 1
   tier: 2
@@ -21,3 +22,9 @@ MonoBehaviour:
   effect: {fileID: 11400000, guid: e0392907f7f747342a684e4769653115, type: 2}
   icon: {fileID: 0}
   description: Also shows how far the enemy sees
+  glyph: "\u898B"
+  staminaCost: 0
+  combatDamageModifier: 1
+  isWeapon: 0
+  appliesStatus: 0
+  statusTurns: 0

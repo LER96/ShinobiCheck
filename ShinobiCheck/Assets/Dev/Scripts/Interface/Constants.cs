@@ -62,6 +62,10 @@ public class Constants
     public const string MAP_BOARD_SET = "Map Board Set";         // signal: tiles, moves and sight are up to date
     public const string MAP_MOVE_HOVERED = "Map Move Hovered";   // Action<GridTile> — null when the mouse leaves
 
+    // Mission
+    public const string BROTHER_CAUGHT  = "Brother Caught";   // Action<Player> — an enemy's meter for him filled up
+    public const string MISSION_CHANGED = "Mission Changed";  // signal: turns or objectives
+
     // Level lifecycle
     public const string LEVEL_LOADED   = "Level Loaded";    // Action<LevelSO> — grid built, everyone spawned
     public const string LEVEL_UNLOADED = "Level Unloaded";  // signal

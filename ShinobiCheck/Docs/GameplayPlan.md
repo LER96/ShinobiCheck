@@ -34,11 +34,13 @@ A brother can assassinate an enemy when all of these are true:
 
 - He is next to the enemy.
 - He is outside that enemy's vision cone.
-- That enemy has not detected him.
+- He did not just escape from a fight with that enemy.
 
-An assassination costs 1 energy and uses the checkers jump you already have: he leaps over the enemy and lands on the tile behind. If that tile is blocked, there is no jump and no kill. Normal pawns die at once. Stronger enemies and bosses take 2 damage instead, and know exactly who did it.
+It doesn't matter if the enemy caught him earlier. A guard who has caught you turns to face you on his own turn, so you have to get behind him and strike in the same turn.
 
-An enemy next to a brother who has seen him can't be jumped. Clicking his tile costs 1 energy and starts a fight, with the brother going first. The same goes for an enemy a brother has just escaped from, until that enemy's next turn.
+An assassination costs 1 energy and uses the checkers jump you already have: he leaps over the enemy and lands on the tile behind. If that tile is blocked, there is no jump and no kill, but an enemy who has caught him can still be fought. Normal pawns die at once. Stronger enemies and bosses take 2 damage instead, and know exactly who did it.
+
+An enemy who is looking at the brother can't be jumped. Clicking his tile costs 1 energy and starts a fight, with the brother going first. The same goes for an enemy a brother has just escaped from, until that enemy's next turn.
 
 This works on enemies who are already fighting the other brother. They face their opponent, so their backs are open.
 
@@ -176,6 +178,58 @@ Each sprint ends with something you can play. We start the next one only after y
 **Status:** built, played and committed. All the numbers are in `Assets/Dev/ScriptableObject/Enemy/Detection Rules`.
 
 **Done when:** you can predict from the screen whether a step will get you caught, and you are right.
+
+### Sprint 2b: the dojo and progression
+
+- Finishing a mission pays XP to both brothers. Each level sets its own amount, and its bonus objectives add more: not getting detected, finishing within a number of turns or minutes, and keeping both brothers standing.
+- Kills pay only the brother who made them, and only when the mission is finished. A lost or abandoned mission pays nothing.
+- Every level gained gives 1 stat point and 1 skill point. They are spent in the dojo, between levels, never inside one.
+- Each skill has its own price in skill points. Each stat holds up to 5 points.
+
+| Stat | One point gives |
+|---|---|
+| Vigor | 1 health |
+| Breath | 1 energy, and 1 more back each round for every 2 points |
+| Blade | 20% damage |
+| Guard | 0.5 seconds to block and deflect, and blocks stop 8% more |
+| Veil | Noticed 8% slower, 5% better escape chance |
+| Senses | Reads enemies 1 tile further, and a wider light |
+| Swiftness | 12% faster, and 1 free step each round for every 2 points |
+| Tempo | 15% chance to strike twice |
+
+A ninth stat, Bond, waits for the revive in Sprint 5.
+
+**The dojo** has three tabs: the skill tree, the stats and the world map.
+
+**The world map** has four regions, and they open in order: Bishop, Knight, Rook, then the King's land. The levels of an open region can be played in any order. When all of them are finished the boss level opens, and his fall opens the next region. In the King's land the Queen guards the King, so she has to fall first.
+
+| Region | New enemy | Boss |
+|---|---|---|
+| Bishop | Temple monk, steps diagonally | The Bishop, 5 health |
+| Knight | Rider, leaps like a knight, over walls | The Knight, 6 health |
+| Rook | Wall guard, sees far ahead, 2 health | The Rook, 8 health |
+| The King's land | All of them | The Queen, 8 health, then the King, 10 health |
+
+Bosses can be assassinated from behind for 2 damage. The 12 levels after the first are first drafts, all played in the same house. They are there to be replaced.
+
+**Before a level** there is a short briefing. Each brother has 3 weapon slots, filled from one weapon inventory they share: a weapon that one of them learns belongs to both, and both can carry the same one. Techniques stay personal and always come along.
+
+| Weapon | Damage | Energy | What makes it different |
+|---|---|---|---|
+| Wakizashi | 1 | 1 | |
+| Kunai | 0.6 | 1 | Hits a second enemy too |
+| Bow | 1.5 | 2 | The hardest hit |
+| Blade Hook | 0.5 | 1 | The target loses his next turn |
+
+For now the ranged weapons only work inside a fight. Using them on the map, from a distance, is still to be designed.
+
+**To add a level:** make a level file, then add it to its region in `Level/Campaign`. A unit test checks that every level on the map can be played.
+
+Where to change it: `Player/Stat Rules` for the stats, the level file for its briefing, XP and objectives, `Level/Campaign` for the regions and the branches of the skill tree, and each skill file for its price. All of them are in `Assets/Dev/ScriptableObject`.
+
+**Status:** built, and automated runs pass. Waiting for you to play it. Progress lasts until the game is closed; it is not saved to disk yet.
+
+**Done when:** you can finish a mission, spend the points, and feel the difference in the next one.
 
 ### Sprint 3: light and shadow
 

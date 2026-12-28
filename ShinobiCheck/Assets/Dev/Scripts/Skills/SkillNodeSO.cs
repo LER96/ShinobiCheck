@@ -34,6 +34,10 @@ public class SkillNodeSO : ScriptableObject
     [Tooltip("How many enemy phases the status lasts.")]
     public int statusTurns;
 
+    [Header("Weapon")]
+    [Tooltip("How many more enemies the blow hits besides the target.")]
+    public int extraTargets;
+
     // No damage and a status effect: it lands on every enemy, so there is no target to pick.
     public bool HitsEveryone => combatDamageModifier <= 0f && appliesStatus != StatusType.None;
 }

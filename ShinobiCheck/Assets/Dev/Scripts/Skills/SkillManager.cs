@@ -28,23 +28,13 @@ public class SkillManager : MonoBehaviour, ISkillService
     {
         Player brother = ActiveBrother;
         if (!skill || !brother) return SkillNodeState.NeedsLevel;
-        if (IsUnlocked(skill))  return SkillNodeState.Owned;
-
-        // Order = the colour priority shown on the node.
-        PlayerProgress progress = brother.Progress;
-        if (skill.parent && !IsUnlocked(skill.parent))  return SkillNodeState.NeedsParent;
-        if (progress.level < skill.requiredLevel)       return SkillNodeState.NeedsLevel;
-        if (progress.skillPoints < skill.pointCost)     return SkillNodeState.NeedsPoints;
-        return SkillNodeState.Available;
+        return brother.Progress.Evaluate(skill);
     }
 
     public bool TryUnlock(SkillNodeSO skill)
     {
-        if (Evaluate(skill) != SkillNodeState.Available) return false;
-
         Player brother = ActiveBrother;
-        brother.Progress.skillPoints -= skill.pointCost;
-        brother.Progress.skills.Add(skill);
+        if (!skill || !brother || !brother.Progress.Learn(skill)) return false;
         brother.Rebuild();
 
         EventBus.Trigger(SKILL_UNLOCKED); // refresh every node + connector + header
